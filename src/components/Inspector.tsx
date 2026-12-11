@@ -54,6 +54,24 @@ const TRANSITIONS: { value: TransitionType; label: StringKey }[] = [
   { value: 'blur', label: 'tr.blur' },
 ]
 
+
+const MOTION_PRESETS: { key: StringKey; frames: (d: number) => { time: number; x: number; y: number; scale: number; rotation: number; opacity: number }[] }[] = [
+  { key: 'motion.kenBurns', frames: (d) => [{ time: 0, x: 0, y: 0, scale: 1.02, rotation: 0, opacity: 1 }, { time: d, x: 0, y: 0, scale: 1.18, rotation: 0, opacity: 1 }] },
+  { key: 'motion.zoomIn', frames: (d) => [{ time: 0, x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }, { time: d, x: 0, y: 0, scale: 1.4, rotation: 0, opacity: 1 }] },
+  { key: 'motion.zoomOut', frames: (d) => [{ time: 0, x: 0, y: 0, scale: 1.4, rotation: 0, opacity: 1 }, { time: d, x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }] },
+  { key: 'motion.panLeft', frames: (d) => [{ time: 0, x: 0, y: 0, scale: 1.15, rotation: 0, opacity: 1 }, { time: d, x: -160, y: 0, scale: 1.15, rotation: 0, opacity: 1 }] },
+  { key: 'motion.panRight', frames: (d) => [{ time: 0, x: 0, y: 0, scale: 1.15, rotation: 0, opacity: 1 }, { time: d, x: 160, y: 0, scale: 1.15, rotation: 0, opacity: 1 }] },
+  {
+    key: 'motion.shake',
+    frames: (d) => [0, 0.25, 0.5, 0.75, 1].map((p, i) => ({ time: d * p, x: i % 2 === 0 ? 0 : 14, y: i % 2 === 0 ? 0 : -10, scale: 1.06, rotation: 0, opacity: 1 })),
+  },
+  {
+    key: 'motion.pulse',
+    frames: (d) => [0, 0.5, 1].map((p, i) => ({ time: d * p, x: 0, y: 0, scale: i === 1 ? 1.1 : 1, rotation: 0, opacity: 1 })),
+  },
+  { key: 'motion.fadeIn', frames: (d) => [{ time: 0, x: 0, y: 0, scale: 1, rotation: 0, opacity: 0 }, { time: Math.min(1, d / 2), x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }] },
+]
+
 export default function Inspector({ forceProject = false }: { forceProject?: boolean }) {
   const t = useT()
   const project = useEditor((s) => s.project)
@@ -76,6 +94,12 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
   const clip = forceProject ? null : project.clips.find((c) => c.id === selectedId) || null
   const asset = clip?.assetId ? assets[clip.assetId] : undefined
   const localTime = clip ? Math.max(0, Math.min(clip.duration, time - clip.start)) : 0
+
+  const applyMotion = (c: Clip, frames: { time: number; x: number; y: number; scale: number; rotation: number; opacity: number }[]) => {
+    updateClip(c.id, {
+      keyframes: frames.map((f) => ({ ...f, time: Math.max(0, Math.min(c.duration, f.time)) })).sort((a, b) => a.time - b.time),
+    })
+  }
 
   if (!clip) {
     return (
@@ -200,6 +224,13 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
           <Slider label="Scale" min={0.05} max={4} step={0.01} value={clip.transform.scale} onChange={(v) => updateTransform(clip.id, { scale: v })} />
           <Slider label="Rotate" min={-180} max={180} step={1} value={clip.transform.rotation} onChange={(v) => updateTransform(clip.id, { rotation: v })} />
           <Slider label="Opacity" min={0} max={1} step={0.01} value={clip.transform.opacity} onChange={(v) => updateTransform(clip.id, { opacity: v })} />
+          <Row label={t('insp.motion')}>
+            {MOTION_PRESETS.map((m) => (
+              <Btn key={m.key} size="sm" onClick={() => applyMotion(clip, m.frames(clip.duration))}>
+                {t(m.key)}
+              </Btn>
+            ))}
+          </Row>
           <Row label={t('insp.keyframe')}>
             <Btn size="sm" onClick={() => addKeyframe(clip.id, localTime)}>
               <Diamond size={11} /> {t('insp.addKeyframe', { t: localTime.toFixed(2) })}
