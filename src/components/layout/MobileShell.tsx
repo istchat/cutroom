@@ -47,8 +47,8 @@ export default function MobileShell({
       <div className="min-h-0 flex-1">
         <Preview />
       </div>
-      <div className="h-[34vh] min-h-[190px] shrink-0 border-t border-ink-800" dir="ltr">
-        <Timeline />
+      <div className="h-[40vh] min-h-[236px] shrink-0 border-t border-ink-800" dir="ltr">
+        <Timeline compact />
       </div>
       <nav className="flex h-14 shrink-0 items-stretch border-t border-ink-800 bg-ink-900 pb-[env(safe-area-inset-bottom)]">
         {tab('media', <Film size={19} />, t('media.media'))}

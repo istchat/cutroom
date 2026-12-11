@@ -87,8 +87,13 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
             label={t('insp.aspect')}
             value={project.aspect}
             onChange={(v) => setAspect(v as AspectKey)}
-            options={Object.entries(ASPECTS).map(([k, v]) => ({ value: k, label: `${v.label} · ${v.w}×${v.h}` }))}
+            options={Object.entries(ASPECTS).map(([k, v]) => ({ value: k, label: v.label }))}
           />
+          <Row label=" ">
+            <span dir="ltr" className="text-[10px] text-neutral-500">
+              {ASPECTS[project.aspect].w}×{ASPECTS[project.aspect].h}
+            </span>
+          </Row>
           <Select
             dir="ltr"
             label={t('insp.frameRate')}

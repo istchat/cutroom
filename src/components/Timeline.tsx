@@ -8,7 +8,12 @@ import { useT } from '../i18n'
 
 const HEADER_W = 128
 
-function trackHeight(kind: TrackKind): number {
+function trackHeight(kind: TrackKind, compact = false): number {
+  if (compact) {
+    if (kind === 'video' || kind === 'overlay') return 48
+    if (kind === 'audio') return 40
+    return 34
+  }
   if (kind === 'video' || kind === 'overlay') return 58
   if (kind === 'audio') return 46
   return 40
@@ -52,7 +57,7 @@ interface Drag {
   moved: boolean
 }
 
-export default function Timeline() {
+export default function Timeline({ compact = false }: { compact?: boolean }) {
   const t = useT()
   const project = useEditor((s) => s.project)
   const zoom = useEditor((s) => s.zoom)
@@ -255,7 +260,7 @@ export default function Timeline() {
         </div>
       </div>
 
-      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-auto">
+      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-auto pb-2">
         <div style={{ width: contentWidth + HEADER_W }} className="relative">
           {/* ruler */}
           <div className="sticky top-0 z-30 flex h-7 bg-ink-900/95 backdrop-blur">
@@ -287,7 +292,7 @@ export default function Timeline() {
 
           {/* tracks */}
           {project.tracks.map((track) => {
-            const h = trackHeight(track.kind)
+            const h = trackHeight(track.kind, compact)
             const clips = clipsOnTrack(project, track.id)
             return (
               <div key={track.id} className="flex border-b border-ink-850" style={{ height: h }}>
@@ -323,11 +328,16 @@ export default function Timeline() {
                       >
                         {track.locked ? <Lock size={10} /> : <Unlock size={10} />}
                       </button>
+                      <button
+                        onClick={() => removeTrack(track.id)}
+                        className="rounded p-0.5 text-neutral-600 hover:text-red-400"
+                        title={t('tl.removeTrack')}
+                      >
+                        <Trash2 size={10} />
+                      </button>
                     </span>
                   </div>
-                  <button onClick={() => removeTrack(track.id)} className="text-left text-[9px] text-neutral-600 hover:text-red-400">
-                    {t('tl.removeTrack')}
-                  </button>
+
                 </div>
 
                 <div
