@@ -10,7 +10,7 @@ const HEADER_W = 128
 const HEADER_W_COMPACT = 88
 
 function trackHeight(kind: TrackKind, compact = false, filled = true): number {
-  if (!filled) return compact ? 26 : 32
+  if (!filled) return compact ? 30 : 32
   if (compact) {
     if (kind === 'video' || kind === 'overlay') return 48
     if (kind === 'audio') return 40
@@ -333,9 +333,11 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
                   className="sticky left-0 z-20 flex shrink-0 flex-col justify-center gap-0.5 border-r border-ink-800 bg-ink-850 px-2"
                   style={{ width: headerW }}
                 >
-                  <div className="flex items-center gap-1">
-                    <span className="truncate text-[10px] font-medium text-neutral-300">{t(TRACK_LABEL[track.kind] as any)}</span>
-                    <span className="ml-auto flex items-center gap-0.5">
+                  <div className={compact ? 'flex flex-col items-start gap-0' : 'flex items-center gap-1'}>
+                    <span className={`w-full truncate font-medium text-neutral-300 ${compact ? 'text-[9px] leading-[11px]' : 'text-[10px]'}`}>
+                      {t(TRACK_LABEL[track.kind] as any)}
+                    </span>
+                    <span className={compact ? 'flex items-center gap-1' : 'ml-auto flex items-center gap-0.5'}>
                       {track.kind === 'audio' || track.kind === 'video' || track.kind === 'overlay' ? (
                         <button
                           onClick={() => updateTrack(track.id, { muted: !track.muted })}
