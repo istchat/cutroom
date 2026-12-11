@@ -45,6 +45,8 @@ export const en = {
   'tx.done': 'Added {n} translated captions on a new track.',
   'tx.failed': 'Translation failed: {msg}',
   'tx.note': 'Free: runs on the same daily allowance as the transcriber.',
+  'tx.warn': 'Machine translation. Read every line before you publish, especially religious text.',
+  'tx.warnArEn': 'This direction is unreliable on Quran and hadith. Check it word by word or write it yourself.',
   'tx.arabic': 'Arabic',
   'tx.english': 'English',
   'ui.close': 'Close',

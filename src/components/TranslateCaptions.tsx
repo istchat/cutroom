@@ -80,6 +80,14 @@ export default function TranslateCaptions({ onDone }: { onDone?: () => void }) {
       </div>
       <div className="mt-1 text-[11px] leading-snug text-neutral-500">{t('tx.body')}</div>
 
+      {/* the honesty label is part of the feature: always shown, never softened */}
+      <div className="mt-2 rounded border border-amber-600/60 bg-amber-500/10 p-2 text-[11px] leading-snug text-amber-100">
+        <div>{t('tx.warn')}</div>
+        {source === 'ar' && target === 'en' && (
+          <div className="mt-1 font-semibold">{t('tx.warnArEn')}</div>
+        )}
+      </div>
+
       {captions.length === 0 ? (
         <div className="mt-2 text-[11px] text-neutral-500">{t('tx.none')}</div>
       ) : (
