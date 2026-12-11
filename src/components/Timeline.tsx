@@ -10,7 +10,7 @@ const HEADER_W = 128
 const HEADER_W_COMPACT = 88
 
 function trackHeight(kind: TrackKind, compact = false, filled = true): number {
-  if (!filled) return compact ? 30 : 32
+  if (!filled) return compact ? 32 : 32
   if (compact) {
     if (kind === 'video' || kind === 'overlay') return 48
     if (kind === 'audio') return 40
@@ -289,7 +289,7 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
       <div
         ref={scrollRef}
         onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}
-        className="relative min-h-0 flex-1 overflow-auto pb-2"
+        className={`relative min-h-0 flex-1 overflow-auto ${compact ? 'pb-4' : 'pb-2'}`}
       >
         <div style={{ width: contentWidth + headerW }} className="relative">
           {/* ruler */}
@@ -344,7 +344,7 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
                           className={`rounded p-0.5 ${track.muted ? 'text-red-400' : 'text-neutral-500 hover:text-neutral-200'}`}
                           title={t('tl.mute')}
                         >
-                          {track.muted ? <VolumeX size={10} /> : <Volume2 size={10} />}
+                          {track.muted ? <VolumeX size={compact ? 11 : 10} /> : <Volume2 size={compact ? 11 : 10} />}
                         </button>
                       ) : null}
                       {track.kind !== 'audio' ? (
@@ -353,7 +353,7 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
                           className={`rounded p-0.5 ${track.hidden ? 'text-red-400' : 'text-neutral-500 hover:text-neutral-200'}`}
                           title={t('tl.hide')}
                         >
-                          {track.hidden ? <EyeOff size={10} /> : <Eye size={10} />}
+                          {track.hidden ? <EyeOff size={compact ? 11 : 10} /> : <Eye size={compact ? 11 : 10} />}
                         </button>
                       ) : null}
                       <button
@@ -361,14 +361,14 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
                         className={`rounded p-0.5 ${track.locked ? 'text-accent' : 'text-neutral-500 hover:text-neutral-200'} ${compact ? 'hidden' : ''}`}
                         title={t('tl.lock')}
                       >
-                        {track.locked ? <Lock size={10} /> : <Unlock size={10} />}
+                        {track.locked ? <Lock size={compact ? 11 : 10} /> : <Unlock size={compact ? 11 : 10} />}
                       </button>
                       <button
                         onClick={() => removeTrack(track.id)}
                         className="rounded p-0.5 text-neutral-600 hover:text-red-400"
                         title={t('tl.removeTrack')}
                       >
-                        <Trash2 size={10} />
+                        <Trash2 size={compact ? 11 : 10} />
                       </button>
                     </span>
                   </div>
