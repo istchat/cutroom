@@ -36,11 +36,11 @@ export default function TopBar({
     <header className="flex h-12 w-full shrink-0 items-center gap-2 overflow-x-hidden border-b border-ink-800 bg-ink-900 px-2 md:px-3">
       <div className={`flex items-center gap-2 ${compact ? "pe-1" : "pe-2"}`}>
         <div className="flex h-6 w-6 items-center justify-center rounded bg-accent text-[13px] font-black text-black">C</div>
-        <span className="text-[15px] font-bold tracking-tight text-white">
+        <span className={`text-[15px] font-bold tracking-tight text-white ${compact ? "hidden" : ""}`}>
           Cut<span className="text-accent">room</span>
         </span>
       </div>
-      <div className="h-5 w-px bg-ink-800" />
+      <div className={`h-5 w-px bg-ink-800 ${compact ? "hidden" : ""}`} />
       <input
         value={project.name}
         onChange={(e) => renameProject(e.target.value)}
