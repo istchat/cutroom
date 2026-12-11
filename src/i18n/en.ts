@@ -41,6 +41,7 @@ export const en = {
   'tx.to': 'To',
   'tx.run': 'Translate captions',
   'tx.running': 'Translating…',
+  'tx.noneFree': 'No untranslated caption clips left on the timeline.',
   'tx.none': 'No caption clips on the timeline yet.',
   'tx.done': 'Added {n} translated captions on a new track.',
   'tx.failed': 'Translation failed: {msg}',

@@ -45,6 +45,7 @@ export default function CaptionsDialog({ onClose }: { onClose: () => void }) {
       <div className="max-h-[70vh] overflow-y-auto p-3">
         <TranslateCaptions />
         <textarea
+          dir="auto"
           value={script}
           onChange={(e) => setScript(e.target.value)}
           placeholder={t('cap.placeholder')}

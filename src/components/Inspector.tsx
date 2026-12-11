@@ -146,6 +146,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       {clip.type === 'text' && clip.text && (
         <Section title={t('insp.text')}>
           <textarea
+            dir="auto"
             value={clip.text.content}
             onChange={(e) => updateText(clip.id, { content: e.target.value })}
             rows={3}

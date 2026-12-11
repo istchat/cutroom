@@ -62,6 +62,8 @@ export interface TextProps {
   italic: boolean
   uppercase: boolean
   highlight: boolean
+  /** set on clips produced by the caption translator, so it never translates its own output */
+  translated?: boolean
 }
 
 export type EffectKind = 'none' | 'grain' | 'scanlines' | 'vhs' | 'glitch' | 'lightleak' | 'halation' | 'flicker'

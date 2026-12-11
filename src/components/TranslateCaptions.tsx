@@ -25,7 +25,7 @@ export default function TranslateCaptions({ onDone }: { onDone?: () => void }) {
   const captions = useMemo(
     () =>
       project.clips
-        .filter((c) => c.type === 'text' && c.text)
+        .filter((c) => c.type === 'text' && c.text && !c.text.translated)
         .slice()
         .sort((a, b) => a.start - b.start),
     [project.clips],
@@ -44,7 +44,7 @@ export default function TranslateCaptions({ onDone }: { onDone?: () => void }) {
         end: c.start + c.duration,
       }))
       const trackId = addTrack('text')
-      const style = { ...captions[0].text! }
+      const style = { ...captions[0].text!, translated: true }
       const ids = addTimedCaptions(items, style, trackId)
       // two languages on the same line overlap, so the pair is split: the
       // original moves above the middle and the translation sits below it
@@ -89,7 +89,7 @@ export default function TranslateCaptions({ onDone }: { onDone?: () => void }) {
       </div>
 
       {captions.length === 0 ? (
-        <div className="mt-2 text-[11px] text-neutral-500">{t('tx.none')}</div>
+        <div className="mt-2 text-[11px] text-neutral-500">{t('tx.noneFree')}</div>
       ) : (
         <>
           <div className="mt-2 grid grid-cols-2 gap-2">
