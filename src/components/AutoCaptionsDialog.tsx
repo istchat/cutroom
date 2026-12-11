@@ -132,8 +132,8 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
                   className="mt-1 w-full rounded border border-ink-700 bg-ink-850 px-2 py-1.5 text-[12px] text-neutral-100"
                 >
                   <option value="@cf/openai/whisper-large-v3-turbo">{t('auto.modelTurbo')}</option>
-                  <option value="@cf/openai/whisper">{t('auto.modelBase')}</option>
                 </select>
+                <div className="mt-1 text-[11px] leading-snug text-neutral-500">{t('auto.modelNote')}</div>
               </div>
             </div>
 

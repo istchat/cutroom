@@ -377,6 +377,7 @@ export const en = {
   'auto.model': 'Model',
   'auto.modelTurbo': 'Whisper large v3 turbo (faster)',
   'auto.modelBase': 'Whisper (smaller)',
+  'auto.modelNote': 'One model: the provider rejects the smaller Whisper model, so it is not offered rather than failing when picked.',
   'auto.estimate': 'Audio to send',
   'auto.freeNote': 'Workers AI includes {m} minutes of audio a day at no charge; past that it is $0.0005 per audio minute.',
   'auto.overFree': 'This file is longer than the {m} free minutes a day. It will still run, and anything past the free allowance is billed.',

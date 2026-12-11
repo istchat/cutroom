@@ -151,7 +151,7 @@ async function serveAsset(request, env) {
   return res
 }
 
-const WHISPER_MODELS = new Set(['@cf/openai/whisper', '@cf/openai/whisper-large-v3-turbo'])
+const WHISPER_MODELS = new Set(['@cf/openai/whisper-large-v3-turbo'])
 
 /** A provider that answers 429, 402, 403 or 5xx is out of allowance or down: try the next one. */
 function nextProvider(status) {

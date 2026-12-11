@@ -378,6 +378,7 @@ export const ar: Record<StringKey, string> = {
   'auto.model': 'الموديل',
   'auto.modelTurbo': 'Whisper large v3 turbo (أسرع)',
   'auto.modelBase': 'Whisper (أصغر)',
+  'auto.modelNote': 'موديل واحد فقط: المزوّد يرفض موديل Whisper الأصغر، لذلك لا يظهر بدل أن يفشل عند اختياره.',
   'auto.estimate': 'الصوت اللي هيتبعت',
   'auto.freeNote': 'Workers AI فيه {m} دقيقة صوت مجانًا كل يوم؛ بعد كده السعر 0.0005 دولار للدقيقة.',
   'auto.overFree': 'الملف أطول من {m} دقيقة المجانية في اليوم. هيكمل عادي، وأي حاجة بعد الحد المجاني بتتحسب.',
