@@ -3,7 +3,7 @@ import { Music, Film, Image as ImageIcon, Trash2, Plus, Upload, Sparkles } from 
 import { useEditor } from '../store'
 import { probeFiles, formatTime, formatBytes } from '../lib/media'
 import { Btn } from './ui'
-import { useT } from '../i18n'
+import { useT, type StringKey } from '../i18n'
 
 const STICKER_GROUPS: { key: StringKey; items: string[] }[] = [
   {
