@@ -11,6 +11,7 @@ import { useIsMobile } from './layout/useBreakpoint'
 import { projectDuration, useEditor } from '../store'
 import { probeFiles } from '../lib/media'
 import { saveProject } from '../lib/db'
+import { seedStarterPhoto } from '../lib/starter'
 import { useT, useLang, isRTL, format } from '../i18n'
 
 export default function App() {
@@ -49,6 +50,11 @@ export default function App() {
       setSaving(false)
     }
   }, [project, assets, notify])
+
+  // a fresh install opens on a real photo, never on an empty or test-pattern canvas
+  useEffect(() => {
+    void seedStarterPhoto()
+  }, [])
 
   // mark unsaved when the project changes
   useEffect(() => {
