@@ -1,0 +1,7 @@
+name = "cutroom"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "dist"
+
+# Workers AI, used only by /api/transcribe for auto captions
+[ai]
+binding = "AI"

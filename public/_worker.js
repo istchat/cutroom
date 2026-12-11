@@ -151,11 +151,71 @@ async function serveAsset(request, env) {
   return res
 }
 
+const WHISPER_MODELS = new Set(['@cf/openai/whisper', '@cf/openai/whisper-large-v3-turbo'])
+
+/**
+ * Speech to text through Workers AI, so the model never runs in the browser and
+ * the account stays server side. One chunk of audio per request.
+ *
+ *   POST /api/transcribe   form-data: audio (file), language, model
+ */
+async function transcribe(request, env) {
+  if (request.method !== 'POST') return json({ error: 'method-not-allowed' }, 405)
+  if (!env.AI) return json({ error: 'ai-binding-missing' }, 503)
+  let form
+  try {
+    form = await request.formData()
+  } catch {
+    return json({ error: 'bad-form' }, 400)
+  }
+  const file = form.get('audio')
+  if (!file || typeof file === 'string') return json({ error: 'audio-missing' }, 400)
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  if (!bytes.length) return json({ error: 'audio-empty' }, 400)
+  if (bytes.length > 12 * 1024 * 1024) return json({ error: 'audio-too-large' }, 413)
+  const requested = String(form.get('model') || '')
+  const model = WHISPER_MODELS.has(requested) ? requested : '@cf/openai/whisper-large-v3-turbo'
+  const language = String(form.get('language') || '')
+  // the model takes the bytes as an array of integers or as binary, never a string
+  const mode = new URL(request.url).searchParams.get('mode') || 'base64'
+  let audio
+  if (mode === 'binary') audio = bytes.buffer
+  else if (mode === 'base64') {
+    let bin = ''
+    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192))
+    audio = btoa(bin)
+  } else audio = [...bytes]
+  const input = { audio }
+  if (language && language !== 'auto') input.language = language
+  const started = Date.now()
+  try {
+    const out = await env.AI.run(model, input)
+    return new Response(
+      JSON.stringify({
+        model,
+        text: (out && out.text) || '',
+        segments: (out && out.segments) || null,
+        words: (out && out.words) || null,
+        bytes: bytes.length,
+        ms: Date.now() - started,
+      }),
+      { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } },
+    )
+  } catch (e) {
+    return json({
+      error: 'ai-failed',
+      message: String((e && e.message) || e),
+      diag: { mode, isArray: Array.isArray(input.audio), kind: Object.prototype.toString.call(input.audio), len: bytes.length },
+    }, 502)
+  }
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
     if (pathname === '/api/pexels') return search(request, env)
     if (pathname === '/api/pexels/media') return media(request)
+    if (pathname === '/api/transcribe') return transcribe(request, env)
     return serveAsset(request, env)
   },
 }

@@ -135,6 +135,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=autocaptions runs a real Arabic clip through the transcription path
+  useEffect(() => {
+    if (!window.location.search.includes('measure=autocaptions')) return
+    void (async () => {
+      const { measureAutoCaptions } = await import('../lib/autoCaptionMeasure')
+      const report = await measureAutoCaptions()
+      ;(window as unknown as Record<string, unknown>).__autoCaptionReport = report
+      // eslint-disable-next-line no-console
+      console.log('AUTOCAPTION_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return

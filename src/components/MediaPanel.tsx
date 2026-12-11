@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react'
-import { Music, Film, Image as ImageIcon, Trash2, Plus, Upload, Sparkles, Captions, Mic } from 'lucide-react'
+import { Music, Film, Image as ImageIcon, Trash2, Plus, Upload, Sparkles, Captions, Mic, Wand2 } from 'lucide-react'
 import { useEditor } from '../store'
 import { probeFiles, formatTime, formatBytes } from '../lib/media'
 import { Btn } from './ui'
@@ -8,6 +8,7 @@ import { TEMPLATES } from './templates'
 import StockPanel from './stock/StockPanel'
 import CaptionsDialog from './CaptionsDialog'
 import VoiceOverDialog from './VoiceOverDialog'
+import AutoCaptionsDialog from './AutoCaptionsDialog'
 
 const STICKER_GROUPS: { key: StringKey; items: string[] }[] = [
   {
@@ -43,6 +44,7 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
   const [busy, setBusy] = useState(false)
   const [showCaptions, setShowCaptions] = useState(false)
   const [showVoice, setShowVoice] = useState(false)
+  const [showAuto, setShowAuto] = useState(false)
   const [voAt, setVoAt] = useState<number | null>(null)
 
   const list = Object.values(assets)
@@ -108,6 +110,9 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
             <div className="mt-1 flex gap-1">
               <Btn className="flex-1" onClick={() => setShowVoice(true)} title={t('vo.hint')}>
                 <Mic size={13} /> {t('vo.title')}
+              </Btn>
+              <Btn className="flex-1" onClick={() => setShowAuto(true)} title={t('auto.hint')}>
+                <Wand2 size={13} /> {t('auto.title')}
               </Btn>
             </div>
             {voAt !== null && (
@@ -220,6 +225,7 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
       )}
 
       {showCaptions && <CaptionsDialog onClose={() => setShowCaptions(false)} />}
+      {showAuto && <AutoCaptionsDialog onClose={() => setShowAuto(false)} />}
       {showVoice && (
         <VoiceOverDialog
           onClose={() => setShowVoice(false)}

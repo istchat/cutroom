@@ -62,6 +62,7 @@ export interface EditorState {
   addText: (at?: number) => string
   addAdjustment: (at?: number) => string | null
   addCaptions: (lines: string[], patch: Partial<TextProps>, perLine: number) => string[]
+  addTimedCaptions: (items: { text: string; start: number; end: number }[], patch: Partial<TextProps>) => string[]
   applyTemplate: (tpl: Template, textFor: (key: any) => string) => void
   addSticker: (emoji: string, at?: number) => string
   updateClip: (id: string, patch: Partial<Clip>, opts?: { history?: boolean }) => void
@@ -225,6 +226,31 @@ export const useEditor = create<EditorState>((set, get) => {
           start: i * perLine,
           duration: perLine,
           text: { ...defaultText(), ...patch, content: line },
+        })
+        ids.push(clip.id)
+        return clip
+      })
+      commit((p) => {
+        p.clips.push(...clips)
+      })
+      set({ selectedId: ids[0] ?? null, selectedIds: ids[0] ? [ids[0]] : [] })
+      return ids
+    },
+
+    addTimedCaptions: (items, patch) => {
+      const s = get()
+      const track = s.project.tracks.find((t) => t.kind === 'text') || s.project.tracks[0]
+      const ids: string[] = []
+      const clips = items.map((item) => {
+        const start = Math.max(0, item.start)
+        const duration = Math.max(0.4, Math.min(12, item.end - item.start))
+        const clip = mkClip({
+          trackId: track.id,
+          type: 'text',
+          name: item.text.slice(0, 24),
+          start,
+          duration,
+          text: { ...defaultText(), ...patch, content: item.text },
         })
         ids.push(clip.id)
         return clip
