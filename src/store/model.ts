@@ -55,6 +55,8 @@ export function mkClip(partial: Partial<Clip> & { trackId: string; type: ClipTyp
     duration: 4,
     inPoint: 0,
     speed: 1,
+    speedCurve: 'none',
+    curveAmount: 0.5,
     reverse: false,
     volume: 1,
     muted: false,

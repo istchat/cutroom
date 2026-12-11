@@ -94,6 +94,8 @@ export interface Clip {
   duration: number
   inPoint: number
   speed: number
+  speedCurve: 'none' | 'rampUp' | 'rampDown' | 'slowMiddle' | 'fastMiddle'
+  curveAmount: number
   reverse: boolean
   volume: number
   muted: boolean

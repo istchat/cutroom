@@ -292,7 +292,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
 
       {isVisual && (
         <Section title={t('insp.filters')} defaultOpen={false}>
-          <div className="mb-2 grid grid-cols-3 gap-1.5">
+          <div className="mb-2 grid w-full grid-cols-3 gap-1.5 overflow-hidden">
             {FILTER_PRESETS.map((p) => {
               const preset = { ...DEFAULT_FILTERS, ...p.f }
               const active = (Object.keys(preset) as (keyof Filters)[]).every((k) => Math.abs(Number(clip.filters[k]) - Number(preset[k])) < 0.011)
@@ -366,6 +366,29 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       {clip.type !== 'text' && clip.type !== 'sticker' && clip.type !== 'image' && (
         <Section title={t('insp.speed')}>
           <Slider label={t('insp.speed')} min={0.1} max={10} step={0.05} value={clip.speed} onChange={(v) => updateClip(clip.id, { speed: v })} />
+          <div className="mb-1 mt-1 text-[11px] text-neutral-400">{t('insp.speedCurve')}</div>
+          <div className="mb-2 flex flex-wrap gap-1">
+            {(['none', 'rampUp', 'rampDown', 'slowMiddle', 'fastMiddle'] as const).map((c) => (
+              <Btn
+                key={c}
+                size="sm"
+                active={(clip.speedCurve || 'none') === c}
+                onClick={() => updateClip(clip.id, { speedCurve: c })}
+              >
+                {t(`curve.${c}` as any)}
+              </Btn>
+            ))}
+          </div>
+          {clip.speedCurve && clip.speedCurve !== 'none' && (
+            <Slider
+              label={t('insp.curveAmount')}
+              min={0.1}
+              max={0.9}
+              step={0.05}
+              value={clip.curveAmount ?? 0.5}
+              onChange={(v) => updateClip(clip.id, { curveAmount: v })}
+            />
+          )}
           <Row label={t('insp.presets')}>
             {[0.25, 0.5, 1, 1.5, 2, 4].map((s) => (
               <Btn key={s} size="sm" active={Math.abs(clip.speed - s) < 0.01} onClick={() => updateClip(clip.id, { speed: s })}>

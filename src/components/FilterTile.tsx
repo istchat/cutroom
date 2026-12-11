@@ -70,8 +70,11 @@ export default function FilterTile({
   }, [src, filters])
 
   return (
-    <button onClick={onClick} className={`overflow-hidden rounded border text-left ${active ? 'border-accent' : 'border-ink-700'}`}>
-      <canvas ref={ref} className="block h-[44px] w-full bg-ink-800" />
+    <button
+      onClick={onClick}
+      className={`min-w-0 overflow-hidden rounded border text-left ${active ? 'border-accent' : 'border-ink-700'}`}
+    >
+      <canvas ref={ref} className="block h-[44px] w-full max-w-full bg-ink-800" />
       <div className={`truncate px-1 py-0.5 text-[9px] ${active ? 'bg-accent/15 text-accent' : 'bg-ink-800 text-neutral-300'}`}>{label}</div>
     </button>
   )

@@ -6,8 +6,32 @@ import { ElementPool } from './elements'
 export function sourceTime(clip: Clip, time: number): number {
   const local = Math.max(0, Math.min(clip.duration, time - clip.start))
   const span = clip.duration * clip.speed
-  const pos = clip.reverse ? span - local * clip.speed : local * clip.speed
+  const travelled = span * curveProgress(clip, clip.duration ? local / clip.duration : 0)
+  const pos = clip.reverse ? span - travelled : travelled
   return Math.max(0, clip.inPoint + pos)
+}
+
+/** How much of the clip's source a speed curve has played by progress p, normalised so p=1 reaches the end. */
+function curveProgress(clip: Clip, p: number): number {
+  const kind = clip.speedCurve
+  const a = Math.max(0, Math.min(0.9, clip.curveAmount || 0))
+  if (!kind || kind === 'none' || a <= 0) return p
+  const f = (x: number) => {
+    switch (kind) {
+      case 'rampUp':
+        return x + a * (x * x - x)
+      case 'rampDown':
+        return x - a * (x * x - x)
+      case 'slowMiddle':
+        return x - (a * (1 - Math.cos(Math.PI * x))) / Math.PI
+      case 'fastMiddle':
+        return x + (a * (1 - Math.cos(Math.PI * x))) / Math.PI
+      default:
+        return x
+    }
+  }
+  const end = f(1)
+  return end > 0.0001 ? f(p) / end : p
 }
 
 const smooth = (x: number) => x * x * (3 - 2 * x)
