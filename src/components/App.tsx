@@ -51,6 +51,18 @@ export default function App() {
     }
   }, [project, assets, notify])
 
+  // ?measure=animations runs the element animation distinctness check
+  useEffect(() => {
+    if (!window.location.search.includes('measure=animations')) return
+    void (async () => {
+      const { measureAnimations } = await import('../lib/animationMeasure')
+      const report = await measureAnimations()
+      ;(window as unknown as Record<string, unknown>).__animationReport = report
+      // eslint-disable-next-line no-console
+      console.log('ANIMATION_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=transitions runs the transition library's distinctness check
   useEffect(() => {
     if (!window.location.search.includes('measure=transitions')) return

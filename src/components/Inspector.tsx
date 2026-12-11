@@ -2,7 +2,9 @@ import React from 'react'
 import { Diamond, Trash2, Type, Music2, Film, Sticker as StickerIcon, Sparkles } from 'lucide-react'
 import { useEditor, DEFAULT_FILTERS } from '../store'
 import type { Clip, Filters, TransitionType } from '../types'
-import { ANIM_PRESETS, animationKeyframes } from './inspectorAnimations'
+import { ANIM_BY_ID } from '../lib/animations'
+import { animationKeyframes } from '../lib/animationTypes'
+import AnimationPicker from './inspector/AnimationPicker'
 import FilterGrid from './inspector/FilterGrid'
 import TransitionPicker from './inspector/TransitionPicker'
 import { ASPECTS, type AspectKey } from '../types'
@@ -217,16 +219,13 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
             {(['in', 'out'] as const).map((side) => (
               <div key={side} className="mb-1.5">
                 <div className="mb-1 text-[10px] text-neutral-500">{t(side === 'in' ? 'anim.in' : 'anim.out')}</div>
+                <AnimationPicker
+                  onPick={(id) => {
+                    const spec = ANIM_BY_ID.get(id)
+                    if (spec) updateClip(clip.id, { keyframes: animationKeyframes(clip, spec, side) })
+                  }}
+                />
                 <div className="flex flex-wrap gap-1">
-                  {ANIM_PRESETS.map((preset) => (
-                    <Btn
-                      key={side + preset.key}
-                      size="sm"
-                      onClick={() => updateClip(clip.id, { keyframes: animationKeyframes(clip, preset, side) })}
-                    >
-                      {t(preset.key)}
-                    </Btn>
-                  ))}
                   <Btn size="sm" onClick={() => clearKeyframes(clip.id)} disabled={!clip.keyframes.length}>
                     {t('anim.clear')}
                   </Btn>
