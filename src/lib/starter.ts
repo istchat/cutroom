@@ -17,6 +17,13 @@ export async function seedStarterPhoto(): Promise<void> {
   } catch {
     /* storage blocked: fall through and seed once for this session */
   }
+  // claim the flag before the network calls, so a slow response cannot drop a
+  // second clip into a project the user has already started
+  try {
+    localStorage.setItem(SEEN, String(Date.now()))
+  } catch {
+    /* ignore */
+  }
   const st = useEditor.getState()
   if (st.project.clips.length || Object.keys(st.assets).length) return
   try {

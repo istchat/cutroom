@@ -16,6 +16,7 @@ import {
 } from './model'
 import type { Template } from '../components/templates'
 import { applyTrim, clipFromAsset, detachedAudioClip, splitClipInPlace } from './ops'
+import { clipsOnTrack } from './model'
 
 export {
   DEFAULT_FILTERS,
@@ -168,7 +169,14 @@ export const useEditor = create<EditorState>((set, get) => {
       if (!asset) return null
       const track = trackId ? s.project.tracks.find((t) => t.id === trackId) : compatibleTrack(s.project, asset)
       if (!track) return null
-      const clip = clipFromAsset(asset, track.id, at ?? s.time)
+      // never stack a new clip on top of one already sitting at that moment: the
+      // renderer draws one clip per track, so a stack looks like a lost clip
+      let start = at ?? s.time
+      const onTrack = clipsOnTrack(s.project, track.id)
+      const last = onTrack[onTrack.length - 1]
+      const clashes = onTrack.some((c) => start < c.start + c.duration - 0.001 && start + 0.05 > c.start)
+      if (clashes && last) start = last.start + last.duration
+      const clip = clipFromAsset(asset, track.id, start)
       commit((p) => { p.clips.push(clip) })
       set({ selectedId: clip.id, selectedIds: [clip.id] })
       return clip.id
