@@ -270,10 +270,24 @@ export const useEditor = create<EditorState>((set, get) => {
 
     applyTemplate: (tpl, textFor) => {
       const s = get()
-      const textTrack = s.project.tracks.find((t) => t.kind === 'text') || s.project.tracks[0]
+      const existing = s.project.tracks.filter((t) => t.kind === 'text')
+      // the renderer draws one clip per track, so every layer of a template needs
+      // its own text track or only the last one is ever seen
+      const tracks: Track[] = [...existing]
+      const extra: Track[] = []
+      while (tracks.length < tpl.layers.length) {
+        const made = mkTrack('text', `Text ${tracks.length + 1}`)
+        tracks.push(made)
+        extra.push(made)
+      }
+      if (!tracks.length) {
+        const made = mkTrack('text', 'Text')
+        tracks.push(made)
+        extra.push(made)
+      }
       const clips: Clip[] = tpl.layers.map((layer, i) => {
         const clip = mkClip({
-          trackId: textTrack.id,
+          trackId: tracks[i].id,
           type: 'text',
           name: textFor(layer.content),
           start: 0,
@@ -292,6 +306,7 @@ export const useEditor = create<EditorState>((set, get) => {
       commit((p) => {
         p.aspect = tpl.aspect
         p.background = { ...p.background, type: 'color', color: tpl.bg }
+        p.tracks.push(...extra)
         p.clips.push(...clips)
       })
       set({ selectedId: clips[clips.length - 1]?.id ?? null, selectedIds: clips.length ? [clips[clips.length - 1].id] : [] })

@@ -74,4 +74,42 @@ export const TEMPLATES: Template[] = [
     ],
     fadeIn: true,
   },
+  {
+    key: 'tpl.cream',
+    photo: 'https://images.pexels.com/photos/6311392/pexels-photo-6311392.jpeg?auto=compress&cs=tinysrgb&h=350',
+    aspect: '9:16',
+    bg: '#f4ede2',
+    layers: [
+      { content: 'tpl.creamTitle', patch: { color: '#2b2018', fontWeight: 800, backgroundColor: 'transparent', strokeWidth: 0, shadow: false, fontSize: 68 }, y: -120, scale: 1, size: 68 },
+      { content: 'tpl.creamSub', patch: { color: '#8a6a4a', fontWeight: 500, backgroundColor: 'transparent', strokeWidth: 0, shadow: false, fontSize: 38 }, y: -40, scale: 1, size: 38 },
+    ],
+  },
+  {
+    key: 'tpl.yellow',
+    aspect: '9:16',
+    bg: '#ffe14d',
+    layers: [
+      { content: 'tpl.yellowTitle', patch: { color: '#111111', fontWeight: 900, backgroundColor: 'transparent', strokeWidth: 0, shadow: false, fontSize: 84 }, y: 0, scale: 1, size: 84 },
+      { content: 'tpl.yellowSub', patch: { color: '#111111', fontWeight: 600, backgroundColor: '#ffffff', strokeWidth: 0, shadow: false, fontSize: 36 }, y: 120, scale: 1, size: 36 },
+    ],
+  },
+  {
+    key: 'tpl.news',
+    aspect: '16:9',
+    bg: '#c62828',
+    layers: [
+      { content: 'tpl.newsTitle', patch: { color: '#ffffff', fontWeight: 800, backgroundColor: 'transparent', strokeWidth: 0, shadow: false, fontSize: 72 }, y: -30, scale: 1, size: 72 },
+      { content: 'tpl.newsSub', patch: { color: '#ffd9d9', fontWeight: 500, backgroundColor: 'transparent', strokeWidth: 0, shadow: false, fontSize: 34 }, y: 50, scale: 1, size: 34 },
+    ],
+  },
+  {
+    key: 'tpl.pastel',
+    photo: 'https://images.pexels.com/photos/4041392/pexels-photo-4041392.jpeg?auto=compress&cs=tinysrgb&h=350',
+    aspect: '1:1',
+    bg: '#f7d9e3',
+    layers: [
+      { content: 'tpl.pastelTitle', patch: { color: '#4a2440', fontWeight: 700, backgroundColor: 'transparent', strokeWidth: 0, shadow: false, fontSize: 60 }, y: -60, scale: 1, size: 60 },
+      { content: 'tpl.pastelSub', patch: { color: '#7a5a72', fontWeight: 400, backgroundColor: 'transparent', strokeWidth: 0, shadow: false, fontSize: 32 }, y: 20, scale: 1, size: 32 },
+    ],
+  },
 ]

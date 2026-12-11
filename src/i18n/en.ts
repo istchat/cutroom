@@ -394,6 +394,18 @@ export const en = {
   'insp.detectBeats': 'Detect beats',
   'insp.beatsFound': '{n} beats, about {bpm} BPM. Lines are on the timeline ruler.',
   'insp.beatsNone': 'No clear beat found in this clip.',
+  'tpl.cream': 'Warm editorial',
+  'tpl.creamTitle': 'A slower story',
+  'tpl.creamSub': 'One idea, told well',
+  'tpl.yellow': 'Bold yellow',
+  'tpl.yellowTitle': 'Big news today',
+  'tpl.yellowSub': 'Tap to read',
+  'tpl.news': 'News bar',
+  'tpl.newsTitle': 'Breaking right now',
+  'tpl.newsSub': 'Live coverage tonight',
+  'tpl.pastel': 'Soft pastel',
+  'tpl.pastelTitle': 'Small and lovely',
+  'tpl.pastelSub': 'A quieter feed',
 }
 
 export type StringKey = keyof typeof en

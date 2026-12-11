@@ -183,6 +183,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=templates checks Arabic fits in every template and that they differ
+  useEffect(() => {
+    if (!window.location.search.includes('measure=templates')) return
+    void (async () => {
+      const { measureTemplates } = await import('../lib/templateMeasure')
+      const report = await measureTemplates()
+      ;(window as unknown as Record<string, unknown>).__templateReport = report
+      // eslint-disable-next-line no-console
+      console.log('TEMPLATE_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return

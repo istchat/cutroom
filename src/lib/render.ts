@@ -180,16 +180,26 @@ export interface DrawOpts {
   clipFn?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
 }
 
+/** True when the text is mostly Arabic, which needs right to left layout. */
+export function isArabicText(s: string): boolean {
+  const arabic = (s.match(/[\u0600-\u06FF]/g) || []).length
+  const latin = (s.match(/[A-Za-z]/g) || []).length
+  return arabic > 0 && arabic >= latin
+}
+
 function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: number, t: Clip['transform'], opts: DrawOpts) {
   const text = clip.text
   if (!text) return
   const content = text.uppercase ? text.content.toUpperCase() : text.content
+  // Arabic must not be uppercased, and letter spacing breaks its joined letters
+  const rtl = isArabicText(content)
   const fontSize = text.fontSize
   const font = `${text.italic ? 'italic ' : ''}${text.fontWeight} ${fontSize}px ${text.fontFamily}`
   ctx.font = font
   ctx.textAlign = text.align === 'left' ? 'left' : text.align === 'right' ? 'right' : 'center'
   ctx.textBaseline = 'middle'
-  ctx.letterSpacing = `${text.letterSpacing}px`
+  ctx.letterSpacing = rtl ? '0px' : `${text.letterSpacing}px`
+  ctx.direction = rtl ? 'rtl' : 'ltr'
   const maxWidth = W * 0.92
   const paragraphs = content.split('\n')
   const lines: string[] = []
@@ -206,6 +216,12 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: n
     }
     if (line) lines.push(line)
   }
+  // a single word wider than the frame is shrunk to fit rather than run off the edge
+  let fitScale = 1
+  for (const line of lines) {
+    const w = ctx.measureText(line).width
+    if (w > maxWidth) fitScale = Math.min(fitScale, maxWidth / w)
+  }
   const lh = fontSize * text.lineHeight
   const totalH = lh * lines.length
   const cx = W / 2 + t.x + (opts.dx || 0)
@@ -213,7 +229,8 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: n
   ctx.save()
   ctx.translate(cx, cy)
   ctx.rotate((t.rotation * Math.PI) / 180)
-  ctx.scale(t.scale * (opts.extraScale || 1), t.scale * (opts.extraScale || 1))
+  const totalScale = t.scale * (opts.extraScale || 1) * fitScale
+  ctx.scale(totalScale, totalScale)
   ctx.globalAlpha *= (t.opacity ?? 1) * (opts.alpha ?? 1)
   let y = -totalH / 2 + lh / 2
   for (const line of lines) {
