@@ -111,6 +111,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=easing proves each keyframe ease produces a different motion curve
+  useEffect(() => {
+    if (!window.location.search.includes('measure=easing')) return
+    void (async () => {
+      const { measureEasing } = await import('../lib/easeMeasure')
+      const report = await measureEasing()
+      ;(window as unknown as Record<string, unknown>).__easeReport = report
+      // eslint-disable-next-line no-console
+      console.log('EASE_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return

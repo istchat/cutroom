@@ -358,4 +358,10 @@ export const ar: Record<StringKey, string> = {
   'tl.adjust': 'طبقة تعديل',
   'tl.adjustTip': 'ضيف طبقة تعديل بتغيّر كل اللي تحتها',
   'insp.adjustNote': 'الطبقة دي بتعدّل كل المسارات اللي تحتها. الفلاتر والتأثيرات هنا بتتطبق على الصورة كلها.',
+  'insp.ease': 'تنعيم الحركة من الكي فريم ده',
+  'ease.inOut': 'داخل وخارج',
+  'ease.linear': 'خط مستقيم',
+  'ease.in': 'داخل',
+  'ease.out': 'خارج',
+  'ease.hold': 'ثابت',
 }

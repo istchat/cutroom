@@ -1,7 +1,7 @@
 import React from 'react'
 import { Diamond, Trash2, Type, Music2, Film, Sticker as StickerIcon, Sparkles } from 'lucide-react'
 import { useEditor, DEFAULT_FILTERS } from '../store'
-import type { Clip, Filters, TransitionType } from '../types'
+import type { Clip, Ease, Filters, TransitionType } from '../types'
 import { ANIM_BY_ID } from '../lib/animations'
 import { animationKeyframes } from '../lib/animationTypes'
 import AnimationPicker from './inspector/AnimationPicker'
@@ -252,7 +252,21 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
                   <span className="text-neutral-500">
                     {k.x.toFixed(0)},{k.y.toFixed(0)} · {k.scale.toFixed(2)}× · {k.opacity.toFixed(2)}
                   </span>
-                  <button className="ml-auto text-neutral-500 hover:text-red-400" onClick={() => removeKeyframe(clip.id, i)}>
+                  <select
+                    value={k.ease || 'inOut'}
+                    onChange={(e) =>
+                      updateClip(clip.id, {
+                        keyframes: clip.keyframes.map((x, j) => (j === i ? { ...x, ease: e.target.value as Ease } : x)),
+                      })
+                    }
+                    className="ml-auto rounded border border-ink-700 bg-ink-850 px-1 py-0.5 text-[10px] text-neutral-300"
+                    title={t('insp.ease')}
+                  >
+                    {(['inOut', 'linear', 'in', 'out', 'hold'] as Ease[]).map((id) => (
+                      <option key={id} value={id}>{t(('ease.' + id) as StringKey)}</option>
+                    ))}
+                  </select>
+                  <button className="text-neutral-500 hover:text-red-400" onClick={() => removeKeyframe(clip.id, i)}>
                     <Trash2 size={10} />
                   </button>
                 </div>

@@ -3,8 +3,12 @@ export type AspectKey = '16:9' | '9:16' | '1:1' | '4:5' | '21:9'
 export type ClipType = 'video' | 'audio' | 'image' | 'text' | 'sticker' | 'adjustment'
 export type TrackKind = 'video' | 'overlay' | 'text' | 'sticker' | 'audio'
 
+export type Ease = 'linear' | 'in' | 'out' | 'inOut' | 'hold'
+
 export interface Keyframe {
   time: number // seconds from clip start
+  /** how the move out of this keyframe eases, defaults to inOut */
+  ease?: Ease
   x: number
   y: number
   scale: number

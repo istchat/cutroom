@@ -357,6 +357,12 @@ export const en = {
   'tl.adjust': 'Adjustment',
   'tl.adjustTip': 'Add an adjustment layer that grades everything beneath it',
   'insp.adjustNote': 'This layer grades every track below it. Filters and effects here apply to the whole picture.',
+  'insp.ease': 'Easing out of this keyframe',
+  'ease.inOut': 'Ease in out',
+  'ease.linear': 'Linear',
+  'ease.in': 'Ease in',
+  'ease.out': 'Ease out',
+  'ease.hold': 'Hold',
 }
 
 export type StringKey = keyof typeof en

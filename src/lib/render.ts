@@ -38,6 +38,23 @@ function curveProgress(clip: Clip, p: number): number {
 
 const smooth = (x: number) => x * x * (3 - 2 * x)
 
+/** Progress between two keyframes, shaped by the ease stored on the earlier one. */
+export function easeProgress(ease: Clip['keyframes'][number]['ease'], t: number): number {
+  const x = Math.max(0, Math.min(1, t))
+  switch (ease) {
+    case 'linear':
+      return x
+    case 'in':
+      return x * x
+    case 'out':
+      return 1 - (1 - x) * (1 - x)
+    case 'hold':
+      return 0
+    default:
+      return smooth(x)
+  }
+}
+
 export function transformAt(clip: Clip, time: number): Clip['transform'] {
   const kfs: Keyframe[] = clip.keyframes || []
   const local = Math.max(0, Math.min(clip.duration, time - clip.start))
@@ -60,7 +77,7 @@ export function transformAt(clip: Clip, time: number): Clip['transform'] {
     const b = sorted[i + 1]
     if (local >= a.time && local <= b.time) {
       const raw = (local - a.time) / Math.max(0.0001, b.time - a.time)
-      const p = smooth(raw)
+      const p = easeProgress(a.ease, raw)
       return {
         x: a.x + (b.x - a.x) * p,
         y: a.y + (b.y - a.y) * p,
