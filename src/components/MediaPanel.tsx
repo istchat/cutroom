@@ -5,6 +5,7 @@ import { probeFiles, formatTime, formatBytes } from '../lib/media'
 import { Btn } from './ui'
 import { useT, type StringKey } from '../i18n'
 import { TEMPLATES } from './templates'
+import { SHAPES, shapePreviewPath } from '../lib/shapes'
 import StockPanel from './stock/StockPanel'
 import CaptionsDialog from './CaptionsDialog'
 import VoiceOverDialog from './VoiceOverDialog'
@@ -38,6 +39,7 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
   const removeAsset = useEditor((s) => s.removeAsset)
   const addClipFromAsset = useEditor((s) => s.addClipFromAsset)
   const addSticker = useEditor((s) => s.addSticker)
+  const addShape = useEditor((s) => s.addShape)
   const applyTemplate = useEditor((s) => s.applyTemplate)
   const fileRef = useRef<HTMLInputElement>(null)
   const [tab, setTab] = useState<PanelTab>(initialTab)
@@ -164,6 +166,23 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
         </>
       ) : tab === 'stickers' ? (
         <div className="flex-1 overflow-y-auto p-2">
+          <div className="mb-3">
+            <div className="mb-1 text-[10px] uppercase tracking-wide text-neutral-500">{t('sticker.shapes')}</div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {SHAPES.map((shape) => (
+                <button
+                  key={shape.id}
+                  onClick={() => addShape(shape.id)}
+                  title={t(shape.label as StringKey)}
+                  className="flex h-14 items-center justify-center rounded border border-ink-700 bg-ink-850 hover:border-accent/60"
+                >
+                  <svg viewBox="-24 -24 48 48" className="h-8 w-8" aria-hidden="true">
+                    <path d={shapePreviewPath(shape.id)} fill="#ff6b1a" />
+                  </svg>
+                </button>
+              ))}
+            </div>
+          </div>
           {STICKER_GROUPS.map((g) => (
             <div key={g.key} className="mb-3">
               <div className="mb-1 text-[10px] uppercase tracking-wide text-neutral-500">{t(g.key)}</div>

@@ -195,6 +195,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=shapes checks every shape sticker draws and they are all different
+  useEffect(() => {
+    if (!window.location.search.includes('measure=shapes')) return
+    void (async () => {
+      const { measureShapes } = await import('../lib/shapeMeasure')
+      const report = await measureShapes()
+      ;(window as unknown as Record<string, unknown>).__shapeReport = report
+      // eslint-disable-next-line no-console
+      console.log('SHAPE_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return

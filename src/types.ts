@@ -137,7 +137,7 @@ export interface Clip {
   transitionIn: Transition | null
   transitionOut: Transition | null
   text?: TextProps
-  sticker?: { emoji: string }
+  sticker?: { emoji?: string; shape?: import('./lib/shapes').ShapeId; color?: string }
 }
 
 export interface Track {

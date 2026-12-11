@@ -191,13 +191,24 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
 
       {clip.type === 'sticker' && (
         <Section title={t('insp.sticker')}>
-          <Row label={t('insp.emoji')}>
-            <input
-              className="w-20 rounded bg-ink-800 px-2 py-1 text-center text-lg"
-              value={clip.sticker?.emoji || ''}
-              onChange={(e) => updateClip(clip.id, { sticker: { emoji: e.target.value.slice(0, 4) } })}
-            />
-          </Row>
+          {clip.sticker?.shape ? (
+            <Row label={t('insp.shapeColour')}>
+              <input
+                type="color"
+                value={clip.sticker.color || '#ff6b1a'}
+                onChange={(e) => updateClip(clip.id, { sticker: { ...clip.sticker, color: e.target.value } })}
+                className="h-7 w-12 cursor-pointer rounded border border-ink-700 bg-transparent"
+              />
+            </Row>
+          ) : (
+            <Row label={t('insp.emoji')}>
+              <input
+                className="w-20 rounded bg-ink-800 px-2 py-1 text-center text-lg"
+                value={clip.sticker?.emoji || ''}
+                onChange={(e) => updateClip(clip.id, { sticker: { emoji: e.target.value.slice(0, 4) } })}
+              />
+            </Row>
+          )}
         </Section>
       )}
 

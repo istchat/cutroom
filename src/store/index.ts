@@ -66,6 +66,7 @@ export interface EditorState {
   addTimedCaptions: (items: { text: string; start: number; end: number }[], patch: Partial<TextProps>) => string[]
   applyTemplate: (tpl: Template, textFor: (key: any) => string) => void
   addSticker: (emoji: string, at?: number) => string
+  addShape: (shape: import('../lib/shapes').ShapeId, color?: string, at?: number) => string | null
   updateClip: (id: string, patch: Partial<Clip>, opts?: { history?: boolean }) => void
   updateText: (id: string, patch: Partial<TextProps>) => void
   updateFilters: (id: string, patch: Partial<Filters>) => void
@@ -310,6 +311,20 @@ export const useEditor = create<EditorState>((set, get) => {
         p.clips.push(...clips)
       })
       set({ selectedId: clips[clips.length - 1]?.id ?? null, selectedIds: clips.length ? [clips[clips.length - 1].id] : [] })
+    },
+
+    addShape: (shape, color, at) => {
+      const s = get()
+      const track = s.project.tracks.find((t) => t.kind === 'sticker') || (() => {
+        const id = get().addTrack('sticker')
+        return useEditor.getState().project.tracks.find((t) => t.id === id) || null
+      })()
+      if (!track) return null
+      const clip = mkClip({ trackId: track.id, type: 'sticker', name: shape, start: at ?? s.time, duration: 3 })
+      clip.sticker = { shape, color: color || '#ff6b1a' }
+      commit((p) => { p.clips.push(clip) })
+      set({ selectedId: clip.id, selectedIds: [clip.id] })
+      return clip.id
     },
 
     addSticker: (emoji, at) => {

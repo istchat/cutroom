@@ -406,6 +406,15 @@ export const en = {
   'tpl.pastel': 'Soft pastel',
   'tpl.pastelTitle': 'Small and lovely',
   'tpl.pastelSub': 'A quieter feed',
+  'shape.circle': 'Circle',
+  'shape.square': 'Square',
+  'shape.triangle': 'Triangle',
+  'shape.star': 'Star',
+  'shape.arrow': 'Arrow',
+  'shape.bubble': 'Speech bubble',
+  'shape.heart': 'Heart',
+  'shape.badge': 'Badge',
+  'insp.shapeColour': 'Shape colour',
 }
 
 export type StringKey = keyof typeof en

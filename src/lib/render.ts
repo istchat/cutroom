@@ -5,6 +5,7 @@ import { frameSize } from '../types'
 import { activeClipOnTrack, clipsOnTrack } from '../store'
 import { ElementPool, waitReady } from './elements'
 import { gradeRect, transformedBox, wheelsActive } from './grade'
+import { shapePath } from './shapes'
 
 export function sourceTime(clip: Clip, time: number): number {
   const local = Math.max(0, Math.min(clip.duration, time - clip.start))
@@ -302,6 +303,17 @@ function drawVisual(
     ctx.beginPath()
     maskPath(ctx, clip.mask, W, H)
     ctx.clip(clip.mask.invert ? 'evenodd' : 'nonzero')
+  }
+  if (clip.type === 'sticker' && clip.sticker?.shape) {
+    const size = H * 0.24 * t.scale * (opts.extraScale || 1)
+    ctx.translate(W / 2 + t.x + (opts.dx || 0), H / 2 + t.y + (opts.dy || 0))
+    ctx.rotate((t.rotation * Math.PI) / 180)
+    ctx.globalAlpha = alpha
+    ctx.fillStyle = clip.sticker.color || '#ff6b1a'
+    shapePath(ctx, clip.sticker.shape, size)
+    ctx.fill()
+    ctx.restore()
+    return
   }
   if (clip.type === 'sticker') {
     const emoji = clip.sticker?.emoji || '⭐'

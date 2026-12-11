@@ -407,4 +407,13 @@ export const ar: Record<StringKey, string> = {
   'tpl.pastel': 'باستيل هادي',
   'tpl.pastelTitle': 'صغير وجميل',
   'tpl.pastelSub': 'فيد هادي',
+  'shape.circle': 'دايرة',
+  'shape.square': 'مربع',
+  'shape.triangle': 'مثلث',
+  'shape.star': 'نجمة',
+  'shape.arrow': 'سهم',
+  'shape.bubble': 'فقاعة كلام',
+  'shape.heart': 'قلب',
+  'shape.badge': 'شارة',
+  'insp.shapeColour': 'لون الشكل',
 }
