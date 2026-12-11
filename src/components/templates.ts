@@ -5,6 +5,8 @@ export interface Template {
   key: StringKey
   aspect: AspectKey
   bg: string
+  /** A real photo behind the card preview, so a template looks like the edit it makes. */
+  photo?: string
   /** Text layers this template drops in: content key, style patch, and where it sits. */
   layers: { content: StringKey; patch: Partial<TextProps>; y: number; scale: number; size: number }[]
   fadeIn?: boolean
@@ -13,6 +15,7 @@ export interface Template {
 export const TEMPLATES: Template[] = [
   {
     key: 'tpl.hook',
+    photo: 'https://images.pexels.com/photos/29204802/pexels-photo-29204802.jpeg?auto=compress&cs=tinysrgb&h=350',
     aspect: '9:16',
     bg: '#000000',
     layers: [
@@ -23,6 +26,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     key: 'tpl.promo',
+    photo: 'https://images.pexels.com/photos/39784928/pexels-photo-39784928.jpeg?auto=compress&cs=tinysrgb&h=350',
     aspect: '1:1',
     bg: '#12121a',
     layers: [
@@ -32,6 +36,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     key: 'tpl.cinema',
+    photo: 'https://images.pexels.com/photos/35291206/pexels-photo-35291206.jpeg?auto=compress&cs=tinysrgb&h=350',
     aspect: '21:9',
     bg: '#000000',
     layers: [
@@ -41,6 +46,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     key: 'tpl.caption',
+    photo: 'https://images.pexels.com/photos/4781782/pexels-photo-4781782.jpeg?auto=compress&cs=tinysrgb&h=350',
     aspect: '9:16',
     bg: '#000000',
     layers: [
@@ -49,6 +55,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     key: 'tpl.countdown',
+    photo: 'https://images.pexels.com/photos/11377054/pexels-photo-11377054.jpeg?auto=compress&cs=tinysrgb&h=350',
     aspect: '9:16',
     bg: '#0b0b10',
     layers: [
@@ -58,6 +65,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     key: 'tpl.intro',
+    photo: 'https://images.pexels.com/photos/33084529/pexels-photo-33084529.jpeg?auto=compress&cs=tinysrgb&h=350',
     aspect: '16:9',
     bg: '#101014',
     layers: [

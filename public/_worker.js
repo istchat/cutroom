@@ -1,0 +1,149 @@
+/**
+ * Cutroom edge worker (Pages advanced mode).
+ *
+ * Serves the static editor, plus a Pexels proxy so the stock API key stays on
+ * the server: the key is a Pages secret (PEXELS_API_KEY) and never appears in
+ * the browser bundle.
+ *
+ *   GET /api/pexels?type=photos|videos&q=term&page=1&per=24&orientation=portrait
+ *   GET /api/pexels/media?u=<encoded images.pexels.com or videos.pexels.com url>
+ */
+
+const MEDIA_HOSTS = new Set(['images.pexels.com', 'videos.pexels.com'])
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'public, max-age=300',
+    },
+  })
+}
+
+function trimPhoto(p) {
+  return {
+    id: p.id,
+    type: 'photo',
+    width: p.width,
+    height: p.height,
+    color: p.avg_color || '#111111',
+    credit: p.photographer || 'Pexels',
+    creditUrl: p.photographer_url || 'https://www.pexels.com',
+    page: p.url,
+    thumb: p.src?.medium || p.src?.large || p.src?.original,
+    file: p.src?.large2x || p.src?.original || p.src?.large,
+    mime: 'image/jpeg',
+  }
+}
+
+function trimVideo(v) {
+  const files = (v.video_files || []).filter((f) => f.link)
+  // prefer a browser-friendly file: closest to 1280 wide, never the 4K master
+  const ranked = [...files].sort(
+    (a, b) => Math.abs((a.width || 0) - 1280) - Math.abs((b.width || 0) - 1280),
+  )
+  const pick = ranked[0]
+  return {
+    id: v.id,
+    type: 'video',
+    width: v.width,
+    height: v.height,
+    duration: v.duration,
+    color: '#111111',
+    credit: v.user?.name || 'Pexels',
+    creditUrl: v.user?.url || 'https://www.pexels.com',
+    page: v.url,
+    thumb: v.image,
+    file: pick ? pick.link : null,
+    fileWidth: pick?.width || v.width,
+    fileHeight: pick?.height || v.height,
+    mime: 'video/mp4',
+  }
+}
+
+async function search(request, env) {
+  const key = env.PEXELS_API_KEY
+  if (!key) return json({ error: 'pexels_key_missing' }, 501)
+
+  const url = new URL(request.url)
+  const type = url.searchParams.get('type') === 'videos' ? 'videos' : 'photos'
+  const q = (url.searchParams.get('q') || '').trim().slice(0, 80)
+  const page = Math.min(60, Math.max(1, Number(url.searchParams.get('page')) || 1))
+  const per = Math.min(40, Math.max(4, Number(url.searchParams.get('per')) || 24))
+  const orientation = url.searchParams.get('orientation') || ''
+
+  const path = type === 'videos' ? (q ? 'videos/search' : 'videos/popular') : q ? 'v1/search' : 'v1/curated'
+  const api = new URL(`https://api.pexels.com/${path}`)
+  if (q) api.searchParams.set('query', q)
+  api.searchParams.set('per_page', String(per))
+  api.searchParams.set('page', String(page))
+  if (orientation) api.searchParams.set('orientation', orientation)
+
+  let res
+  try {
+    res = await fetch(api.toString(), { headers: { Authorization: key, Accept: 'application/json' } })
+  } catch {
+    return json({ error: 'pexels_unreachable' }, 502)
+  }
+  if (!res.ok) {
+    const error = res.status === 401 || res.status === 403 ? 'pexels_key_rejected' : 'pexels_error'
+    return json({ error, status: res.status }, 502)
+  }
+  const data = await res.json()
+  const raw = type === 'videos' ? data.videos || [] : data.photos || []
+  const items = raw.map((it) => (type === 'videos' ? trimVideo(it) : trimPhoto(it)))
+  return json({
+    type,
+    page,
+    per,
+    total: data.total_results || 0,
+    nextPage: data.next_page || null,
+    credit: 'Photos and videos provided by Pexels',
+    creditUrl: 'https://www.pexels.com',
+    items,
+  })
+}
+
+async function media(request) {
+  const raw = new URL(request.url).searchParams.get('u') || ''
+  let target
+  try {
+    target = new URL(raw)
+  } catch {
+    return new Response('bad url', { status: 400 })
+  }
+  if (target.protocol !== 'https:' || !MEDIA_HOSTS.has(target.hostname)) {
+    return new Response('host not allowed', { status: 403 })
+  }
+  const headers = { Accept: '*/*' }
+  const range = request.headers.get('range')
+  if (range) headers.Range = range
+
+  let res
+  try {
+    res = await fetch(target.toString(), { headers })
+  } catch {
+    return new Response('upstream unreachable', { status: 502 })
+  }
+  if (!res.ok && res.status !== 206) return new Response(`upstream ${res.status}`, { status: 502 })
+
+  const out = new Headers()
+  out.set('content-type', res.headers.get('content-type') || 'application/octet-stream')
+  out.set('cache-control', 'public, max-age=86400')
+  out.set('accept-ranges', 'bytes')
+  const len = res.headers.get('content-length')
+  if (len) out.set('content-length', len)
+  const cr = res.headers.get('content-range')
+  if (cr) out.set('content-range', cr)
+  return new Response(res.body, { status: res.status, headers: out })
+}
+
+export default {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url)
+    if (pathname === '/api/pexels') return search(request, env)
+    if (pathname === '/api/pexels/media') return media(request)
+    return env.ASSETS.fetch(request)
+  },
+}

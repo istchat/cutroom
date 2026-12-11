@@ -275,6 +275,15 @@ export const en = {
   'track.text': 'Text',
   'track.sticker': 'Stickers',
   'track.audio': 'Audio',
+
+  'stock.title': 'Stock',
+  'stock.photos': 'Photos',
+  'stock.videos': 'Videos',
+  'stock.search': 'Search Pexels',
+  'stock.empty': 'Nothing found. Try another word.',
+  'stock.error': 'Stock is unavailable right now.',
+  'stock.added': 'Added',
+  'stock.credit': 'Photos and videos from Pexels',
 }
 
 export type StringKey = keyof typeof en

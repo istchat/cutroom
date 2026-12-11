@@ -277,4 +277,13 @@ export const ar: Record<StringKey, string> = {
   'track.text': 'نص',
   'track.sticker': 'ملصقات',
   'track.audio': 'صوت',
+
+  'stock.title': 'مكتبة',
+  'stock.photos': 'صور',
+  'stock.videos': 'فيديو',
+  'stock.search': 'ابحث في Pexels',
+  'stock.empty': 'مفيش نتايج. جرّب كلمة تانية.',
+  'stock.error': 'المكتبة مش متاحة دلوقتي.',
+  'stock.added': 'اتضاف',
+  'stock.credit': 'الصور والفيديوهات من Pexels',
 }

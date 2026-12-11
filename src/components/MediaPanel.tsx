@@ -5,6 +5,7 @@ import { probeFiles, formatTime, formatBytes } from '../lib/media'
 import { Btn } from './ui'
 import { useT, type StringKey } from '../i18n'
 import { TEMPLATES } from './templates'
+import StockPanel from './stock/StockPanel'
 
 const STICKER_GROUPS: { key: StringKey; items: string[] }[] = [
   {
@@ -25,7 +26,9 @@ const STICKER_GROUPS: { key: StringKey; items: string[] }[] = [
   },
 ]
 
-export default function MediaPanel({ initialTab = 'media' }: { initialTab?: 'media' | 'stickers' | 'templates' }) {
+type PanelTab = 'media' | 'stickers' | 'templates' | 'stock'
+
+export default function MediaPanel({ initialTab = 'media' }: { initialTab?: PanelTab }) {
   const t = useT()
   const assets = useEditor((s) => s.assets)
   const addAssets = useEditor((s) => s.addAssets)
@@ -34,7 +37,7 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: 'med
   const addSticker = useEditor((s) => s.addSticker)
   const applyTemplate = useEditor((s) => s.applyTemplate)
   const fileRef = useRef<HTMLInputElement>(null)
-  const [tab, setTab] = useState<'media' | 'stickers' | 'templates'>(initialTab)
+  const [tab, setTab] = useState<PanelTab>(initialTab)
   const [busy, setBusy] = useState(false)
 
   const list = Object.values(assets)
@@ -66,12 +69,24 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: 'med
           {t('media.stickers')}
         </button>
         <button
+          onClick={() => setTab('stock')}
+          className={`flex-1 rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'stock' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
+        >
+          {t('stock.title')}
+        </button>
+        <button
           onClick={() => setTab('templates')}
           className={`flex-1 rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'templates' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
         >
           {t('tpl.title')}
         </button>
       </div>
+
+      {tab === 'stock' && (
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <StockPanel />
+        </div>
+      )}
 
       {tab === 'media' ? (
         <>
@@ -156,17 +171,24 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: 'med
                 onClick={() => applyTemplate(tpl, (k) => t(k))}
                 className="overflow-hidden rounded border border-ink-700 bg-ink-850 text-left active:border-accent"
               >
-                <div className="flex h-16 items-center justify-center bg-ink-900 p-1.5">
+                <div className="flex h-20 items-center justify-center bg-ink-900 p-1.5">
                   <div
-                    className="flex h-full items-center justify-center rounded-sm border border-ink-700 text-[8px] text-neutral-400"
-                    style={{
-                      aspectRatio: tpl.aspect.replace(':', ' / '),
-                      backgroundColor: tpl.bg,
-                      maxHeight: '100%',
-                      maxWidth: '100%',
-                    }}
+                    className="relative flex h-full max-h-full max-w-full items-center justify-center overflow-hidden rounded-sm border border-ink-700"
+                    style={{ aspectRatio: tpl.aspect.replace(':', ' / '), backgroundColor: tpl.bg }}
                   >
-                    {tpl.layers[0] ? t(tpl.layers[0].content).slice(0, 12) : ''}
+                    {tpl.photo && <img src={tpl.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+                    {tpl.layers[0] && (
+                      <span
+                        className="relative z-10 max-w-full px-1 text-center text-[8px] leading-tight"
+                        style={{
+                          color: tpl.layers[0].patch.color || '#ffffff',
+                          fontWeight: tpl.layers[0].patch.fontWeight,
+                          textShadow: '0 1px 3px rgba(0,0,0,.75)',
+                        }}
+                      >
+                        {t(tpl.layers[0].content).slice(0, 16)}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className="truncate px-1.5 py-1 text-[10px] text-neutral-300">{t(tpl.key)}</div>
