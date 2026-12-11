@@ -350,6 +350,8 @@ export const en = {
   'vo.failedMsg': 'Could not add the take: {msg}',
   'vo.added': 'Voice-over added at {t}',
   'vo.waitingLong': 'The browser has not answered the microphone request yet. Look for a permission prompt in the address bar, or allow the microphone in site settings.',
+  'insp.voiceTrack': 'Voice track (ducks the rest)',
+  'insp.ducking': 'Duck under voice: {p}%',
 }
 
 export type StringKey = keyof typeof en

@@ -14,6 +14,7 @@ export default function VoiceOverDialog({ onClose, onAdded }: { onClose: () => v
   const addAssets = useEditor((s) => s.addAssets)
   const addClipFromAsset = useEditor((s) => s.addClipFromAsset)
   const updateTrack = useEditor((s) => s.updateTrack)
+  const updateClip = useEditor((s) => s.updateClip)
   const setTime = useEditor((s) => s.setTime)
   const rec = useRef<VoiceRecorder | null>(null)
   const [phase, setPhase] = useState<Phase>('opening')
@@ -150,6 +151,7 @@ export default function VoiceOverDialog({ onClose, onAdded }: { onClose: () => v
         setPhase('review')
         return
       }
+      updateClip(clip.id, { voice: true, duck: 0 })
       setTime(clip.start)
       onAdded(clip.start)
       onClose()

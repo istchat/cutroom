@@ -396,6 +396,17 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
           <Slider label={t('insp.fadeIn')} min={0} max={5} step={0.1} value={clip.fadeIn} onChange={(v) => updateClip(clip.id, { fadeIn: v })} />
           <Slider label={t('insp.fadeOut')} min={0} max={5} step={0.1} value={clip.fadeOut} onChange={(v) => updateClip(clip.id, { fadeOut: v })} />
           <Toggle label={t('insp.muteClip')} value={clip.muted} onChange={(v) => updateClip(clip.id, { muted: v })} />
+          <Toggle label={t('insp.voiceTrack')} value={!!clip.voice} onChange={(v) => updateClip(clip.id, { voice: v })} />
+          {!clip.voice && (
+            <Slider
+              label={t('insp.ducking', { p: Math.round((clip.duck || 0) * 100) })}
+              min={0}
+              max={1}
+              step={0.05}
+              value={clip.duck || 0}
+              onChange={(v) => updateClip(clip.id, { duck: v })}
+            />
+          )}
           {clip.type === 'video' && (
             <Btn size="sm" className="mt-2 w-full" onClick={() => detachAudio(clip.id)}>
               <Music2 size={11} /> {t('insp.detach')}

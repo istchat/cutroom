@@ -113,6 +113,10 @@ export interface Clip {
   muted: boolean
   fadeIn: number
   fadeOut: number
+  /** marks a recorded or spoken clip, which ducking listens to */
+  voice?: boolean
+  /** how far this clip drops under a voice clip, 0 to 1 */
+  duck?: number
   transform: { x: number; y: number; scale: number; rotation: number; opacity: number }
   keyframes: Keyframe[]
   filters: Filters

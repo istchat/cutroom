@@ -75,6 +75,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=ducking proves music drops under a voice clip, and only there
+  useEffect(() => {
+    if (!window.location.search.includes('measure=ducking')) return
+    void (async () => {
+      const { measureDucking } = await import('../lib/voiceMeasure')
+      const report = await measureDucking()
+      ;(window as unknown as Record<string, unknown>).__duckReport = report
+      // eslint-disable-next-line no-console
+      console.log('DUCK_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return

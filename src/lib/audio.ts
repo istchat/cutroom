@@ -63,12 +63,37 @@ export function scheduleMix(
     const dur = clip.duration
     const fadeIn = Math.max(0, Math.min(clip.fadeIn, dur / 2))
     const fadeOut = Math.max(0, Math.min(clip.fadeOut, dur / 2))
-    const g = gain.gain
-    g.setValueAtTime(fadeIn > 0 ? 0 : vol, start)
-    if (fadeIn > 0) g.linearRampToValueAtTime(vol, start + fadeIn)
+    // one gain envelope: the fades, plus a dip wherever a voice clip is speaking
+    const pts: { t: number; v: number }[] = [{ t: start, v: fadeIn > 0 ? 0 : vol }]
+    if (fadeIn > 0) pts.push({ t: start + fadeIn, v: vol })
     if (fadeOut > 0) {
-      g.setValueAtTime(vol, Math.max(start + fadeIn, start + dur - fadeOut))
-      g.linearRampToValueAtTime(0, start + dur)
+      pts.push({ t: start + dur - fadeOut, v: vol })
+      pts.push({ t: start + dur, v: 0 })
+    }
+    const duck = Math.max(0, Math.min(1, clip.duck || 0))
+    if (duck > 0) {
+      const low = vol * (1 - duck)
+      const ramp = 0.18
+      for (const other of project.clips) {
+        if (other.id === clip.id || !other.voice || other.muted) continue
+        const otherTrack = project.tracks.find((t) => t.id === other.trackId)
+        if (otherTrack?.muted) continue
+        const a = Math.max(start, other.start + timeShift - ramp)
+        const b = Math.min(start + dur, other.start + other.duration + timeShift + ramp)
+        if (b <= a) continue
+        pts.push({ t: a, v: vol })
+        pts.push({ t: Math.min(b, a + ramp), v: low })
+        pts.push({ t: Math.max(a, b - ramp), v: low })
+        pts.push({ t: b, v: vol })
+      }
+    }
+    const env = pts
+      .filter((p) => p.t >= start - 0.001 && p.t <= start + dur + 0.001)
+      .sort((x, y) => x.t - y.t)
+    const g = gain.gain
+    g.setValueAtTime(env[0]?.v ?? vol, start)
+    for (let i = 1; i < env.length; i++) {
+      if (env[i].t > env[i - 1].t + 0.0005) g.linearRampToValueAtTime(env[i].v, env[i].t)
     }
     src.connect(gain)
     gain.connect(destination)

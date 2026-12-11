@@ -179,3 +179,47 @@ export async function measureVoiceOver(): Promise<VoiceReport> {
   mark('done')
   return report
 }
+
+/** Ducking check: music drops under a voice clip, and only there. */
+export interface DuckReport {
+  rmsMusicOnly: number
+  rmsUnderVoiceDucked: number
+  rmsUnderVoicePlain: number
+  ratioUnderVoice: number
+  outsideVoiceRatio: number
+}
+
+export async function measureDucking(): Promise<DuckReport> {
+  const { mkClip, newProject } = await import('../store/model')
+  const music = await probeFile(new File([await tone(3)], 'music.wav', { type: 'audio/wav' }))
+  const voice = await probeFile(new File([await tone(1)], 'voice.wav', { type: 'audio/wav' }))
+  const assets = { [music.id]: music, [voice.id]: voice }
+
+  const build = (duck: number) => {
+    const p = newProject('duck')
+    const track = p.tracks.find((t) => t.kind === 'audio')!
+    const m = mkClip({ trackId: track.id, type: 'audio', name: 'music', assetId: music.id, start: 0, duration: 3 })
+    m.volume = 1
+    m.duck = duck
+    const v = mkClip({ trackId: track.id, type: 'audio', name: 'voice', assetId: voice.id, start: 1, duration: 1 })
+    v.voice = true
+    p.clips = [m, v]
+    return p
+  }
+
+  const round = (n: number) => Math.round(n * 1000) / 1000
+  const plain = await renderMix(build(0), assets, 3.5)
+  const ducked = await renderMix(build(0.8), assets, 3.5)
+  const report: DuckReport = {
+    rmsMusicOnly: plain ? round(rms(plain, 0.2, 0.8)) : 0,
+    rmsUnderVoiceDucked: ducked ? round(rms(ducked, 1.2, 1.8)) : 0,
+    rmsUnderVoicePlain: plain ? round(rms(plain, 1.2, 1.8)) : 0,
+    ratioUnderVoice: 0,
+    outsideVoiceRatio: 0,
+  }
+  if (report.rmsUnderVoicePlain > 0) report.ratioUnderVoice = round(report.rmsUnderVoiceDucked / report.rmsUnderVoicePlain)
+  if (report.rmsMusicOnly > 0 && plain && ducked) {
+    report.outsideVoiceRatio = round(rms(ducked, 0.2, 0.8) / rms(plain, 0.2, 0.8))
+  }
+  return report
+}
