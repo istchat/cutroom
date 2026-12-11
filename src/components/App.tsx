@@ -9,7 +9,7 @@ import ProjectsDialog from './ProjectsDialog'
 import MobileShell from './layout/MobileShell'
 import { useIsMobile } from './layout/useBreakpoint'
 import { projectDuration, useEditor } from '../store'
-import { probeFiles } from '../lib/media'
+import { probeFilesDetailed } from '../lib/media'
 import { saveProject } from '../lib/db'
 import { seedStarterPhoto } from '../lib/starter'
 import { useT, useLang, isRTL, format } from '../i18n'
@@ -344,13 +344,17 @@ export default function App() {
       e.preventDefault()
       dragDepth.current = 0
       setDragging(false)
-      const probed = await probeFiles(Array.from(e.dataTransfer.files))
-      if (!probed.length) {
-        notify(t('app.noMedia'))
+      const res = await probeFilesDetailed(Array.from(e.dataTransfer.files))
+      if (res.failed.length) {
+        const bad = res.failed[0]
+        notify(format(bad.kind === 'image' ? 'media.cantReadImage' : 'media.cantReadVideo', { name: bad.name }, lang))
+      }
+      if (!res.assets.length) {
+        if (!res.failed.length) notify(t('app.noMedia'))
         return
       }
-      addAssets(probed)
-      notify(format('app.imported', { n: probed.length }, lang))
+      addAssets(res.assets)
+      notify(format('app.imported', { n: res.assets.length }, lang))
     }
     window.addEventListener('dragenter', onEnter)
     window.addEventListener('dragleave', onLeave)

@@ -187,6 +187,8 @@ export interface MediaAsset {
   blob: Blob
   url: string
   size: number
+  /** the browser could not decode this file: keep the name so the UI can say so */
+  undecodable?: boolean
 }
 
 export const ASPECTS: Record<AspectKey, { w: number; h: number; label: string }> = {

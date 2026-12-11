@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react'
 import { Music, Film, Image as ImageIcon, Trash2, Plus, Upload, Sparkles, Captions, Mic, Wand2 } from 'lucide-react'
 import { useEditor } from '../store'
-import { probeFiles, formatTime, formatBytes } from '../lib/media'
+import type { MediaAsset } from '../types'
+import { probeFilesDetailed, formatTime, formatBytes } from '../lib/media'
 import { Btn } from './ui'
 import { useT, type StringKey } from '../i18n'
 import { TEMPLATES } from './templates'
@@ -48,6 +49,7 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
   const [showVoice, setShowVoice] = useState(false)
   const [showAuto, setShowAuto] = useState(false)
   const [voAt, setVoAt] = useState<number | null>(null)
+  const [failed, setFailed] = useState<MediaAsset[]>([])
 
   const list = Object.values(assets)
 
@@ -55,8 +57,9 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
     if (!files || !files.length) return
     setBusy(true)
     try {
-      const probed = await probeFiles(Array.from(files))
-      addAssets(probed)
+      const res = await probeFilesDetailed(Array.from(files))
+      setFailed(res.failed)
+      if (res.assets.length) addAssets(res.assets)
     } finally {
       setBusy(false)
     }
@@ -109,6 +112,18 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
               className="sr-only"
               onChange={(e) => onFiles(e.target.files)}
             />
+            {failed.length > 0 && (
+              <div className="mb-2 rounded border border-orange-700/70 bg-ink-850 p-2 text-[11px] leading-snug text-orange-200">
+                {failed.map((f) => (
+                  <div key={f.name} className="mt-0.5 first:mt-0">
+                    {t(f.kind === 'image' ? 'media.cantReadImage' : 'media.cantReadVideo', { name: f.name })}
+                  </div>
+                ))}
+                <button onClick={() => setFailed([])} className="mt-1.5 text-[10px] text-neutral-400 underline">
+                  {t('media.dismiss')}
+                </button>
+              </div>
+            )}
             <div className="flex gap-1">
               <Btn className="flex-1" onClick={() => fileRef.current?.click()}>
                 <Upload size={13} /> {t('media.import')}

@@ -90,11 +90,16 @@ export async function probeFile(file: File): Promise<MediaAsset> {
 
   if (kind === 'image') {
     const img = new Image()
+    let decoded = true
     await new Promise<void>((resolve) => {
       img.onload = () => resolve()
-      img.onerror = () => resolve()
+      img.onerror = () => {
+        decoded = false
+        resolve()
+      }
       img.src = url
     })
+    if (!decoded || !img.naturalWidth) return { ...base, undecodable: true }
     base.width = img.naturalWidth || 1080
     base.height = img.naturalHeight || 1080
     base.duration = 5
@@ -115,6 +120,8 @@ export async function probeFile(file: File): Promise<MediaAsset> {
       setTimeout(finish, 8000)
     })
     base.duration = isFinite(video.duration) ? video.duration : 0
+    // no duration and no picture means the browser refused the file, not that it is empty
+    if (!base.duration || !video.videoWidth) return { ...base, undecodable: true }
     base.width = video.videoWidth || 1280
     base.height = video.videoHeight || 720
     base.thumbnail = await videoThumb(video, Math.min(0.6, base.duration / 2))
@@ -143,21 +150,42 @@ export async function probeFile(file: File): Promise<MediaAsset> {
     base.peaks = peaksFromBuffer(decoded)
     if (!base.duration) base.duration = decoded.duration
   }
+  if (!base.duration) return { ...base, undecodable: true }
   return base
 }
 
-export async function probeFiles(files: File[]): Promise<MediaAsset[]> {
-  const out: MediaAsset[] = []
+export interface ProbeResult {
+  assets: MediaAsset[]
+  /** files the browser could not decode, kept so the UI can name them */
+  failed: MediaAsset[]
+  /** files that are not media at all */
+  skipped: string[]
+}
+
+/** Probe each file and keep the ones that failed separate from the ones that worked. */
+export async function probeFilesDetailed(files: File[]): Promise<ProbeResult> {
+  const result: ProbeResult = { assets: [], failed: [], skipped: [] }
   for (const f of files) {
-    const ok = /^(video|audio|image)\//.test(f.type) || /\.(mp4|mov|webm|m4v|mkv|avi|mp3|wav|m4a|aac|ogg|flac|png|jpe?g|webp|gif|avif)$/i.test(f.name)
-    if (!ok) continue
+    const ok =
+      /^(video|audio|image)\//.test(f.type) ||
+      /\.(mp4|mov|webm|m4v|mkv|avi|mp3|wav|m4a|aac|ogg|flac|png|jpe?g|webp|gif|avif)$/i.test(f.name)
+    if (!ok) {
+      result.skipped.push(f.name)
+      continue
+    }
     try {
-      out.push(await probeFile(f))
+      const asset = await probeFile(f)
+      if (asset.undecodable) result.failed.push({ ...asset, name: f.name })
+      else result.assets.push(asset)
     } catch {
-      /* skip unreadable file */
+      result.failed.push({ name: f.name, kind: 'video' } as MediaAsset)
     }
   }
-  return out
+  return result
+}
+
+export async function probeFiles(files: File[]): Promise<MediaAsset[]> {
+  return (await probeFilesDetailed(files)).assets
 }
 
 export function formatTime(t: number, withMs = true): string {
