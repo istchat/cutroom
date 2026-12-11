@@ -289,7 +289,7 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
       <div
         ref={scrollRef}
         onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}
-        className={`relative min-h-0 flex-1 overflow-auto ${compact ? 'pb-4' : 'pb-2'}`}
+        className={`relative min-h-0 overflow-auto ${compact ? 'flex-[0_1_auto] pb-4' : 'flex-1 pb-2'}`}
       >
         <div style={{ width: contentWidth + headerW }} className="relative">
           {/* ruler */}

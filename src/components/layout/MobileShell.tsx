@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { Film, Type, Sticker, SlidersHorizontal, Download } from 'lucide-react'
 import TopBar from '../TopBar'
 import Preview from '../Preview'
@@ -28,24 +28,7 @@ export default function MobileShell({
   const t = useT()
   const [sheet, setSheet] = useState<SheetKey>(null)
   const addText = useEditor((s) => s.addText)
-  const trackCount = useEditor((s) => s.project.tracks.length)
-  const clipCount = useEditor((s) => s.project.clips.length)
-  const tlRef = useRef<HTMLDivElement>(null)
 
-  /** The timeline hugs its content; it only takes the capped height (and scrolls inside) when the tracks outgrow it. */
-  useEffect(() => {
-    const wrap = tlRef.current
-    if (!wrap) return
-    const apply = () => {
-      wrap.style.height = 'auto'
-      const natural = wrap.scrollHeight
-      const max = Math.round(window.innerHeight * 0.46)
-      wrap.style.height = `${Math.min(natural, max)}px`
-    }
-    apply()
-    window.addEventListener('resize', apply)
-    return () => window.removeEventListener('resize', apply)
-  }, [trackCount, clipCount])
   const time = useEditor((s) => s.time)
   const selectedId = useEditor((s) => s.selectedId)
 
@@ -62,10 +45,10 @@ export default function MobileShell({
   return (
     <div className="flex h-full flex-col overflow-x-hidden overflow-y-hidden bg-ink-950">
       <TopBar onSave={onSave} onOpenProjects={onOpenProjects} onExport={onExport} saving={saving} saved={saved} compact />
-      <div className="min-h-0 flex-1">
-        <Preview />
+      <div className="shrink-0">
+        <Preview compact />
       </div>
-      <div ref={tlRef} className="shrink-0 overflow-hidden border-t border-ink-800" dir="ltr">
+      <div className="min-h-0 flex-1 overflow-hidden border-t border-ink-800" dir="ltr">
         <Timeline compact />
       </div>
       <nav className="flex h-14 shrink-0 items-stretch border-t border-ink-800 bg-ink-900 pb-[env(safe-area-inset-bottom)]">

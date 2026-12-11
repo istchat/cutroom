@@ -17,7 +17,7 @@ function fadeFactor(clip: Clip, t: number): number {
   return f
 }
 
-export default function Preview() {
+export default function Preview({ compact = false }: { compact?: boolean }) {
   const t = useT()
   const project = useEditor((s) => s.project)
   const assets = useEditor((s) => s.assets)
@@ -175,12 +175,18 @@ export default function Preview() {
   const { w, h } = frameSize(project)
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-ink-950">
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2 md:p-3">
-        <div className="relative flex h-full w-full items-center justify-center">
+    <div className={compact ? 'flex flex-col bg-ink-950' : 'flex h-full min-h-0 flex-col bg-ink-950'}>
+      <div
+        className={
+          compact
+            ? 'relative flex items-center justify-center overflow-hidden p-2'
+            : 'relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2 md:p-3'
+        }
+      >
+        <div className={compact ? 'relative flex w-full items-center justify-center' : 'relative flex h-full w-full items-center justify-center'}>
           <canvas
             ref={canvasRef}
-            className="max-h-full max-w-full rounded-md border border-ink-800 bg-black shadow-lg"
+            className={`${compact ? 'w-full' : 'max-h-full max-w-full'} rounded-md border border-ink-800 bg-black shadow-lg`}
             style={{ aspectRatio: `${w} / ${h}` }}
           />
           <div dir="ltr" className="pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-neutral-300">
