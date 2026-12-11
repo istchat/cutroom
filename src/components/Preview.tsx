@@ -54,29 +54,32 @@ export default function Preview() {
     if (playing) return
     const pool = poolRef.current
     if (!pool) return
-    let pending = 0
+    const redraw = () => draw(useEditor.getState().time)
     for (const track of project.tracks) {
       if (track.kind === 'audio' && track.muted) continue
       const clip = activeClipOnTrack(project, track.id, time)
       if (!clip || !clip.assetId) continue
       const asset = assets[clip.assetId]
-      if (!asset || asset.kind === 'image') continue
+      if (!asset) continue
+      if (asset.kind === 'image') {
+        const img = pool.image(asset)
+        if (!img.complete) img.addEventListener('load', redraw, { once: true })
+        continue
+      }
       const el = asset.kind === 'video' ? pool.video(asset) : pool.audio(asset)
       el.pause()
+      if (asset.kind === 'video' && el.readyState < 2) {
+        el.addEventListener('loadeddata', redraw, { once: true })
+        el.addEventListener('seeked', redraw, { once: true })
+      }
       const want = sourceTime(clip, time)
       if (Math.abs(el.currentTime - want) > 0.02) {
-        const redraw = () => draw(time)
         el.addEventListener('seeked', redraw, { once: true })
         try { el.currentTime = want } catch { /* ignore */ }
-        pending++
       }
     }
     draw(time)
-    return () => {
-      if (pending) {
-        /* listeners are one-shot */
-      }
-    }
+    return undefined
   }, [time, project, assets, playing, draw])
 
   // playback loop
