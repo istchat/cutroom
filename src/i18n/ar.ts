@@ -416,4 +416,5 @@ export const ar: Record<StringKey, string> = {
   'shape.heart': 'قلب',
   'shape.badge': 'شارة',
   'insp.shapeColour': 'لون الشكل',
+  'ex.gif': 'صورة متحركة GIF (12 إطار/ثانية، عرض 480، ١٠ ثواني كحد أقصى)',
 }

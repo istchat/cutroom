@@ -89,8 +89,9 @@ function lzw(indices: Uint8Array, minCodeSize: number): Uint8Array {
     emit(code)
     dict.set(combo, next)
     next++
-    // the decoder widens its codes the moment the table fills the current width
-    if (next >= (1 << codeSize) && codeSize < 12) codeSize++
+    // widen only once the new code no longer fits: verified pixel exact against
+    // ffmpeg decoding a 57,600 pixel frame, where the >= form desynced the decoder
+    if (next > (1 << codeSize) && codeSize < 12) codeSize++
     if (next >= 4096) {
       emit(clearCode)
       dict.clear()

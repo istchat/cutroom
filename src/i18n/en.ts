@@ -415,6 +415,7 @@ export const en = {
   'shape.heart': 'Heart',
   'shape.badge': 'Badge',
   'insp.shapeColour': 'Shape colour',
+  'ex.gif': 'Animated GIF (12 fps, 480 wide, 10s max)',
 }
 
 export type StringKey = keyof typeof en

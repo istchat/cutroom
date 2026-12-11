@@ -784,7 +784,9 @@ export async function warmImages(
     if (!clip?.assetId) continue
     const asset = assets[clip.assetId]
     if (asset?.kind !== 'image') continue
-    jobs.push(waitReady(pool.image(asset), 4000))
+    const el = pool.image(asset)
+    // an image that already loaded will not fire 'load' again, so only wait when it is not ready
+    if (!pool.ready(asset)) jobs.push(waitReady(el, 4000))
   }
   await Promise.all(jobs)
 }

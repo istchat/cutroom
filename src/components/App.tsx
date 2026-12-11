@@ -219,6 +219,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=gifexport writes a GIF and decodes it back to check it is valid
+  useEffect(() => {
+    if (!window.location.search.includes('measure=gifexport')) return
+    void (async () => {
+      const { measureGifExport } = await import('../lib/gifExportMeasure')
+      const report = await measureGifExport()
+      ;(window as unknown as Record<string, unknown>).__gifExportReport = report
+      // eslint-disable-next-line no-console
+      console.log('GIFEXPORT_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return

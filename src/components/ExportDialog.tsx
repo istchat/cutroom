@@ -4,6 +4,7 @@ import { useEditor, projectDuration } from '../store'
 import { frameSize } from '../types'
 import { exportVideo, webCodecsAvailable } from '../lib/export'
 import { exportAudio } from '../lib/wavExport'
+import { exportGif, DEFAULT_GIF } from '../lib/gifExport'
 import { Btn, Modal, Row, Select, Slider, Toggle } from './ui'
 import { useT } from '../i18n'
 
@@ -20,6 +21,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
   const [fps, setFps] = useState(String(project.fps))
   const [audio, setAudio] = useState(true)
   const [audioOnly, setAudioOnly] = useState(false)
+  const [gif, setGif] = useState(false)
   const [bitrateMbps, setBitrateMbps] = useState(12)
   const [progress, setProgress] = useState(0)
   const [message, setMessage] = useState('')
@@ -46,7 +48,13 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
     const controller = new AbortController()
     abortRef.current = controller
     try {
-      const res = audioOnly
+      const res = gif
+        ? await (async () => {
+            const out = await exportGif(project, assets, { ...DEFAULT_GIF, fps: parseInt(fps) >= 24 ? 15 : DEFAULT_GIF.fps }, (f) => setProgress(f))
+            setMessage(`${out.frames} frames · ${out.width}x${out.height}`)
+            return { blob: out.blob, ext: 'gif', backend: 'gif', note: `${out.frames} frames` }
+          })()
+        : audioOnly
         ? await exportAudio({ project, assets })
         : await exportVideo({
         project,
@@ -104,8 +112,9 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
             />
             <Slider label={t('ex.bitrate')} min={2} max={40} step={1} value={bitrateMbps} onChange={setBitrateMbps} format={(v) => `${v}M`} />
             <div className="mt-1">
-              <Toggle label={t('ex.audioOnly')} value={audioOnly} onChange={setAudioOnly} />
-              {!audioOnly && <Toggle label={t('ex.includeAudio')} value={audio} onChange={setAudio} />}
+              <Toggle label={t('ex.gif')} value={gif} onChange={(v) => { setGif(v); if (v) setAudioOnly(false) }} />
+              <Toggle label={t('ex.audioOnly')} value={audioOnly} onChange={(v) => { setAudioOnly(v); if (v) setGif(false) }} />
+              {!audioOnly && !gif && <Toggle label={t('ex.includeAudio')} value={audio} onChange={setAudio} />}
             </div>
             <div className="mt-3 rounded-md border border-ink-700 bg-ink-850 p-2 text-[10px] leading-relaxed text-neutral-400">
               {webCodecsAvailable()
