@@ -11,6 +11,15 @@
 
 const MEDIA_HOSTS = new Set(['images.pexels.com', 'videos.pexels.com'])
 
+// stock audio: Internet Archive for music, Wikimedia Commons for effects.
+// Both are keyless and neither rate limits by address the way Openverse does.
+const AUDIO_HOSTS = new Set(['ccmixter.org'])
+const AUDIO_HOST_SUFFIX = '.ccmixter.org'
+const UA = 'CutroomEditor/1.0 (https://cutroom-6u0.pages.dev)'
+
+const COMMERCIAL_OK = /^(cc0|pdm|public domain|cc by(-sa)?( \d|$))/i
+const NON_COMMERCIAL = /(-nc|nc-|noncommercial|non-commercial|-nd|nd-|noderiv|no derivative)/i
+
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -103,6 +112,100 @@ async function search(request, env) {
     creditUrl: 'https://www.pexels.com',
     items,
   })
+}
+
+function audioHostOk(host) {
+  return AUDIO_HOSTS.has(host) || host.endsWith(AUDIO_HOST_SUFFIX)
+}
+
+/** Music: ccMixter's query API, filtered to licences that allow commercial use. */
+async function ccmixterMusic(q, page) {
+  const api = new URL('https://ccmixter.org/api/query')
+  api.searchParams.set('f', 'json')
+  // "open" is ccMixter's own word for the licences that allow commercial use
+  api.searchParams.set('lic', 'open')
+  api.searchParams.set('limit', '24')
+  api.searchParams.set('offset', String((page - 1) * 24))
+  if (q) api.searchParams.set('search', q)
+  api.searchParams.set('dataview', 'default')
+  const res = await fetch(api.toString(), { headers: { 'User-Agent': UA, Accept: 'application/json' } })
+  if (!res.ok) throw new Error(`ccmixter_${res.status}`)
+  const data = await res.json()
+  const out = []
+  for (const it of Array.isArray(data) ? data : []) {
+    const file = (it.files || []).find((f) => /mp3$/i.test(String(f.file_name || '')) && Number(f.file_rawsize || 0) < 15 * 1024 * 1024)
+    if (!file || !file.download_url) continue
+    const ps = String((file.file_format_info && file.file_format_info.ps) || '')
+    const parts = ps.split(':').map((n) => Number(n))
+    const seconds = parts.length === 2 ? parts[0] * 60 + parts[1] : parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : 0
+    const author = it.user_real_name || it.user_name || ''
+    out.push({
+      id: String(it.upload_id),
+      title: String(it.upload_name || 'untitled').slice(0, 120),
+      creator: String(author).slice(0, 80),
+      license: String(it.license_name || '').slice(0, 60),
+      licenseUrl: String(it.license_url || ''),
+      page: String(it.file_page_url || ''),
+      provider: 'ccMixter',
+      duration: Math.round(seconds * 10) / 10,
+      file: String(file.download_url),
+      attribution: `"${it.upload_name}" by ${author} is licensed under CC ${it.license_name} ${it.license_url}`,
+    })
+  }
+  return out
+}
+
+async function stockAudio(request) {
+  const url = new URL(request.url)
+  const kind = 'music'
+  const q = (url.searchParams.get('q') || '').trim().slice(0, 80)
+  const page = Math.min(20, Math.max(1, Number(url.searchParams.get('page')) || 1))
+  try {
+    const items = await ccmixterMusic(q, page)
+    return json({
+      kind,
+      page,
+      items,
+      credit: 'Music from ccMixter, commercial licences only',
+    })
+  } catch (e) {
+    return json({ error: 'stock_error', detail: String(e && e.message || e) }, 502)
+  }
+}
+
+async function audioFile(request) {
+  const raw = new URL(request.url).searchParams.get('u') || ''
+  let target
+  try {
+    target = new URL(raw)
+  } catch {
+    return new Response('bad url', { status: 400 })
+  }
+  if (target.protocol !== 'https:' || !audioHostOk(target.hostname)) {
+    return new Response('host not allowed', { status: 403 })
+  }
+  const headers = { Accept: '*/*', 'User-Agent': UA }
+  // ccMixter refuses a hotlink without a referer from its own site
+  if (target.hostname.endsWith('ccmixter.org')) headers.Referer = 'https://ccmixter.org/'
+  const range = request.headers.get('range')
+  if (range) headers.Range = range
+  let res
+  try {
+    res = await fetch(target.toString(), { headers })
+  } catch {
+    return new Response('upstream unreachable', { status: 502 })
+  }
+  if (!res.ok && res.status !== 206) return new Response(`upstream ${res.status}`, { status: 502 })
+  const out = new Headers()
+  const type = res.headers.get('content-type') || ''
+  out.set('content-type', type.startsWith('audio/') ? type : 'audio/mpeg')
+  out.set('cache-control', 'public, max-age=86400')
+  out.set('accept-ranges', 'bytes')
+  const len = res.headers.get('content-length')
+  if (len) out.set('content-length', len)
+  const cr = res.headers.get('content-range')
+  if (cr) out.set('content-range', cr)
+  return new Response(res.body, { status: res.status, headers: out })
 }
 
 async function media(request) {
@@ -340,6 +443,8 @@ export default {
     const { pathname } = new URL(request.url)
     if (pathname === '/api/pexels') return search(request, env)
     if (pathname === '/api/pexels/media') return media(request)
+    if (pathname === '/api/stock/audio') return stockAudio(request)
+    if (pathname === '/api/stock/audio/file') return audioFile(request)
     if (pathname === '/api/transcribe') return transcribe(request, env)
     if (pathname === '/api/translate') return translate(request, env)
     return serveAsset(request, env)

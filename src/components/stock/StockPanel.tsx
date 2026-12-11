@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Search, Image as ImageIcon, Film, Loader2, Plus } from 'lucide-react'
+import { Search, Image as ImageIcon, Film, Loader2, Plus, Music2 } from 'lucide-react'
 import { useEditor } from '../../store'
 import { importStockItem, searchStock, type StockItem, type StockKind } from '../../lib/pexels'
 import { useT } from '../../i18n'
+import MusicStockPanel from './MusicStockPanel'
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'empty' | 'error'
 
@@ -11,7 +12,7 @@ export default function StockPanel() {
   const t = useT()
   const addAssets = useEditor((s) => s.addAssets)
   const addClipFromAsset = useEditor((s) => s.addClipFromAsset)
-  const [kind, setKind] = useState<StockKind>('photos')
+  const [kind, setKind] = useState<StockKind | 'music'>('photos')
   const [q, setQ] = useState('')
   const [items, setItems] = useState<StockItem[]>([])
   const [state, setState] = useState<LoadState>('idle')
@@ -35,6 +36,7 @@ export default function StockPanel() {
   }, [])
 
   useEffect(() => {
+    if (kind === 'music') return
     const id = setTimeout(() => void run(q.trim(), kind), q.trim() ? 420 : 0)
     return () => clearTimeout(id)
   }, [q, kind, run])
@@ -69,7 +71,14 @@ export default function StockPanel() {
           >
             <Film size={12} /> {t('stock.videos')}
           </button>
+          <button
+            onClick={() => setKind('music')}
+            className={`flex flex-1 items-center justify-center gap-1 rounded px-2 py-1.5 text-[11px] font-medium ${kind === 'music' ? 'bg-ink-750 text-white' : 'text-neutral-400'}`}
+          >
+            <Music2 size={12} /> {t('stock.music')}
+          </button>
         </div>
+        {kind !== 'music' && (
         <div className="mt-2 flex items-center gap-1 rounded border border-ink-700 bg-ink-850 px-2">
           <Search size={13} className="shrink-0 text-neutral-500" />
           <input
@@ -80,7 +89,10 @@ export default function StockPanel() {
           />
           {state === 'loading' && <Loader2 size={13} className="shrink-0 animate-spin text-neutral-500" />}
         </div>
+        )}
       </div>
+
+      {kind === 'music' ? <MusicStockPanel /> : (<>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {state === 'error' && <div className="rounded border border-ink-700 p-3 text-[11px] text-neutral-400">{t('stock.error')}</div>}
@@ -130,6 +142,7 @@ export default function StockPanel() {
       >
         {t('stock.credit')}
       </a>
+      </>)}
     </div>
   )
 }
