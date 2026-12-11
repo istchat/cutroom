@@ -2,9 +2,9 @@ import React, { useState } from 'react'
 
 export function Row({ label, children, hint }: { label?: string; children: React.ReactNode; hint?: string }) {
   return (
-    <div className="flex items-center gap-2 py-[5px]">
+    <div className="flex flex-wrap items-center gap-2 py-[5px]">
       {label !== undefined && <div className="w-[74px] shrink-0 text-[11px] text-neutral-400">{label}</div>}
-      <div className="flex flex-1 items-center gap-2 min-w-0">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{children}</div>
       {hint && <div className="text-[10px] text-neutral-500 w-8 text-right">{hint}</div>}
     </div>
   )
