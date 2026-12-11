@@ -1,4 +1,4 @@
-import type { Clip, Filters, Keyframe, MediaAsset, Project, Track, Transition } from '../types'
+import type { Clip, Filters, Keyframe, Mask, MediaAsset, Project, Track, Transition } from '../types'
 import { transitionSpec } from './transitions'
 import { easeValue } from './transitionTypes'
 import { frameSize } from '../types'
@@ -117,6 +117,35 @@ function applyChromaKey(ctx: CanvasRenderingContext2D, el: CanvasImageSource, w:
   ctx.drawImage(c, 0, 0, w, h)
 }
 
+
+/** Mask path in frame coordinates, honouring rotation and inversion. */
+function maskPath(ctx: CanvasRenderingContext2D, mask: Mask, W: number, H: number) {
+  const cx = W / 2 + mask.x * W
+  const cy = H / 2 + mask.y * H
+  const w = Math.max(0.02, mask.width) * W
+  const h = Math.max(0.02, mask.height) * H
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.rotate((mask.rotation * Math.PI) / 180)
+  if (mask.invert) ctx.rect(-W * 2, -H * 2, W * 4, H * 4)
+  switch (mask.shape) {
+    case 'linear':
+      ctx.rect(-w / 2, -H * 2, w, H * 4)
+      break
+    case 'band':
+      ctx.rect(-w / 2, -h / 2, w, h)
+      break
+    case 'circle':
+      ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2)
+      break
+    case 'rect':
+    default:
+      ctx.rect(-w / 2, -h / 2, w, h)
+      break
+  }
+  ctx.restore()
+}
+
 export interface DrawOpts {
   alpha?: number
   dx?: number
@@ -232,6 +261,11 @@ function drawVisual(
     ctx.beginPath()
     opts.clipFn(ctx, W, H)
     ctx.clip()
+  }
+  if (clip.mask && clip.mask.shape !== 'none') {
+    ctx.beginPath()
+    maskPath(ctx, clip.mask, W, H)
+    ctx.clip(clip.mask.invert ? 'evenodd' : 'nonzero')
   }
   if (clip.type === 'sticker') {
     const emoji = clip.sticker?.emoji || '⭐'

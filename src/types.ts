@@ -60,6 +60,20 @@ export interface TextProps {
   highlight: boolean
 }
 
+export type MaskShape = 'none' | 'linear' | 'rect' | 'circle' | 'band'
+
+export interface Mask {
+  shape: MaskShape
+  /** centre of the mask, -1..1 of the frame */
+  x: number
+  y: number
+  /** 0..1 of the frame */
+  width: number
+  height: number
+  rotation: number
+  invert: boolean
+}
+
 export interface Crop {
   top: number
   right: number
@@ -95,6 +109,7 @@ export interface Clip {
   keyframes: Keyframe[]
   filters: Filters
   crop: Crop
+  mask: Mask
   flipH: boolean
   flipV: boolean
   blendMode: GlobalCompositeOperation

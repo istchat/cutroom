@@ -275,6 +275,33 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       )}
 
       {isVisual && clip.type !== 'text' && clip.type !== 'sticker' && (
+        <>
+        <Section title={t('insp.mask')} defaultOpen={false}>
+          <div className="mb-1 flex flex-wrap gap-1">
+            {(['none', 'linear', 'rect', 'circle', 'band'] as const).map((shape) => (
+              <button
+                key={shape}
+                onClick={() => updateClip(clip.id, { mask: { ...clip.mask, shape } })}
+                className={`rounded border px-2 py-1 text-[10px] ${
+                  clip.mask.shape === shape ? 'border-accent bg-accent/15 text-accent' : 'border-ink-700 bg-ink-800 text-neutral-300'
+                }`}
+              >
+                {t(`mask.${shape}` as StringKey)}
+              </button>
+            ))}
+          </div>
+          {clip.mask.shape !== 'none' && (
+            <>
+              <Slider label={t('mask.x')} min={-1} max={1} step={0.01} value={clip.mask.x} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, x: v } })} />
+              <Slider label={t('mask.y')} min={-1} max={1} step={0.01} value={clip.mask.y} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, y: v } })} />
+              <Slider label={t('mask.w')} min={0.02} max={2} step={0.01} value={clip.mask.width} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, width: v } })} />
+              <Slider label={t('mask.h')} min={0.02} max={2} step={0.01} value={clip.mask.height} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, height: v } })} />
+              <Slider label={t('mask.rot')} min={-180} max={180} step={1} value={clip.mask.rotation} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, rotation: v } })} />
+              <Toggle label={t('mask.invert')} value={clip.mask.invert} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, invert: v } })} />
+            </>
+          )}
+        </Section>
+
         <Section title={t('insp.cropBlend')} defaultOpen={false}>
           <Slider label={t('insp.left')} min={0} max={49} step={1} value={clip.crop.left} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, left: v } })} />
           <Slider label={t('insp.right')} min={0} max={49} step={1} value={clip.crop.right} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, right: v } })} />
@@ -303,6 +330,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
             ].map((m) => ({ value: m, label: m }))}
           />
         </Section>
+        </>
       )}
 
       {clip.type === 'video' && (
