@@ -16,6 +16,9 @@ export const DEFAULT_FILTERS: Filters = {
   tintAmount: 0,
   tintColor: '#ffffff',
   tintMode: 'multiply',
+  tint2Color: '#000000',
+  tint2Amount: 0,
+  tint2Mode: 'screen',
   vignette: 0,
 }
 

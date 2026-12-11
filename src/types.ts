@@ -28,6 +28,9 @@ export interface Filters {
   tintAmount: number // 0..1 flat cast strength
   tintColor: string
   tintMode: GlobalCompositeOperation
+  tint2Color: string
+  tint2Amount: number
+  tint2Mode: GlobalCompositeOperation
 }
 
 export type TransitionType =

@@ -24,7 +24,7 @@ const FONT_OPTIONS = [
 const FILTER_PRESETS: { name: StringKey; f: Partial<Filters> }[] = [
   { name: 'filter.original', f: { ...DEFAULT_FILTERS } },
   { name: 'filter.warm', f: { brightness: 1.06, contrast: 1.05, saturation: 1.15, sepia: 0.12 } },
-  { name: 'filter.cool', f: { brightness: 1.04, contrast: 1.08, saturation: 1.05, tintAmount: 0.45, tintColor: '#c9dcff', tintMode: 'multiply' } },
+  { name: 'filter.cool', f: { brightness: 1.0, contrast: 1.06, saturation: 1.05, tintAmount: 0.35, tintColor: '#cfe0ff', tintMode: 'multiply', tint2Amount: 0.12, tint2Color: '#2a4b8f', tint2Mode: 'screen' } },
   { name: 'filter.vivid', f: { brightness: 1.05, contrast: 1.18, saturation: 1.45 } },
   { name: 'filter.fade', f: { brightness: 1.1, contrast: 0.88, saturation: 0.82 } },
   { name: 'filter.mono', f: { grayscale: 1, contrast: 1.1 } },

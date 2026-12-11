@@ -332,6 +332,15 @@ export function applyGrade(
     ctx.fillRect(-w / 2, -h / 2, w, h)
     ctx.restore()
   }
+  if (f.tint2Amount > 0) {
+    ctx.save()
+    ctx.globalCompositeOperation = f.tint2Mode || 'screen'
+    ctx.globalAlpha = Math.min(1, f.tint2Amount) * alpha
+    ctx.filter = 'none'
+    ctx.fillStyle = f.tint2Color
+    ctx.fillRect(-w / 2, -h / 2, w, h)
+    ctx.restore()
+  }
 }
 
 function previousClip(project: Project, trackId: string, start: number): Clip | null {
