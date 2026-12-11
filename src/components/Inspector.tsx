@@ -280,7 +280,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       {isVisual && clip.type !== 'text' && clip.type !== 'sticker' && (
         <>
         <EffectsSection clip={clip} onChange={(effect) => updateClip(clip.id, { effect })} />
-        <Section title={t('insp.mask')} defaultOpen={false}>
+        {!isLayer && <Section title={t('insp.mask')} defaultOpen={false}>
           <div className="mb-1 flex flex-wrap gap-1">
             {(['none', 'linear', 'rect', 'circle', 'band'] as const).map((shape) => (
               <button
@@ -304,9 +304,9 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
               <Toggle label={t('mask.invert')} value={clip.mask.invert} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, invert: v } })} />
             </>
           )}
-        </Section>
+        </Section>}
 
-        <Section title={t('insp.cropBlend')} defaultOpen={false}>
+        {!isLayer && <Section title={t('insp.cropBlend')} defaultOpen={false}>
           <Slider label={t('insp.left')} min={0} max={49} step={1} value={clip.crop.left} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, left: v } })} />
           <Slider label={t('insp.right')} min={0} max={49} step={1} value={clip.crop.right} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, right: v } })} />
           <Slider label={t('insp.top')} min={0} max={49} step={1} value={clip.crop.top} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, top: v } })} />
@@ -333,7 +333,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
               'exclusion',
             ].map((m) => ({ value: m, label: m }))}
           />
-        </Section>
+        </Section>}
         </>
       )}
 
@@ -350,7 +350,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
         </Section>
       )}
 
-      {clip.type !== 'text' && clip.type !== 'sticker' && clip.type !== 'image' && (
+      {!isLayer && clip.type !== 'text' && clip.type !== 'sticker' && clip.type !== 'image' && (
         <Section title={t('insp.speed')}>
           <Slider label={t('insp.speed')} min={0.1} max={10} step={0.05} value={clip.speed} onChange={(v) => updateClip(clip.id, { speed: v })} />
           <div className="mb-1 mt-1 text-[11px] text-neutral-400">{t('insp.speedCurve')}</div>
