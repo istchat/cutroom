@@ -352,6 +352,8 @@ export const en = {
   'vo.waitingLong': 'The browser has not answered the microphone request yet. Look for a permission prompt in the address bar, or allow the microphone in site settings.',
   'insp.voiceTrack': 'Voice track (ducks the rest)',
   'insp.ducking': 'Duck under voice: {p}%',
+  'tl.freeze': 'Freeze',
+  'tl.freezeTip': 'Freeze the frame under the playhead into a one second clip',
 }
 
 export type StringKey = keyof typeof en

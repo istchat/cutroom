@@ -16,6 +16,8 @@ import {
 } from './model'
 import type { Template } from '../components/templates'
 import { applyTrim, clipFromAsset, detachedAudioClip, splitClipInPlace } from './ops'
+import { probeFile } from '../lib/media'
+import { captureFrame } from '../lib/freeze'
 import { clipsOnTrack } from './model'
 
 export {
@@ -75,6 +77,7 @@ export interface EditorState {
   duplicateClips: (ids: string[]) => void
   moveSelection: (ids: string[], delta: number, primaryId: string, trackId: string) => void
   detachAudio: (id: string) => void
+  freezeFrame: (at?: number) => Promise<string | null>
   setTransition: (id: string, side: 'in' | 'out', t: Transition | null) => void
   addKeyframe: (id: string, localTime: number) => void
   removeKeyframe: (id: string, index: number) => void
@@ -386,6 +389,28 @@ export const useEditor = create<EditorState>((set, get) => {
       const copy: Clip = { ...JSON.parse(JSON.stringify(c)), id: uid('clip'), start: c.start + c.duration }
       commit((p) => { p.clips.push(copy) })
       set({ selectedId: copy.id, selectedIds: [copy.id] })
+    },
+
+    freezeFrame: async (at) => {
+      const s = get()
+      const t = at ?? s.time
+      // the clip being watched: the topmost visible track with a clip under the playhead
+      let target: Clip | null = null
+      for (const track of [...s.project.tracks].reverse()) {
+        if (track.kind === 'audio' || track.hidden) continue
+        const c = activeClipOnTrack(s.project, track.id, t)
+        if (c) { target = c; break }
+      }
+      if (!target) return null
+      const blob = await captureFrame(s.project, s.assets, t)
+      if (!blob) return null
+      const asset = await probeFile(new File([blob], `${target.name} freeze.png`, { type: 'image/png' }))
+      if (!asset.width) return null
+      get().addAssets([asset])
+      const id = get().addClipFromAsset(asset.id, target.trackId, target.start + target.duration)
+      if (!id) return null
+      get().updateClip(id, { duration: 1, name: `${target.name} freeze` })
+      return id
     },
 
     detachAudio: (id) => {

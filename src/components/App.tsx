@@ -87,6 +87,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=freeze proves a frozen clip is the exact frame it was taken from
+  useEffect(() => {
+    if (!window.location.search.includes('measure=freeze')) return
+    void (async () => {
+      const { measureFreeze } = await import('../lib/freezeMeasure')
+      const report = await measureFreeze()
+      ;(window as unknown as Record<string, unknown>).__freezeReport = report
+      // eslint-disable-next-line no-console
+      console.log('FREEZE_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Scissors, Trash2, Copy, Plus, Volume2, VolumeX, Eye, EyeOff, Lock, Unlock, Magnet, Type, Sticker } from 'lucide-react'
+import { Scissors, Trash2, Copy, Plus, Volume2, VolumeX, Eye, EyeOff, Lock, Unlock, Magnet, Type, Sticker, Camera } from 'lucide-react'
 import { useEditor, projectDuration, clipsOnTrack, type EditorState } from '../store'
 import type { Clip, Track, TrackKind } from '../types'
 import { Btn } from './ui'
@@ -71,6 +71,7 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
   const playing = useEditor((s) => s.playing)
   const time = useEditor((s) => s.time)
   const splitAt = useEditor((s) => s.splitAt)
+  const freezeFrame = useEditor((s) => s.freezeFrame)
   const deleteClips = useEditor((s) => s.deleteClips)
   const duplicateClips = useEditor((s) => s.duplicateClips)
   const moveSelection = useEditor((s) => s.moveSelection)
@@ -238,6 +239,9 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-ink-900">
       <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-1 border-b border-ink-800 px-2 py-1">
+        <Btn size="sm" onClick={() => void freezeFrame(useEditor.getState().time)} title={t('tl.freezeTip')}>
+          <Camera size={12} /> {t('tl.freeze')}
+        </Btn>
         <Btn size="sm" onClick={() => splitAt(useEditor.getState().time)} title={t('tl.splitTip')}>
           <Scissors size={12} /> {t('tl.split')}
         </Btn>
