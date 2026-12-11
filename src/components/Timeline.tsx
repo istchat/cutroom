@@ -62,14 +62,16 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
   const project = useEditor((s) => s.project)
   const zoom = useEditor((s) => s.zoom)
   const selectedId = useEditor((s) => s.selectedId)
+  const selectedIds = useEditor((s) => s.selectedIds)
   const setZoom = useEditor((s) => s.setZoom)
   const setSelected = useEditor((s) => s.setSelected)
   const setTime = useEditor((s) => s.setTime)
   const playing = useEditor((s) => s.playing)
   const time = useEditor((s) => s.time)
   const splitAt = useEditor((s) => s.splitAt)
-  const deleteClip = useEditor((s) => s.deleteClip)
-  const duplicateClip = useEditor((s) => s.duplicateClip)
+  const deleteClips = useEditor((s) => s.deleteClips)
+  const duplicateClips = useEditor((s) => s.duplicateClips)
+  const moveSelection = useEditor((s) => s.moveSelection)
   const addTrack = useEditor((s) => s.addTrack)
   const updateTrack = useEditor((s) => s.updateTrack)
   const removeTrack = useEditor((s) => s.removeTrack)
@@ -112,7 +114,7 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
   const onClipPointerDown = (e: React.PointerEvent, clip: Clip, mode: Drag['mode']) => {
     e.stopPropagation()
     e.preventDefault()
-    setSelected(clip.id)
+    setSelected(clip.id, e.shiftKey || e.metaKey || e.ctrlKey)
     const d: Drag = {
       mode,
       id: clip.id,
@@ -177,7 +179,12 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
       setDrag(null)
       if (!d.moved) return
       if (d.mode === 'move') {
-        moveClip(d.id, d.trackId, d.start)
+        const ids = useEditor.getState().selectedIds
+        if (ids.length > 1 && ids.includes(d.id)) {
+          moveSelection(ids, d.start - d.origStart, d.id, d.trackId)
+        } else {
+          moveClip(d.id, d.trackId, d.start)
+        }
       } else {
         const delta = d.mode === 'trim-left' ? d.start - d.origStart : d.duration - d.origDuration
         if (Math.abs(delta) > 0.001) trimClip(d.id, d.mode === 'trim-left' ? 'left' : 'right', delta)
@@ -218,6 +225,8 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
   }
 
   const selected = project.clips.find((c) => c.id === selectedId)
+  const selIds = selectedIds.length ? selectedIds : selectedId ? [selectedId] : []
+  const multi = selIds.length > 1
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-ink-900">
@@ -225,15 +234,20 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
         <Btn size="sm" onClick={() => splitAt(useEditor.getState().time)} title={t('tl.splitTip')}>
           <Scissors size={12} /> {t('tl.split')}
         </Btn>
-        <Btn size="sm" disabled={!selected} onClick={() => selected && deleteClip(selected.id, false)} title={t('tl.deleteTip')}>
+        <Btn size="sm" disabled={!selIds.length} onClick={() => deleteClips(selIds, false)} title={t('tl.deleteTip')}>
           <Trash2 size={12} /> {t('tl.delete')}
         </Btn>
-        <Btn size="sm" disabled={!selected} onClick={() => selected && deleteClip(selected.id, true)} title={t('tl.rippleTip')}>
+        <Btn size="sm" disabled={!selIds.length} onClick={() => deleteClips(selIds, true)} title={t('tl.rippleTip')}>
           {t('tl.ripple')}
         </Btn>
-        <Btn size="sm" disabled={!selected} onClick={() => selected && duplicateClip(selected.id)} title={t('tl.duplicateTip')}>
+        <Btn size="sm" disabled={!selIds.length} onClick={() => duplicateClips(selIds)} title={t('tl.duplicateTip')}>
           <Copy size={12} />
         </Btn>
+        {multi && (
+          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold text-accent" dir="ltr">
+            {selIds.length} ×
+          </span>
+        )}
         <div className="h-4 w-px bg-ink-800" />
         <Btn size="sm" onClick={() => addTrack('video')} title={t('tl.addVideoTrack')}>
           <Plus size={12} /> {t('tl.track')}
@@ -358,19 +372,22 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
                 >
                   {clips.map((clip) => {
                     const isDragging = drag?.id === clip.id
-                    const start = isDragging ? drag!.start : clip.start
+                    const dragOffset = drag && drag.mode === 'move' ? drag.start - drag.origStart : 0
+                    const follows = !!drag && drag.mode === 'move' && !isDragging && selectedIds.length > 1 && selectedIds.includes(clip.id)
+                    const start = isDragging ? drag!.start : follows ? Math.max(0, clip.start + dragOffset) : clip.start
                     const duration = isDragging ? drag!.duration : clip.duration
                     const left = start * zoom
                     const width = Math.max(6, duration * zoom)
                     const asset = clip.assetId ? useEditor.getState().assets[clip.assetId] : undefined
-                    const sel = clip.id === selectedId
+                    const sel = selectedIds.includes(clip.id)
+                    const primary = clip.id === selectedId
                     return (
                       <div
                         key={clip.id}
                         onPointerDown={(e) => !track.locked && onClipPointerDown(e, clip, 'move')}
                         className={`absolute top-1 overflow-hidden rounded border ${
                           CLIP_STYLE[clip.type] || CLIP_STYLE.video
-                        } ${sel ? 'ring-2 ring-accent border-accent/60' : ''} ${isDragging ? 'opacity-80' : ''} ${
+                        } ${sel ? (primary ? 'ring-2 ring-accent border-accent/60' : 'ring-2 ring-accent/60 border-accent/40') : ''} ${isDragging ? 'opacity-80' : ''} ${
                           track.locked ? 'cursor-not-allowed' : 'cursor-grab'
                         }`}
                         style={{ left, width, height: h - 8 }}

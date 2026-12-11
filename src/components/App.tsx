@@ -142,9 +142,12 @@ export default function App() {
           break
         case 'Delete':
         case 'Backspace':
-          if (st.selectedId) {
-            e.preventDefault()
-            st.deleteClip(st.selectedId, e.shiftKey)
+          {
+            const ids = st.selectedIds.length ? st.selectedIds : st.selectedId ? [st.selectedId] : []
+            if (ids.length) {
+              e.preventDefault()
+              st.deleteClips(ids, e.shiftKey)
+            }
           }
           break
         case 'z':
@@ -163,9 +166,12 @@ export default function App() {
           break
         case 'd':
         case 'D':
-          if (mod && st.selectedId) {
-            e.preventDefault()
-            st.duplicateClip(st.selectedId)
+          if (mod) {
+            const ids = st.selectedIds.length ? st.selectedIds : st.selectedId ? [st.selectedId] : []
+            if (ids.length) {
+              e.preventDefault()
+              st.duplicateClips(ids)
+            }
           }
           break
         case 'o':

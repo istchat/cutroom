@@ -33,6 +33,7 @@ export interface EditorState {
   project: Project
   assets: Record<string, MediaAsset>
   selectedId: string | null
+  selectedIds: string[]
   time: number
   playing: boolean
   zoom: number
@@ -46,7 +47,7 @@ export interface EditorState {
   setAspect: (a: AspectKey) => void
   setBackground: (patch: Partial<Project['background']>) => void
   setFps: (fps: number) => void
-  setSelected: (id: string | null) => void
+  setSelected: (id: string | null, additive?: boolean) => void
   setTime: (t: number) => void
   setPlaying: (b: boolean) => void
   setZoom: (z: number) => void
@@ -64,7 +65,10 @@ export interface EditorState {
   splitAt: (time: number) => void
   splitClip: (id: string, time: number) => void
   deleteClip: (id: string, ripple?: boolean) => void
+  deleteClips: (ids: string[], ripple?: boolean) => void
   duplicateClip: (id: string) => void
+  duplicateClips: (ids: string[]) => void
+  moveSelection: (ids: string[], delta: number, primaryId: string, trackId: string) => void
   detachAudio: (id: string) => void
   setTransition: (id: string, side: 'in' | 'out', t: Transition | null) => void
   addKeyframe: (id: string, localTime: number) => void
@@ -106,6 +110,7 @@ export const useEditor = create<EditorState>((set, get) => {
     project: newProject(),
     assets: {},
     selectedId: null,
+    selectedIds: [],
     time: 0,
     playing: false,
     zoom: 64,
@@ -113,13 +118,21 @@ export const useEditor = create<EditorState>((set, get) => {
     future: [],
     savedAt: null,
 
-    setProject: (p, assets) => set({ project: p, assets, selectedId: null, time: 0, playing: false, past: [], future: [] }),
-    newProject: () => set({ project: newProject(), assets: {}, selectedId: null, time: 0, playing: false, past: [], future: [] }),
+    setProject: (p, assets) => set({ project: p, assets, selectedId: null, selectedIds: [], time: 0, playing: false, past: [], future: [] }),
+    newProject: () => set({ project: newProject(), assets: {}, selectedId: null, selectedIds: [], time: 0, playing: false, past: [], future: [] }),
     renameProject: (name) => commit((p) => { p.name = name }, 'rename'),
     setAspect: (a) => commit((p) => { p.aspect = a }),
     setBackground: (patch) => commit((p) => { p.background = { ...p.background, ...patch } }, 'bg'),
     setFps: (fps) => commit((p) => { p.fps = fps }),
-    setSelected: (id) => set({ selectedId: id }),
+    setSelected: (id, additive) => {
+      if (!id) return set({ selectedId: null, selectedIds: [] })
+      const s = get()
+      if (!additive) return set({ selectedId: id, selectedIds: [id] })
+      const has = s.selectedIds.includes(id)
+      const ids = has ? s.selectedIds.filter((x) => x !== id) : [...s.selectedIds, id]
+      const primary = has ? ids[ids.length - 1] || null : id
+      return set({ selectedId: primary, selectedIds: ids })
+    },
     setTime: (t) => set({ time: Math.max(0, t) }),
     setPlaying: (b) => set({ playing: b }),
     setZoom: (z) => set({ zoom: Math.min(400, Math.max(8, z)) }),
@@ -136,7 +149,7 @@ export const useEditor = create<EditorState>((set, get) => {
       set({ assets })
       commit((p) => { p.clips = p.clips.filter((c) => c.assetId !== id) })
       const sel = get().selectedId
-      if (sel && !get().project.clips.some((c) => c.id === sel)) set({ selectedId: null })
+      if (sel && !get().project.clips.some((c) => c.id === sel)) set({ selectedId: null, selectedIds: [] })
     },
 
     addClipFromAsset: (assetId, trackId, at) => {
@@ -147,7 +160,7 @@ export const useEditor = create<EditorState>((set, get) => {
       if (!track) return null
       const clip = clipFromAsset(asset, track.id, at ?? s.time)
       commit((p) => { p.clips.push(clip) })
-      set({ selectedId: clip.id })
+      set({ selectedId: clip.id, selectedIds: [clip.id] })
       return clip.id
     },
 
@@ -156,7 +169,7 @@ export const useEditor = create<EditorState>((set, get) => {
       const track = s.project.tracks.find((t) => t.kind === 'text') || s.project.tracks[0]
       const clip = mkClip({ trackId: track.id, type: 'text', name: 'Text', start: at ?? s.time, duration: 4, text: defaultText() })
       commit((p) => { p.clips.push(clip) })
-      set({ selectedId: clip.id })
+      set({ selectedId: clip.id, selectedIds: [clip.id] })
       return clip.id
     },
 
@@ -165,7 +178,7 @@ export const useEditor = create<EditorState>((set, get) => {
       const track = s.project.tracks.find((t) => t.kind === 'sticker') || s.project.tracks[0]
       const clip = mkClip({ trackId: track.id, type: 'sticker', name: `Sticker ${emoji}`, start: at ?? s.time, duration: 4, sticker: { emoji } })
       commit((p) => { p.clips.push(clip) })
-      set({ selectedId: clip.id })
+      set({ selectedId: clip.id, selectedIds: [clip.id] })
       return clip.id
     },
 
@@ -249,7 +262,52 @@ export const useEditor = create<EditorState>((set, get) => {
           })
         }
       })
-      set({ selectedId: null })
+      set({ selectedId: null, selectedIds: [] })
+    },
+
+    deleteClips: (ids, ripple) => {
+      if (!ids.length) return
+      commit((p) => {
+        const targets = ids.map((id) => findClip(p, id)).filter(Boolean) as Clip[]
+        if (!targets.length) return
+        const spans = targets.map((c) => ({ trackId: c.trackId, start: c.start, duration: c.duration }))
+        p.clips = p.clips.filter((x) => !ids.includes(x.id))
+        if (ripple) {
+          for (const sp of spans) {
+            p.clips.forEach((x) => {
+              if (x.trackId === sp.trackId && x.start >= sp.start + sp.duration - 0.001) x.start -= sp.duration
+            })
+          }
+        }
+      })
+      set({ selectedId: null, selectedIds: [] })
+    },
+
+    duplicateClips: (ids) => {
+      const s = get()
+      const copies: Clip[] = []
+      for (const id of ids) {
+        const c = findClip(s.project, id)
+        if (!c) continue
+        copies.push({ ...JSON.parse(JSON.stringify(c)), id: uid('clip'), start: c.start + c.duration })
+      }
+      if (!copies.length) return
+      commit((p) => { p.clips.push(...copies) })
+      set({ selectedId: copies[copies.length - 1].id, selectedIds: copies.map((c) => c.id) })
+    },
+
+    moveSelection: (ids, delta, primaryId, trackId) => {
+      if (!ids.length) return
+      commit((p) => {
+        const targets = ids.map((id) => findClip(p, id)).filter(Boolean) as Clip[]
+        if (!targets.length) return
+        const minStart = Math.min(...targets.map((c) => c.start))
+        const d = Math.max(delta, -minStart)
+        for (const c of targets) {
+          c.start = Math.max(0, c.start + d)
+          if (c.id === primaryId && trackId) c.trackId = trackId
+        }
+      })
     },
 
     duplicateClip: (id) => {
@@ -257,7 +315,7 @@ export const useEditor = create<EditorState>((set, get) => {
       if (!c) return
       const copy: Clip = { ...JSON.parse(JSON.stringify(c)), id: uid('clip'), start: c.start + c.duration }
       commit((p) => { p.clips.push(copy) })
-      set({ selectedId: copy.id })
+      set({ selectedId: copy.id, selectedIds: [copy.id] })
     },
 
     detachAudio: (id) => {
@@ -274,7 +332,7 @@ export const useEditor = create<EditorState>((set, get) => {
         const src = findClip(p, id)
         if (src) src.muted = true
       })
-      set({ selectedId: clip.id })
+      set({ selectedId: clip.id, selectedIds: [clip.id] })
     },
 
     setTransition: (id, side, t) => {
