@@ -207,6 +207,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=gifplay checks an animated GIF decodes to frames and renders by clip time
+  useEffect(() => {
+    if (!window.location.search.includes('measure=gifplay')) return
+    void (async () => {
+      const { measureGif } = await import('../lib/gifMeasure')
+      const report = await measureGif()
+      ;(window as unknown as Record<string, unknown>).__gifReport = report
+      // eslint-disable-next-line no-console
+      console.log('GIF_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return

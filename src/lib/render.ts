@@ -6,6 +6,7 @@ import { activeClipOnTrack, clipsOnTrack } from '../store'
 import { ElementPool, waitReady } from './elements'
 import { gradeRect, transformedBox, wheelsActive } from './grade'
 import { shapePath } from './shapes'
+import { frameAt, gifSource, isGif } from './gifPlayback'
 
 export function sourceTime(clip: Clip, time: number): number {
   const local = Math.max(0, Math.min(clip.duration, time - clip.start))
@@ -371,6 +372,11 @@ function drawVisual(
   if (asset.kind === 'video') {
     const v = el as HTMLVideoElement
     if (v.readyState >= 2) drawIt(v)
+  } else if (isGif(asset)) {
+    // an animated GIF must follow the clip's own time, not wall clock time
+    const source = gifSource(asset.id, asset.blob)
+    const bitmap = source ? frameAt(source, (time - clip.start) * 1000) : null
+    drawIt(bitmap || el)
   } else {
     drawIt(el)
   }
