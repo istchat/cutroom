@@ -375,6 +375,14 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
               <Color label="Colour" value={clip.chroma.color} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, color: v } })} />
               <Slider label={t('insp.similar')} min={1} max={100} step={1} value={clip.chroma.similarity} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, similarity: v } })} />
               <Slider label={t('insp.smooth')} min={0} max={100} step={1} value={clip.chroma.smoothness} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, smoothness: v } })} />
+              <Slider
+                label={t('insp.spill', { p: Math.round((clip.chroma.spill || 0) * 100) })}
+                min={0}
+                max={1}
+                step={0.05}
+                value={clip.chroma.spill || 0}
+                onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, spill: v } })}
+              />
             </>
           )}
         </Section>

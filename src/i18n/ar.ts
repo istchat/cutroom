@@ -417,4 +417,5 @@ export const ar: Record<StringKey, string> = {
   'shape.badge': 'شارة',
   'insp.shapeColour': 'لون الشكل',
   'ex.gif': 'صورة متحركة GIF (12 إطار/ثانية، عرض 480، ١٠ ثواني كحد أقصى)',
+  'insp.spill': 'إزالة لون الخلفية من الحواف: {p}%',
 }

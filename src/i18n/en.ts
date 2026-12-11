@@ -416,6 +416,7 @@ export const en = {
   'shape.badge': 'Badge',
   'insp.shapeColour': 'Shape colour',
   'ex.gif': 'Animated GIF (12 fps, 480 wide, 10s max)',
+  'insp.spill': 'Remove spill: {p}%',
 }
 
 export type StringKey = keyof typeof en

@@ -231,6 +231,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=chroma checks the key removes the screen, keeps the subject and cleans spill
+  useEffect(() => {
+    if (!window.location.search.includes('measure=chroma')) return
+    void (async () => {
+      const { measureChroma } = await import('../lib/chromaMeasure')
+      const report = await measureChroma()
+      ;(window as unknown as Record<string, unknown>).__chromaReport = report
+      // eslint-disable-next-line no-console
+      console.log('CHROMA_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return

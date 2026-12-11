@@ -115,7 +115,20 @@ function scratchCanvas(w: number, h: number): HTMLCanvasElement {
   return scratch
 }
 
-function applyChromaKey(ctx: CanvasRenderingContext2D, el: CanvasImageSource, w: number, h: number, color: string, similarity: number, smoothness: number) {
+/**
+ * Chroma key on colour alone, not brightness, so shadows on a green screen still
+ * key out; then spill suppression pulls the key colour off whatever is left.
+ */
+function applyChromaKey(
+  ctx: CanvasRenderingContext2D,
+  el: CanvasImageSource,
+  w: number,
+  h: number,
+  color: string,
+  similarity: number,
+  smoothness: number,
+  spill = 0,
+) {
   const c = scratchCanvas(Math.max(2, Math.round(w)), Math.max(2, Math.round(h)))
   const g = c.getContext('2d', { willReadFrequently: true })
   if (!g) return
@@ -123,20 +136,46 @@ function applyChromaKey(ctx: CanvasRenderingContext2D, el: CanvasImageSource, w:
   g.drawImage(el, 0, 0, c.width, c.height)
   const data = g.getImageData(0, 0, c.width, c.height)
   const px = data.data
-  const r = parseInt(color.slice(1, 3), 16)
-  const gg = parseInt(color.slice(3, 5), 16)
-  const b = parseInt(color.slice(5, 7), 16)
-  const tol = (similarity / 100) * 255
-  const soft = Math.max(1, (smoothness / 100) * 255)
+  const kr = parseInt(color.slice(1, 3), 16)
+  const kg = parseInt(color.slice(3, 5), 16)
+  const kb = parseInt(color.slice(5, 7), 16)
+  // chroma of the key colour: the direction that matters, brightness ignored
+  const kSum = kr + kg + kb || 1
+  const kcb = kb - kSum / 3
+  const kcr = kr - kSum / 3
+  const tol = (similarity / 100) * 180
+  const soft = Math.max(1, (smoothness / 100) * 180)
+  const spillAmount = Math.max(0, Math.min(1, spill))
+  // the key colour's dominant channel is the one that spills onto edges
+  const dominant = kr >= kg && kr >= kb ? 0 : kg >= kb ? 1 : 2
   for (let i = 0; i < px.length; i += 4) {
-    const d = Math.sqrt((px[i] - r) ** 2 + (px[i + 1] - gg) ** 2 + (px[i + 2] - b) ** 2)
-    if (d < tol) px[i + 3] = 0
-    else if (d < tol + soft) px[i + 3] = Math.round(((d - tol) / soft) * px[i + 3])
+    const r = px[i]
+    const gr = px[i + 1]
+    const b = px[i + 2]
+    const sum = r + gr + b || 1
+    const cb = b - sum / 3
+    const cr = r - sum / 3
+    const d = Math.sqrt((cb - kcb) ** 2 + (cr - kcr) ** 2)
+    if (d < tol) {
+      px[i + 3] = 0
+      continue
+    }
+    if (d < tol + soft) px[i + 3] = Math.round(((d - tol) / soft) * px[i + 3])
+    if (spillAmount > 0 && px[i + 3] > 0) {
+      const vals = [px[i], px[i + 1], px[i + 2]]
+      const others = [0, 1, 2].filter((k) => k !== dominant)
+      const ceiling = Math.max(vals[others[0]], vals[others[1]])
+      if (vals[dominant] > ceiling) {
+        vals[dominant] = Math.round(ceiling + (vals[dominant] - ceiling) * (1 - spillAmount))
+        px[i] = vals[0]
+        px[i + 1] = vals[1]
+        px[i + 2] = vals[2]
+      }
+    }
   }
   g.putImageData(data, 0, 0)
   ctx.drawImage(c, 0, 0, w, h)
 }
-
 
 /** Mask path in frame coordinates, honouring rotation and inversion. */
 function maskPath(ctx: CanvasRenderingContext2D, mask: Mask, W: number, H: number) {
@@ -362,8 +401,17 @@ function drawVisual(
   ctx.filter = opts.filterExtra ? `${opts.filterExtra} ${f === 'none' ? '' : f}`.trim() : f
 
   const drawIt = (source: CanvasImageSource) => {
-    if (clip.chroma.enabled && asset.kind !== 'image') {
-      applyChromaKey(ctx, source, dw, dh, clip.chroma.color, clip.chroma.similarity, clip.chroma.smoothness)
+    if (clip.chroma.enabled) {
+      applyChromaKey(
+        ctx,
+        source,
+        dw,
+        dh,
+        clip.chroma.color,
+        clip.chroma.similarity,
+        clip.chroma.smoothness,
+        clip.chroma.spill || 0,
+      )
     } else {
       ctx.drawImage(source, cropX, cropY, cropW, cropH, -dw / 2, -dh / 2, dw, dh)
     }

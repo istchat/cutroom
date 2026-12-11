@@ -98,6 +98,8 @@ export interface ChromaKey {
   color: string
   similarity: number
   smoothness: number
+  /** how much of the key colour left on the edges is pulled out, 0 to 1 */
+  spill?: number
 }
 
 export interface Clip {
