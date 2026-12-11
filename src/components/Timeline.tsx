@@ -7,8 +7,10 @@ import { formatTime } from '../lib/media'
 import { useT } from '../i18n'
 
 const HEADER_W = 128
+const HEADER_W_COMPACT = 88
 
-function trackHeight(kind: TrackKind, compact = false): number {
+function trackHeight(kind: TrackKind, compact = false, filled = true): number {
+  if (!filled) return compact ? 26 : 32
   if (compact) {
     if (kind === 'video' || kind === 'overlay') return 48
     if (kind === 'audio') return 40
@@ -80,6 +82,8 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
   const [drag, setDrag] = useState<Drag | null>(null)
   const [snapping, setSnapping] = useState(true)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const headerW = compact ? HEADER_W_COMPACT : HEADER_W
+  const [scrollLeft, setScrollLeft] = useState(0)
   const dragRef = useRef<Drag | null>(null)
   const dur = projectDuration(project)
   const contentWidth = Math.max(900, Math.ceil((dur + 20) * zoom))
@@ -205,7 +209,7 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
     const el = scrollRef.current
     const x = time * zoom
     const left = el.scrollLeft
-    const right = left + el.clientWidth - HEADER_W - 40
+    const right = left + el.clientWidth - headerW - 40
     if (x > right) el.scrollLeft = x - el.clientWidth * 0.5
     else if (x < left) el.scrollLeft = Math.max(0, x - 100)
   }, [time, playing, zoom])
@@ -282,11 +286,15 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
         </div>
       </div>
 
-      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-auto pb-2">
-        <div style={{ width: contentWidth + HEADER_W }} className="relative">
+      <div
+        ref={scrollRef}
+        onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}
+        className="relative min-h-0 flex-1 overflow-auto pb-2"
+      >
+        <div style={{ width: contentWidth + headerW }} className="relative">
           {/* ruler */}
           <div className="sticky top-0 z-30 flex h-7 bg-ink-900/95 backdrop-blur">
-            <div className="sticky left-0 z-40 flex h-7 shrink-0 items-center border-b border-r border-ink-800 bg-ink-900 px-2 text-[10px] text-neutral-500" style={{ width: HEADER_W }}>
+            <div className="sticky left-0 z-40 flex h-7 shrink-0 items-center border-b border-r border-ink-800 bg-ink-900 px-2 text-[10px] text-neutral-500" style={{ width: headerW }}>
               {t('tl.title')}
             </div>
             <div
@@ -303,24 +311,27 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
                 window.addEventListener('pointerup', up)
               }}
             >
-              {ruler.map((tk) => (
-                <div key={tk.t} className="absolute top-0 h-full" style={{ left: tk.t * zoom }}>
-                  <div className="h-2 w-px bg-ink-600" />
-                  <div className="pl-1 text-[9px] text-neutral-500">{tk.label}</div>
-                </div>
-              ))}
+              {ruler.map((tk) => {
+                const x = tk.t * zoom - scrollLeft
+                return (
+                  <div key={tk.t} className="absolute top-0 h-full" style={{ left: tk.t * zoom }}>
+                    <div className="h-2 w-px bg-ink-600" />
+                    {x >= 0 && <div className="pl-1 text-[9px] text-neutral-500">{tk.label}</div>}
+                  </div>
+                )
+              })}
             </div>
           </div>
 
           {/* tracks */}
           {project.tracks.map((track) => {
-            const h = trackHeight(track.kind, compact)
             const clips = clipsOnTrack(project, track.id)
+            const h = trackHeight(track.kind, compact, clips.length > 0)
             return (
               <div key={track.id} className="flex border-b border-ink-850" style={{ height: h }}>
                 <div
                   className="sticky left-0 z-20 flex shrink-0 flex-col justify-center gap-0.5 border-r border-ink-800 bg-ink-850 px-2"
-                  style={{ width: HEADER_W }}
+                  style={{ width: headerW }}
                 >
                   <div className="flex items-center gap-1">
                     <span className="truncate text-[10px] font-medium text-neutral-300">{t(TRACK_LABEL[track.kind] as any)}</span>
@@ -345,7 +356,7 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
                       ) : null}
                       <button
                         onClick={() => updateTrack(track.id, { locked: !track.locked })}
-                        className={`rounded p-0.5 ${track.locked ? 'text-accent' : 'text-neutral-500 hover:text-neutral-200'}`}
+                        className={`rounded p-0.5 ${track.locked ? 'text-accent' : 'text-neutral-500 hover:text-neutral-200'} ${compact ? 'hidden' : ''}`}
                         title={t('tl.lock')}
                       >
                         {track.locked ? <Lock size={10} /> : <Unlock size={10} />}
@@ -445,7 +456,7 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
           })}
 
           {/* playhead */}
-          <div className="pointer-events-none absolute top-0 z-40" style={{ left: HEADER_W + time * zoom, height: '100%' }}>
+          <div className="pointer-events-none absolute top-0 z-40" style={{ left: headerW + time * zoom, height: '100%' }}>
             <div className="h-full w-px bg-accent" />
             <div className="absolute -left-1.5 top-0 h-3 w-3 rounded-b bg-accent" />
           </div>
