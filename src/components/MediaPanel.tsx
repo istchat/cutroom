@@ -100,7 +100,15 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
       {tab === 'media' ? (
         <>
           <div className="p-2">
-            <input ref={fileRef} type="file" multiple accept="video/*,audio/*,image/*" className="hidden" onChange={(e) => onFiles(e.target.files)} />
+            <input
+              ref={fileRef}
+              type="file"
+              multiple
+              accept="video/*,audio/*,image/*"
+              aria-label={t('media.import')}
+              className="sr-only"
+              onChange={(e) => onFiles(e.target.files)}
+            />
             <div className="flex gap-1">
               <Btn className="flex-1" onClick={() => fileRef.current?.click()}>
                 <Upload size={13} /> {t('media.import')}
