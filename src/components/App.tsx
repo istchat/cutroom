@@ -171,6 +171,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=reframe checks the tracker finds a known subject and the plan keeps the frame covered
+  useEffect(() => {
+    if (!window.location.search.includes('measure=reframe')) return
+    void (async () => {
+      const { measureReframe } = await import('../lib/reframeMeasure')
+      const report = await measureReframe()
+      ;(window as unknown as Record<string, unknown>).__reframeReport = report
+      // eslint-disable-next-line no-console
+      console.log('REFRAME_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=voicefx checks noise reduction lowers the floor without eating the words
   useEffect(() => {
     if (!window.location.search.includes('measure=voicefx')) return

@@ -8,6 +8,7 @@ import AnimationPicker from './inspector/AnimationPicker'
 import EffectsSection from './inspector/EffectsSection'
 import ColorWheels from './inspector/ColorWheels'
 import AudioSection from './inspector/AudioSection'
+import ReframeSection from './inspector/ReframeSection'
 import FilterGrid from './inspector/FilterGrid'
 import TransitionPicker from './inspector/TransitionPicker'
 import { ASPECTS, type AspectKey } from '../types'
@@ -291,6 +292,8 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       )}
 
       {isVisual && (
+        <>
+        {!isLayer && <ReframeSection clip={clip} asset={asset} />}
         <Section title={t('insp.filters')} defaultOpen={false}>
           {isLayer && <p className="mb-2 text-[10px] leading-relaxed text-neutral-500">{t('insp.adjustNote')}</p>}
           <FilterGrid src={asset?.thumbnail} current={clip.filters} onPick={(f) => updateFilters(clip.id, f)} />
@@ -303,6 +306,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
           <Slider label={t('insp.sepia')} min={0} max={1} step={0.01} value={clip.filters.sepia} onChange={(v) => updateFilters(clip.id, { sepia: v })} />
           <Slider label={t('insp.vignette')} min={0} max={1} step={0.01} value={clip.filters.vignette} onChange={(v) => updateFilters(clip.id, { vignette: v })} />
         </Section>
+        </>
       )}
 
       {isVisual && clip.type !== 'text' && clip.type !== 'sticker' && (
