@@ -133,6 +133,8 @@ export interface Clip {
   denoise?: number
   /** voice enhance strength, presence and levelling, 0 to 1 */
   enhance?: number
+  /** per colour range HSL, carried by adjustment clips */
+  hsl?: import('./lib/hsl').HslSettings
   transform: { x: number; y: number; scale: number; rotation: number; opacity: number }
   keyframes: Keyframe[]
   filters: Filters

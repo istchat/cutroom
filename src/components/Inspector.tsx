@@ -1,6 +1,7 @@
 import React from 'react'
 import { Diamond, Trash2, Type, Music2, Film, Sticker as StickerIcon, Sparkles } from 'lucide-react'
 import WatermarkPanel from './inspector/WatermarkPanel'
+import HslPanel from './inspector/HslPanel'
 import { useEditor, DEFAULT_FILTERS } from '../store'
 import type { Clip, Ease, Filters, TransitionType } from '../types'
 import { ANIM_BY_ID } from '../lib/animations'
@@ -298,6 +299,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
         <>
         {!isLayer && <ReframeSection clip={clip} asset={asset} />}
         {!isLayer && clip.type === 'video' && <StabilizeSection clip={clip} asset={asset} />}
+        {isLayer && <HslPanel clip={clip} />}
         <Section title={t('insp.filters')} defaultOpen={false}>
           {isLayer && <p className="mb-2 text-[10px] leading-relaxed text-neutral-500">{t('insp.adjustNote')}</p>}
           <FilterGrid src={asset?.thumbnail} current={clip.filters} onPick={(f) => updateFilters(clip.id, f)} />

@@ -101,6 +101,17 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=hsl proves the HSL shader shifts the colour it claims and costs what it costs at 4K
+  useEffect(() => {
+    if (!window.location.search.includes('measure=hsl')) return
+    void (async () => {
+      const { runHslMeasure } = await import('../lib/hslMeasure')
+      const report = await runHslMeasure()
+      // eslint-disable-next-line no-console
+      console.log('HSL_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=adjustment proves an adjustment layer grades the picture beneath it
   useEffect(() => {
     if (!window.location.search.includes('measure=adjustment')) return

@@ -5,6 +5,8 @@ import { frameSize } from '../types'
 import { activeClipOnTrack, clipsOnTrack } from '../store'
 import { ElementPool, waitReady } from './elements'
 import { drawWatermark } from './watermark'
+import { applyHsl, hslActive, hslOf } from './hsl'
+import { hslPass } from './hslGl'
 import { gradeRect, transformedBox, wheelsActive } from './grade'
 import { shapePath } from './shapes'
 import { frameAt, gifSource, isGif } from './gifPlayback'
@@ -922,6 +924,11 @@ function applyAdjustmentLayer(
   }
   applyGrade(ctx, clip.filters, cw, ch, 1, source)
   if (clip.wheels && wheelsActive(clip.wheels)) gradeRect(ctx, { x: 0, y: 0, w: cw, h: ch }, clip.wheels)
+  const hsl = hslOf(clip)
+  if (hslActive(hsl)) {
+    // GPU first, and the same shader runs in the exporter; the CPU pass is the fallback
+    if (hslPass(ctx, hsl) === null) applyHsl(ctx, hsl)
+  }
   ctx.restore()
 }
 
