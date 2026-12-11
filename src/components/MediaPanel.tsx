@@ -122,7 +122,7 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: 'med
             </div>
           </div>
         </>
-      ) : (
+      ) : tab === 'stickers' ? (
         <div className="flex-1 overflow-y-auto p-2">
           {STICKER_GROUPS.map((g) => (
             <div key={g.key} className="mb-3">
@@ -145,7 +145,7 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: 'med
             <Sparkles size={11} className="mb-1 inline text-accent" /> {t('media.stickerNote')}
           </div>
         </div>
-      )}
+      ) : null}
 
       {tab === 'templates' && (
         <div className="flex-1 overflow-y-auto p-2">
