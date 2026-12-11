@@ -99,6 +99,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=adjustment proves an adjustment layer grades the picture beneath it
+  useEffect(() => {
+    if (!window.location.search.includes('measure=adjustment')) return
+    void (async () => {
+      const { measureAdjustment } = await import('../lib/adjustmentMeasure')
+      const report = await measureAdjustment()
+      ;(window as unknown as Record<string, unknown>).__adjustReport = report
+      // eslint-disable-next-line no-console
+      console.log('ADJUST_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return

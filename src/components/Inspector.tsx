@@ -130,6 +130,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
   }
 
   const isVisual = clip.type !== 'audio'
+  const isLayer = clip.type === 'adjustment'
   const Icon = clip.type === 'text' ? Type : clip.type === 'audio' ? Music2 : clip.type === 'sticker' ? StickerIcon : Film
 
   return (
@@ -198,7 +199,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
         </Section>
       )}
 
-      {isVisual && (
+      {isVisual && !isLayer && (
         <Section title={t('insp.transform')}>
           <Slider label="X" min={-1200} max={1200} step={1} value={clip.transform.x} onChange={(v) => updateTransform(clip.id, { x: v })} />
           <Slider label="Y" min={-1200} max={1200} step={1} value={clip.transform.y} onChange={(v) => updateTransform(clip.id, { y: v })} />
@@ -263,6 +264,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
 
       {isVisual && (
         <Section title={t('insp.filters')} defaultOpen={false}>
+          {isLayer && <p className="mb-2 text-[10px] leading-relaxed text-neutral-500">{t('insp.adjustNote')}</p>}
           <FilterGrid src={asset?.thumbnail} current={clip.filters} onPick={(f) => updateFilters(clip.id, f)} />
           <Slider label={t('insp.bright')} min={0.2} max={2} step={0.01} value={clip.filters.brightness} onChange={(v) => updateFilters(clip.id, { brightness: v })} />
           <Slider label={t('insp.contrast')} min={0.2} max={2.5} step={0.01} value={clip.filters.contrast} onChange={(v) => updateFilters(clip.id, { contrast: v })} />
@@ -415,7 +417,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
         </Section>
       )}
 
-      {isVisual && clip.type !== 'text' && clip.type !== 'sticker' && (
+      {isVisual && !isLayer && clip.type !== 'text' && clip.type !== 'sticker' && (
         <Section title={t('insp.transitions')} defaultOpen={false}>
           <div className="mb-1 text-[11px] text-neutral-400">{t('insp.in')}</div>
           <TransitionPicker

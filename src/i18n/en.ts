@@ -354,6 +354,9 @@ export const en = {
   'insp.ducking': 'Duck under voice: {p}%',
   'tl.freeze': 'Freeze',
   'tl.freezeTip': 'Freeze the frame under the playhead into a one second clip',
+  'tl.adjust': 'Adjustment',
+  'tl.adjustTip': 'Add an adjustment layer that grades everything beneath it',
+  'insp.adjustNote': 'This layer grades every track below it. Filters and effects here apply to the whole picture.',
 }
 
 export type StringKey = keyof typeof en

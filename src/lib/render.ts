@@ -3,7 +3,7 @@ import { transitionSpec } from './transitions'
 import { easeValue } from './transitionTypes'
 import { frameSize } from '../types'
 import { activeClipOnTrack, clipsOnTrack } from '../store'
-import { ElementPool } from './elements'
+import { ElementPool, waitReady } from './elements'
 
 export function sourceTime(clip: Clip, time: number): number {
   const local = Math.max(0, Math.min(clip.duration, time - clip.start))
@@ -703,6 +703,8 @@ export function drawFrame(
     const trans = clip.transitionIn
     if (trans && trans.type !== 'none' && trans.duration > 0 && time < clip.start + trans.duration) {
       drawTransition(ctx, project, track, clip, assets, pool, time, W, H, trans)
+    } else if (clip.type === 'adjustment') {
+      applyAdjustmentLayer(ctx, clip, time)
     } else {
       drawVisual(ctx, project, clip, assets, pool, time, W, H, {})
     }
@@ -711,6 +713,28 @@ export function drawFrame(
 }
 
 /** Seeks every element the frame needs so an export frame is exact. */
+/**
+ * Waits for the still images visible at `time` to decode. prepareFrame only seeks video,
+ * so a one-shot capture of a cold project would otherwise draw an empty frame.
+ */
+export async function warmImages(
+  project: Project,
+  assets: Record<string, MediaAsset>,
+  pool: ElementPool,
+  time: number,
+): Promise<void> {
+  const jobs: Promise<unknown>[] = []
+  for (const track of project.tracks) {
+    if (track.hidden || track.kind === 'audio') continue
+    const clip = activeClipOnTrack(project, track.id, time)
+    if (!clip?.assetId) continue
+    const asset = assets[clip.assetId]
+    if (asset?.kind !== 'image') continue
+    jobs.push(waitReady(pool.image(asset), 4000))
+  }
+  await Promise.all(jobs)
+}
+
 export async function prepareFrame(
   project: Project,
   assets: Record<string, MediaAsset>,
@@ -745,6 +769,38 @@ export async function prepareFrame(
  * the colour grade. Each one is a primitive with an amount, drawn in the clip's
  * local space so it follows the clip's transform.
  */
+/** An adjustment clip grades and effects whatever is already drawn under it. */
+function applyAdjustmentLayer(
+  ctx: CanvasRenderingContext2D,
+  clip: Clip,
+  time: number,
+) {
+  const cw = ctx.canvas.width
+  const ch = ctx.canvas.height
+  if (!cw || !ch) return
+  const tmp = document.createElement('canvas')
+  tmp.width = cw
+  tmp.height = ch
+  const tctx = tmp.getContext('2d')
+  if (!tctx) return
+  tctx.drawImage(ctx.canvas, 0, 0)
+  const source = { el: tmp as CanvasImageSource, sx: 0, sy: 0, sw: cw, sh: ch, dx: 0, dy: 0, dw: cw, dh: ch }
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.globalAlpha = 1
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.clearRect(0, 0, cw, ch)
+  const css = filtersCss(clip.filters)
+  ctx.filter = css
+  ctx.drawImage(tmp, 0, 0)
+  ctx.filter = 'none'
+  if (clip.effect && clip.effect.kind !== 'none') {
+    applyClipEffect(ctx, clip.effect, cw, ch, time, { el: tmp as CanvasImageSource, sx: 0, sy: 0, sw: cw, sh: ch })
+  }
+  applyGrade(ctx, clip.filters, cw, ch, 1, source)
+  ctx.restore()
+}
+
 export function applyClipEffect(
   ctx: CanvasRenderingContext2D,
   effect: ClipEffect,

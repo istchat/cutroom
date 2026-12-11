@@ -1,6 +1,6 @@
 export type AspectKey = '16:9' | '9:16' | '1:1' | '4:5' | '21:9'
 
-export type ClipType = 'video' | 'audio' | 'image' | 'text' | 'sticker'
+export type ClipType = 'video' | 'audio' | 'image' | 'text' | 'sticker' | 'adjustment'
 export type TrackKind = 'video' | 'overlay' | 'text' | 'sticker' | 'audio'
 
 export interface Keyframe {

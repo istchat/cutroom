@@ -1,7 +1,7 @@
 import { useEditor } from '../store'
 import { mkClip, newProject } from '../store/model'
 import { ElementPool } from './elements'
-import { drawFrame, prepareFrame } from './render'
+import { drawFrame, prepareFrame, warmImages } from './render'
 import { seekElement } from './elements'
 import { captureFrame, frameChecksum } from './freeze'
 import { frameSize, type MediaAsset } from '../types'
@@ -49,6 +49,7 @@ export async function measureFreeze(): Promise<FreezeReport> {
   ref.height = h
   const refCtx = ref.getContext('2d', { willReadFrequently: true })!
   const pool = new ElementPool(false)
+  await warmImages(p, { fz: asset }, pool, 1.2)
   await prepareFrame(p, { fz: asset }, pool, 1.2, seekElement)
   drawFrame(refCtx, p, { fz: asset }, pool, 1.2, 1)
   const referenceChecksum = frameChecksum(refCtx, w, h)

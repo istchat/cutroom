@@ -60,6 +60,7 @@ export interface EditorState {
   removeAsset: (id: string) => void
   addClipFromAsset: (assetId: string, trackId?: string, at?: number) => string | null
   addText: (at?: number) => string
+  addAdjustment: (at?: number) => string | null
   addCaptions: (lines: string[], patch: Partial<TextProps>, perLine: number) => string[]
   applyTemplate: (tpl: Template, textFor: (key: any) => string) => void
   addSticker: (emoji: string, at?: number) => string
@@ -180,6 +181,24 @@ export const useEditor = create<EditorState>((set, get) => {
       const clashes = onTrack.some((c) => start < c.start + c.duration - 0.001 && start + 0.05 > c.start)
       if (clashes && last) start = last.start + last.duration
       const clip = clipFromAsset(asset, track.id, start)
+      commit((p) => { p.clips.push(clip) })
+      set({ selectedId: clip.id, selectedIds: [clip.id] })
+      return clip.id
+    },
+
+    addAdjustment: (at) => {
+      const s = get()
+      const track =
+        s.project.tracks.find((t) => t.kind === 'overlay') ||
+        (() => {
+          const id = get().addTrack('overlay')
+          return useEditor.getState().project.tracks.find((t) => t.id === id) || null
+        })()
+      if (!track) return null
+      const start = at ?? s.time
+      const clip = mkClip({ trackId: track.id, type: 'adjustment', name: 'Adjustment', start, duration: 3 })
+      // a neutral layer would look like nothing happened, so it starts with a mild look
+      clip.filters = { ...clip.filters, contrast: 1.08, saturation: 1.2 }
       commit((p) => { p.clips.push(clip) })
       set({ selectedId: clip.id, selectedIds: [clip.id] })
       return clip.id

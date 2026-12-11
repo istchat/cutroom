@@ -1,5 +1,5 @@
 import { ElementPool, seekElement } from './elements'
-import { drawFrame, prepareFrame } from './render'
+import { drawFrame, prepareFrame, warmImages } from './render'
 import { frameSize, type MediaAsset, type Project } from '../types'
 
 /** Grabs the frame at `time` as a PNG, through the same renderer the preview and the export use. */
@@ -17,6 +17,7 @@ export async function captureFrame(
   const pool = new ElementPool(false)
   // the pool decodes images and seeks videos asynchronously: draw only once they are ready,
   // otherwise a freeze silently captures the black background
+  await warmImages(project, assets, pool, time)
   await prepareFrame(project, assets, pool, time, seekElement)
   drawFrame(ctx, project, assets, pool, time, 1)
   return await new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'))
