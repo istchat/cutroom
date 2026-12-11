@@ -51,6 +51,18 @@ export default function App() {
     }
   }, [project, assets, notify])
 
+  // ?measure=masks reports how much of the frame each mask shape actually covers
+  useEffect(() => {
+    if (!window.location.search.includes('measure=masks')) return
+    void (async () => {
+      const { measureMasks } = await import('../lib/maskMeasure')
+      const report = await measureMasks()
+      ;(window as unknown as Record<string, unknown>).__maskReport = report
+      // eslint-disable-next-line no-console
+      console.log('MASK_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=animations runs the element animation distinctness check
   useEffect(() => {
     if (!window.location.search.includes('measure=animations')) return

@@ -133,7 +133,8 @@ function maskPath(ctx: CanvasRenderingContext2D, mask: Mask, W: number, H: numbe
       ctx.rect(-w / 2, -H * 2, w, H * 4)
       break
     case 'band':
-      ctx.rect(-w / 2, -h / 2, w, h)
+      // a rotatable bar across the whole frame, unlike the rectangle which is boxed
+      ctx.rect(-w / 2, -H * 2, w, H * 4)
       break
     case 'circle':
       ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2)
