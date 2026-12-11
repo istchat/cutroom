@@ -1,0 +1,161 @@
+export type AspectKey = '16:9' | '9:16' | '1:1' | '4:5' | '21:9'
+
+export type ClipType = 'video' | 'audio' | 'image' | 'text' | 'sticker'
+export type TrackKind = 'video' | 'overlay' | 'text' | 'sticker' | 'audio'
+
+export interface Keyframe {
+  time: number // seconds from clip start
+  x: number
+  y: number
+  scale: number
+  rotation: number
+  opacity: number
+}
+
+export interface Filters {
+  brightness: number // 1 = normal
+  contrast: number
+  saturation: number
+  hue: number // degrees
+  blur: number // px
+  grayscale: number // 0..1
+  sepia: number // 0..1
+  vignette: number // 0..1
+}
+
+export type TransitionType =
+  | 'none'
+  | 'fade'
+  | 'dissolve'
+  | 'slideLeft'
+  | 'slideRight'
+  | 'slideUp'
+  | 'slideDown'
+  | 'wipeLeft'
+  | 'wipeRight'
+  | 'zoomIn'
+  | 'blur'
+
+export interface Transition {
+  type: TransitionType
+  duration: number
+}
+
+export interface TextProps {
+  content: string
+  fontFamily: string
+  fontSize: number
+  fontWeight: number
+  color: string
+  align: 'left' | 'center' | 'right'
+  lineHeight: number
+  letterSpacing: number
+  strokeColor: string
+  strokeWidth: number
+  backgroundColor: string
+  padding: number
+  shadow: boolean
+  italic: boolean
+  uppercase: boolean
+  highlight: boolean
+}
+
+export interface Crop {
+  top: number
+  right: number
+  bottom: number
+  left: number
+}
+
+export interface ChromaKey {
+  enabled: boolean
+  color: string
+  similarity: number
+  smoothness: number
+}
+
+export interface Clip {
+  id: string
+  trackId: string
+  type: ClipType
+  assetId?: string
+  name: string
+  start: number
+  duration: number
+  inPoint: number
+  speed: number
+  reverse: boolean
+  volume: number
+  muted: boolean
+  fadeIn: number
+  fadeOut: number
+  transform: { x: number; y: number; scale: number; rotation: number; opacity: number }
+  keyframes: Keyframe[]
+  filters: Filters
+  crop: Crop
+  flipH: boolean
+  flipV: boolean
+  blendMode: GlobalCompositeOperation
+  chroma: ChromaKey
+  transitionIn: Transition | null
+  transitionOut: Transition | null
+  text?: TextProps
+  sticker?: { emoji: string }
+}
+
+export interface Track {
+  id: string
+  kind: TrackKind
+  name: string
+  muted: boolean
+  hidden: boolean
+  locked: boolean
+  volume: number
+}
+
+export interface Background {
+  type: 'color' | 'blur'
+  color: string
+  blur: number
+}
+
+export interface Project {
+  id: string
+  name: string
+  aspect: AspectKey
+  fps: number
+  background: Background
+  tracks: Track[]
+  clips: Clip[]
+  createdAt: number
+  updatedAt: number
+}
+
+export type AssetKind = 'video' | 'audio' | 'image'
+
+export interface MediaAsset {
+  id: string
+  name: string
+  kind: AssetKind
+  mime: string
+  duration: number
+  width: number
+  height: number
+  thumbnail: string | null
+  peaks: number[]
+  blob: Blob
+  url: string
+  size: number
+}
+
+export const ASPECTS: Record<AspectKey, { w: number; h: number; label: string }> = {
+  '16:9': { w: 1920, h: 1080, label: '16:9 Landscape' },
+  '9:16': { w: 1080, h: 1920, label: '9:16 Reels' },
+  '1:1': { w: 1080, h: 1080, label: '1:1 Square' },
+  '4:5': { w: 1080, h: 1350, label: '4:5 Portrait' },
+  '21:9': { w: 1920, h: 823, label: '21:9 Cinema' },
+}
+
+export function frameSize(p: Project): { w: number; h: number } {
+  return ASPECTS[p.aspect]
+}

@@ -1,0 +1,435 @@
+import type { Clip, Filters, Keyframe, MediaAsset, Project, Track, Transition } from '../types'
+import { frameSize } from '../types'
+import { activeClipOnTrack, clipsOnTrack } from '../store'
+import { ElementPool } from './elements'
+
+export function sourceTime(clip: Clip, time: number): number {
+  const local = Math.max(0, Math.min(clip.duration, time - clip.start))
+  const span = clip.duration * clip.speed
+  const pos = clip.reverse ? span - local * clip.speed : local * clip.speed
+  return Math.max(0, clip.inPoint + pos)
+}
+
+const smooth = (x: number) => x * x * (3 - 2 * x)
+
+export function transformAt(clip: Clip, time: number): Clip['transform'] {
+  const kfs: Keyframe[] = clip.keyframes || []
+  const local = Math.max(0, Math.min(clip.duration, time - clip.start))
+  if (!kfs.length) return clip.transform
+  if (kfs.length === 1) {
+    const k = kfs[0]
+    return { x: k.x, y: k.y, scale: k.scale, rotation: k.rotation, opacity: k.opacity }
+  }
+  const sorted = [...kfs].sort((a, b) => a.time - b.time)
+  if (local <= sorted[0].time) {
+    const k = sorted[0]
+    return { x: k.x, y: k.y, scale: k.scale, rotation: k.rotation, opacity: k.opacity }
+  }
+  const last = sorted[sorted.length - 1]
+  if (local >= last.time) {
+    return { x: last.x, y: last.y, scale: last.scale, rotation: last.rotation, opacity: last.opacity }
+  }
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const a = sorted[i]
+    const b = sorted[i + 1]
+    if (local >= a.time && local <= b.time) {
+      const raw = (local - a.time) / Math.max(0.0001, b.time - a.time)
+      const p = smooth(raw)
+      return {
+        x: a.x + (b.x - a.x) * p,
+        y: a.y + (b.y - a.y) * p,
+        scale: a.scale + (b.scale - a.scale) * p,
+        rotation: a.rotation + (b.rotation - a.rotation) * p,
+        opacity: a.opacity + (b.opacity - a.opacity) * p,
+      }
+    }
+  }
+  return clip.transform
+}
+
+export function filtersCss(f: Filters): string {
+  const parts: string[] = []
+  if (f.brightness !== 1) parts.push(`brightness(${f.brightness})`)
+  if (f.contrast !== 1) parts.push(`contrast(${f.contrast})`)
+  if (f.saturation !== 1) parts.push(`saturate(${f.saturation})`)
+  if (f.hue) parts.push(`hue-rotate(${f.hue}deg)`)
+  if (f.blur) parts.push(`blur(${f.blur}px)`)
+  if (f.grayscale) parts.push(`grayscale(${f.grayscale})`)
+  if (f.sepia) parts.push(`sepia(${f.sepia})`)
+  return parts.length ? parts.join(' ') : 'none'
+}
+
+let scratch: HTMLCanvasElement | null = null
+function scratchCanvas(w: number, h: number): HTMLCanvasElement {
+  if (!scratch) scratch = document.createElement('canvas')
+  if (scratch.width !== w || scratch.height !== h) {
+    scratch.width = w
+    scratch.height = h
+  }
+  return scratch
+}
+
+function applyChromaKey(ctx: CanvasRenderingContext2D, el: CanvasImageSource, w: number, h: number, color: string, similarity: number, smoothness: number) {
+  const c = scratchCanvas(Math.max(2, Math.round(w)), Math.max(2, Math.round(h)))
+  const g = c.getContext('2d', { willReadFrequently: true })
+  if (!g) return
+  g.clearRect(0, 0, c.width, c.height)
+  g.drawImage(el, 0, 0, c.width, c.height)
+  const data = g.getImageData(0, 0, c.width, c.height)
+  const px = data.data
+  const r = parseInt(color.slice(1, 3), 16)
+  const gg = parseInt(color.slice(3, 5), 16)
+  const b = parseInt(color.slice(5, 7), 16)
+  const tol = (similarity / 100) * 255
+  const soft = Math.max(1, (smoothness / 100) * 255)
+  for (let i = 0; i < px.length; i += 4) {
+    const d = Math.sqrt((px[i] - r) ** 2 + (px[i + 1] - gg) ** 2 + (px[i + 2] - b) ** 2)
+    if (d < tol) px[i + 3] = 0
+    else if (d < tol + soft) px[i + 3] = Math.round(((d - tol) / soft) * px[i + 3])
+  }
+  g.putImageData(data, 0, 0)
+  ctx.drawImage(c, 0, 0, w, h)
+}
+
+export interface DrawOpts {
+  alpha?: number
+  dx?: number
+  dy?: number
+  extraScale?: number
+  filterExtra?: string
+  clipRect?: { x: number; y: number; w: number; h: number }
+}
+
+function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: number, t: Clip['transform'], opts: DrawOpts) {
+  const text = clip.text
+  if (!text) return
+  const content = text.uppercase ? text.content.toUpperCase() : text.content
+  const fontSize = text.fontSize
+  const font = `${text.italic ? 'italic ' : ''}${text.fontWeight} ${fontSize}px ${text.fontFamily}`
+  ctx.font = font
+  ctx.textAlign = text.align === 'left' ? 'left' : text.align === 'right' ? 'right' : 'center'
+  ctx.textBaseline = 'middle'
+  ctx.letterSpacing = `${text.letterSpacing}px`
+  const maxWidth = W * 0.92
+  const paragraphs = content.split('\n')
+  const lines: string[] = []
+  for (const para of paragraphs) {
+    if (!para) { lines.push(''); continue }
+    const words = para.split(' ')
+    let line = ''
+    for (const w of words) {
+      const test = line ? `${line} ${w}` : w
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line)
+        line = w
+      } else line = test
+    }
+    if (line) lines.push(line)
+  }
+  const lh = fontSize * text.lineHeight
+  const totalH = lh * lines.length
+  const cx = W / 2 + t.x + (opts.dx || 0)
+  const cy = H / 2 + t.y + (opts.dy || 0)
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.rotate((t.rotation * Math.PI) / 180)
+  ctx.scale(t.scale * (opts.extraScale || 1), t.scale * (opts.extraScale || 1))
+  ctx.globalAlpha *= (t.opacity ?? 1) * (opts.alpha ?? 1)
+  let y = -totalH / 2 + lh / 2
+  for (const line of lines) {
+    const w = ctx.measureText(line).width
+    if (text.backgroundColor && text.backgroundColor !== 'transparent') {
+      ctx.fillStyle = text.backgroundColor
+      const padX = text.padding
+      const padY = text.padding * 0.45
+      const x = text.align === 'left' ? -w / 2 - padX : text.align === 'right' ? w / 2 - w - padX : -w / 2 - padX
+      ctx.fillRect(x, y - fontSize / 2 - padY, w + padX * 2, fontSize + padY * 2)
+    }
+    if (text.highlight) {
+      ctx.fillStyle = text.color
+      ctx.fillRect(-w / 2 - 6, y - fontSize * 0.42, w + 12, fontSize * 0.22)
+    }
+    if (text.shadow) {
+      ctx.shadowColor = 'rgba(0,0,0,0.65)'
+      ctx.shadowBlur = fontSize * 0.18
+      ctx.shadowOffsetY = fontSize * 0.06
+    }
+    if (text.strokeWidth > 0) {
+      ctx.lineWidth = text.strokeWidth
+      ctx.strokeStyle = text.strokeColor
+      ctx.lineJoin = 'round'
+      ctx.miterLimit = 2
+      ctx.strokeText(line, 0, y)
+    }
+    ctx.shadowColor = 'transparent'
+    ctx.shadowBlur = 0
+    ctx.shadowOffsetY = 0
+    ctx.fillStyle = text.color
+    ctx.fillText(line, 0, y)
+    y += lh
+  }
+  ctx.restore()
+}
+
+function drawVisual(
+  ctx: CanvasRenderingContext2D,
+  project: Project,
+  clip: Clip,
+  assets: Record<string, MediaAsset>,
+  pool: ElementPool,
+  time: number,
+  W: number,
+  H: number,
+  opts: DrawOpts = {},
+) {
+  const t = transformAt(clip, time)
+  const alpha = (opts.alpha ?? 1) * (t.opacity ?? 1)
+
+  if (clip.type === 'text') {
+    drawTextClip(ctx, clip, W, H, t, opts)
+    return
+  }
+
+  ctx.save()
+  if (opts.clipRect) {
+    ctx.beginPath()
+    ctx.rect(opts.clipRect.x, opts.clipRect.y, opts.clipRect.w, opts.clipRect.h)
+    ctx.clip()
+  }
+  if (clip.type === 'sticker') {
+    const emoji = clip.sticker?.emoji || '⭐'
+    const size = H * 0.24 * t.scale * (opts.extraScale || 1)
+    ctx.translate(W / 2 + t.x + (opts.dx || 0), H / 2 + t.y + (opts.dy || 0))
+    ctx.rotate((t.rotation * Math.PI) / 180)
+    ctx.globalAlpha = alpha
+    ctx.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(emoji, 0, 0)
+    ctx.restore()
+    return
+  }
+
+  const asset = clip.assetId ? assets[clip.assetId] : undefined
+  if (!asset) { ctx.restore(); return }
+  const el: CanvasImageSource | null =
+    asset.kind === 'image' ? pool.image(asset) : asset.kind === 'video' ? pool.video(asset) : null
+  if (!el) { ctx.restore(); return }
+
+  const srcW = asset.kind === 'image' ? (el as HTMLImageElement).naturalWidth || asset.width : (el as HTMLVideoElement).videoWidth || asset.width
+  const srcH = asset.kind === 'image' ? (el as HTMLImageElement).naturalHeight || asset.height : (el as HTMLVideoElement).videoHeight || asset.height
+  if (!srcW || !srcH) { ctx.restore(); return }
+
+  const cropX = (clip.crop.left / 100) * srcW
+  const cropY = (clip.crop.top / 100) * srcH
+  const cropW = srcW * (1 - (clip.crop.left + clip.crop.right) / 100)
+  const cropH = srcH * (1 - (clip.crop.top + clip.crop.bottom) / 100)
+
+  const fit = Math.min(W / cropW, H / cropH)
+  const s = fit * t.scale * (opts.extraScale || 1)
+  const dw = cropW * s
+  const dh = cropH * s
+
+  ctx.translate(W / 2 + t.x + (opts.dx || 0), H / 2 + t.y + (opts.dy || 0))
+  ctx.rotate((t.rotation * Math.PI) / 180)
+  if (clip.flipH) ctx.scale(-1, 1)
+  if (clip.flipV) ctx.scale(1, -1)
+  ctx.globalAlpha = alpha
+  ctx.globalCompositeOperation = clip.blendMode || 'source-over'
+  const f = filtersCss(clip.filters)
+  ctx.filter = opts.filterExtra ? `${opts.filterExtra} ${f === 'none' ? '' : f}`.trim() : f
+
+  const drawIt = (source: CanvasImageSource) => {
+    if (clip.chroma.enabled && asset.kind !== 'image') {
+      applyChromaKey(ctx, source, dw, dh, clip.chroma.color, clip.chroma.similarity, clip.chroma.smoothness)
+    } else {
+      ctx.drawImage(source, cropX, cropY, cropW, cropH, -dw / 2, -dh / 2, dw, dh)
+    }
+  }
+
+  if (asset.kind === 'video') {
+    const v = el as HTMLVideoElement
+    if (v.readyState >= 2) drawIt(v)
+  } else {
+    drawIt(el)
+  }
+  ctx.restore()
+
+  if (clip.filters.vignette > 0) {
+    ctx.save()
+    ctx.globalAlpha = clip.filters.vignette * 0.85 * alpha
+    const grad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.72)
+    grad.addColorStop(0, 'rgba(0,0,0,0)')
+    grad.addColorStop(1, 'rgba(0,0,0,1)')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, W, H)
+    ctx.restore()
+  }
+}
+
+function previousClip(project: Project, trackId: string, start: number): Clip | null {
+  const list = clipsOnTrack(project, trackId).filter((c) => c.start + c.duration <= start + 0.001)
+  return list.length ? list[list.length - 1] : null
+}
+
+function drawTransition(
+  ctx: CanvasRenderingContext2D,
+  project: Project,
+  track: Track,
+  clip: Clip,
+  assets: Record<string, MediaAsset>,
+  pool: ElementPool,
+  time: number,
+  W: number,
+  H: number,
+  trans: Transition,
+) {
+  const prev = previousClip(project, track.id, clip.start)
+  const p = Math.max(0, Math.min(1, (time - clip.start) / Math.max(0.001, trans.duration)))
+  const e = smooth(p)
+  if (!prev) {
+    drawVisual(ctx, project, clip, assets, pool, time, W, H, { alpha: e })
+    return
+  }
+  // previous clip holds its final frame while the new one comes in
+  const holdTime = prev.start + prev.duration - 0.001
+  const drawPrev = (opts: DrawOpts) => drawVisual(ctx, project, prev, assets, pool, holdTime, W, H, opts)
+
+  switch (trans.type) {
+    case 'fade':
+    case 'dissolve': {
+      drawPrev({ alpha: 1 - e })
+      drawVisual(ctx, project, clip, assets, pool, time, W, H, { alpha: e })
+      break
+    }
+    case 'slideLeft': {
+      drawPrev({ dx: -W * e })
+      drawVisual(ctx, project, clip, assets, pool, time, W, H, { dx: W * (1 - e) })
+      break
+    }
+    case 'slideRight': {
+      drawPrev({ dx: W * e })
+      drawVisual(ctx, project, clip, assets, pool, time, W, H, { dx: -W * (1 - e) })
+      break
+    }
+    case 'slideUp': {
+      drawPrev({ dy: -H * e })
+      drawVisual(ctx, project, clip, assets, pool, time, W, H, { dy: H * (1 - e) })
+      break
+    }
+    case 'slideDown': {
+      drawPrev({ dy: H * e })
+      drawVisual(ctx, project, clip, assets, pool, time, W, H, { dy: -H * (1 - e) })
+      break
+    }
+    case 'wipeLeft': {
+      drawPrev({})
+      drawVisual(ctx, project, clip, assets, pool, time, W, H, { clipRect: { x: W * (1 - e), y: 0, w: W * e, h: H }, dx: 0 })
+      break
+    }
+    case 'wipeRight': {
+      drawPrev({})
+      drawVisual(ctx, project, clip, assets, pool, time, W, H, { clipRect: { x: 0, y: 0, w: W * e, h: H } })
+      break
+    }
+    case 'zoomIn': {
+      drawPrev({ alpha: 1 - e, extraScale: 1 + e * 0.35 })
+      drawVisual(ctx, project, clip, assets, pool, time, W, H, { alpha: e, extraScale: 0.65 + e * 0.35 })
+      break
+    }
+    case 'blur': {
+      drawPrev({ filterExtra: `blur(${e * 18}px)`, alpha: 1 })
+      drawVisual(ctx, project, clip, assets, pool, time, W, H, { alpha: e })
+      break
+    }
+    default:
+      drawVisual(ctx, project, clip, assets, pool, time, W, H, {})
+  }
+}
+
+export function drawBackground(ctx: CanvasRenderingContext2D, project: Project, assets: Record<string, MediaAsset>, pool: ElementPool, time: number, W: number, H: number) {
+  if (project.background.type === 'blur') {
+    const videoTrack = project.tracks.find((t) => t.kind === 'video')
+    const clip = videoTrack ? activeClipOnTrack(project, videoTrack.id, time) : null
+    const asset = clip?.assetId ? assets[clip.assetId] : undefined
+    ctx.fillStyle = '#000'
+    ctx.fillRect(0, 0, W, H)
+    if (asset) {
+      const el = asset.kind === 'image' ? pool.image(asset) : asset.kind === 'video' ? pool.video(asset) : null
+      if (el) {
+        const sw = asset.kind === 'image' ? (el as HTMLImageElement).naturalWidth : (el as HTMLVideoElement).videoWidth
+        const sh = asset.kind === 'image' ? (el as HTMLImageElement).naturalHeight : (el as HTMLVideoElement).videoHeight
+        if (sw && sh && (asset.kind === 'image' || (el as HTMLVideoElement).readyState >= 2)) {
+          const cover = Math.max(W / sw, H / sh) * 1.25
+          ctx.save()
+          ctx.filter = `blur(${project.background.blur}px)`
+          ctx.globalAlpha = 0.9
+          ctx.drawImage(el, (W - sw * cover) / 2, (H - sh * cover) / 2, sw * cover, sh * cover)
+          ctx.restore()
+        }
+      }
+    }
+    return
+  }
+  ctx.fillStyle = project.background.color
+  ctx.fillRect(0, 0, W, H)
+}
+
+export function drawFrame(
+  ctx: CanvasRenderingContext2D,
+  project: Project,
+  assets: Record<string, MediaAsset>,
+  pool: ElementPool,
+  time: number,
+  scale = 1,
+) {
+  const { w: W, h: H } = frameSize(project)
+  ctx.save()
+  ctx.setTransform(scale, 0, 0, scale, 0, 0)
+  ctx.clearRect(0, 0, W, H)
+  drawBackground(ctx, project, assets, pool, time, W, H)
+
+  const order = [...project.tracks].reverse()
+  for (const track of order) {
+    if (track.hidden || track.kind === 'audio') continue
+    const clip = activeClipOnTrack(project, track.id, time)
+    if (!clip) continue
+    const trans = clip.transitionIn
+    if (trans && trans.type !== 'none' && trans.duration > 0 && time < clip.start + trans.duration) {
+      drawTransition(ctx, project, track, clip, assets, pool, time, W, H, trans)
+    } else {
+      drawVisual(ctx, project, clip, assets, pool, time, W, H, {})
+    }
+  }
+  ctx.restore()
+}
+
+/** Seeks every element the frame needs so an export frame is exact. */
+export async function prepareFrame(
+  project: Project,
+  assets: Record<string, MediaAsset>,
+  pool: ElementPool,
+  time: number,
+  seek: (el: HTMLMediaElement, t: number) => Promise<void>,
+) {
+  const jobs: Promise<unknown>[] = []
+  for (const track of project.tracks) {
+    if (track.hidden || track.kind === 'audio') continue
+    const clip = activeClipOnTrack(project, track.id, time)
+    if (!clip || !clip.assetId) continue
+    const asset = assets[clip.assetId]
+    if (!asset || asset.kind !== 'video') continue
+    const el = pool.video(asset)
+    const t = sourceTime(clip, time)
+    jobs.push(seek(el, t))
+    const trans = clip.transitionIn
+    if (trans && trans.type !== 'none' && time < clip.start + trans.duration) {
+      const prev = previousClip(project, track.id, clip.start)
+      if (prev?.assetId) {
+        const pa = assets[prev.assetId]
+        if (pa?.kind === 'video') jobs.push(seek(pool.video(pa), prev.start + prev.duration - 0.001))
+      }
+    }
+  }
+  await Promise.all(jobs)
+}

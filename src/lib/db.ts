@@ -1,0 +1,109 @@
+import type { MediaAsset, Project } from '../types'
+
+const DB_NAME = 'cutroom'
+const DB_VERSION = 1
+const PROJECTS = 'projects'
+const ASSETS = 'assets'
+
+function open(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION)
+    req.onupgradeneeded = () => {
+      const db = req.result
+      if (!db.objectStoreNames.contains(PROJECTS)) db.createObjectStore(PROJECTS, { keyPath: 'id' })
+      if (!db.objectStoreNames.contains(ASSETS)) db.createObjectStore(ASSETS, { keyPath: 'id' })
+    }
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => reject(req.error)
+  })
+}
+
+function tx<T>(store: string, mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return open().then(
+    (db) =>
+      new Promise<T>((resolve, reject) => {
+        const t = db.transaction(store, mode)
+        const req = run(t.objectStore(store))
+        req.onsuccess = () => resolve(req.result)
+        req.onerror = () => reject(req.error)
+        t.oncomplete = () => db.close()
+      }),
+  )
+}
+
+export interface StoredProject {
+  id: string
+  name: string
+  updatedAt: number
+  project: Project
+  assetIds: string[]
+  thumbnail: string | null
+}
+
+interface StoredAsset {
+  id: string
+  name: string
+  kind: MediaAsset['kind']
+  mime: string
+  duration: number
+  width: number
+  height: number
+  thumbnail: string | null
+  peaks: number[]
+  size: number
+  blob: Blob
+}
+
+export async function saveProject(project: Project, assets: Record<string, MediaAsset>, thumbnail: string | null): Promise<void> {
+  const ids = Array.from(new Set(project.clips.map((c) => c.assetId).filter(Boolean) as string[]))
+  const rec: StoredProject = {
+    id: project.id,
+    name: project.name,
+    updatedAt: Date.now(),
+    project,
+    assetIds: ids,
+    thumbnail,
+  }
+  await tx(PROJECTS, 'readwrite', (s) => s.put(rec))
+  for (const id of ids) {
+    const a = assets[id]
+    if (!a) continue
+    const existing = await tx<StoredAsset | undefined>(ASSETS, 'readonly', (s) => s.get(id))
+    if (existing) continue
+    const stored: StoredAsset = {
+      id: a.id,
+      name: a.name,
+      kind: a.kind,
+      mime: a.mime,
+      duration: a.duration,
+      width: a.width,
+      height: a.height,
+      thumbnail: a.thumbnail,
+      peaks: a.peaks,
+      size: a.size,
+      blob: a.blob,
+    }
+    await tx(ASSETS, 'readwrite', (s) => s.put(stored))
+  }
+}
+
+export async function listProjects(): Promise<StoredProject[]> {
+  const all = await tx<StoredProject[]>(PROJECTS, 'readonly', (s) => s.getAll())
+  return all.sort((a, b) => b.updatedAt - a.updatedAt)
+}
+
+export async function loadProject(id: string): Promise<{ project: Project; assets: Record<string, MediaAsset> } | null> {
+  const rec = await tx<StoredProject | undefined>(PROJECTS, 'readonly', (s) => s.get(id))
+  if (!rec) return null
+  const assets: Record<string, MediaAsset> = {}
+  for (const aid of rec.assetIds) {
+    const a = await tx<StoredAsset | undefined>(ASSETS, 'readonly', (s) => s.get(aid))
+    if (!a) continue
+    assets[a.id] = { ...a, url: URL.createObjectURL(a.blob) }
+  }
+  return { project: rec.project, assets }
+}
+
+export async function deleteProject(id: string): Promise<void> {
+  await tx(PROJECTS, 'readwrite', (s) => s.delete(id))
+}

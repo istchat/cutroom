@@ -1,0 +1,254 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import TopBar from './TopBar'
+import MediaPanel from './MediaPanel'
+import Preview from './Preview'
+import Timeline from './Timeline'
+import Inspector from './Inspector'
+import ExportDialog from './ExportDialog'
+import ProjectsDialog from './ProjectsDialog'
+import { projectDuration, useEditor } from '../store'
+import { probeFiles } from '../lib/media'
+import { saveProject } from '../lib/db'
+
+export default function App() {
+  const addAssets = useEditor((s) => s.addAssets)
+  const project = useEditor((s) => s.project)
+  const assets = useEditor((s) => s.assets)
+  const [showExport, setShowExport] = useState(false)
+  const [showProjects, setShowProjects] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(true)
+  const dragDepth = useRef(0)
+  const toastTimer = useRef<number | undefined>(undefined)
+
+  const notify = useCallback((msg: string) => {
+    setToast(msg)
+    window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), 2600)
+  }, [])
+
+  const save = useCallback(async () => {
+    setSaving(true)
+    try {
+      const thumb = project.clips.find((c) => c.assetId && assets[c.assetId]?.thumbnail)?.assetId
+      await saveProject(project, assets, thumb ? assets[thumb]?.thumbnail || null : null)
+      useEditor.getState().markSaved()
+      setSaved(true)
+      notify('Project saved')
+    } catch (e: any) {
+      notify(`Save failed: ${e?.message || 'unknown error'}`)
+    } finally {
+      setSaving(false)
+    }
+  }, [project, assets, notify])
+
+  // mark unsaved when the project changes
+  useEffect(() => {
+    setSaved(false)
+  }, [project.updatedAt])
+
+  // autosave every 25s when there is something on the timeline
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const st = useEditor.getState()
+      if (st.project.clips.length && st.savedAt !== st.project.updatedAt) {
+        const thumb = st.project.clips.find((c) => c.assetId && st.assets[c.assetId]?.thumbnail)?.assetId
+        saveProject(st.project, st.assets, thumb ? st.assets[thumb]?.thumbnail || null : null)
+          .then(() => {
+            useEditor.getState().markSaved()
+            setSaved(true)
+          })
+          .catch(() => {})
+      }
+    }, 25000)
+    return () => window.clearInterval(id)
+  }, [])
+
+  // file drag and drop anywhere in the window
+  useEffect(() => {
+    const onEnter = (e: DragEvent) => {
+      if (!e.dataTransfer?.types?.includes('Files')) return
+      dragDepth.current++
+      setDragging(true)
+    }
+    const onLeave = () => {
+      dragDepth.current = Math.max(0, dragDepth.current - 1)
+      if (dragDepth.current === 0) setDragging(false)
+    }
+    const onOver = (e: DragEvent) => {
+      if (e.dataTransfer?.types?.includes('Files')) e.preventDefault()
+    }
+    const onDrop = async (e: DragEvent) => {
+      if (!e.dataTransfer?.files?.length) return
+      e.preventDefault()
+      dragDepth.current = 0
+      setDragging(false)
+      const probed = await probeFiles(Array.from(e.dataTransfer.files))
+      if (!probed.length) {
+        notify('No supported media in that drop')
+        return
+      }
+      addAssets(probed)
+      notify(`${probed.length} file${probed.length > 1 ? 's' : ''} imported`)
+    }
+    window.addEventListener('dragenter', onEnter)
+    window.addEventListener('dragleave', onLeave)
+    window.addEventListener('dragover', onOver)
+    window.addEventListener('drop', onDrop)
+    return () => {
+      window.removeEventListener('dragenter', onEnter)
+      window.removeEventListener('dragleave', onLeave)
+      window.removeEventListener('dragover', onOver)
+      window.removeEventListener('drop', onDrop)
+    }
+  }, [addAssets, notify])
+
+  // keyboard shortcuts
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+      const st = useEditor.getState()
+      const mod = e.ctrlKey || e.metaKey
+      const dur = projectDuration(st.project)
+      switch (e.key) {
+        case ' ':
+          e.preventDefault()
+          st.setPlaying(!st.playing)
+          break
+        case 's':
+        case 'S':
+          if (mod) {
+            e.preventDefault()
+            save()
+          } else {
+            st.splitAt(st.time)
+          }
+          break
+        case 'Delete':
+        case 'Backspace':
+          if (st.selectedId) {
+            e.preventDefault()
+            st.deleteClip(st.selectedId, e.shiftKey)
+          }
+          break
+        case 'z':
+        case 'Z':
+          if (mod) {
+            e.preventDefault()
+            e.shiftKey ? st.redo() : st.undo()
+          }
+          break
+        case 'y':
+        case 'Y':
+          if (mod) {
+            e.preventDefault()
+            st.redo()
+          }
+          break
+        case 'd':
+        case 'D':
+          if (mod && st.selectedId) {
+            e.preventDefault()
+            st.duplicateClip(st.selectedId)
+          }
+          break
+        case 'o':
+        case 'O':
+          if (mod) {
+            e.preventDefault()
+            setShowProjects(true)
+          }
+          break
+        case 'e':
+        case 'E':
+          if (mod) {
+            e.preventDefault()
+            setShowExport(true)
+          }
+          break
+        case 'ArrowLeft':
+          e.preventDefault()
+          st.setTime(Math.max(0, st.time - (e.shiftKey ? 1 : 1 / st.project.fps)))
+          break
+        case 'ArrowRight':
+          e.preventDefault()
+          st.setTime(Math.min(dur, st.time + (e.shiftKey ? 1 : 1 / st.project.fps)))
+          break
+        case 'Home':
+          st.setTime(0)
+          break
+        case 'End':
+          st.setTime(dur)
+          break
+        case 't':
+        case 'T':
+          if (!mod) {
+            e.preventDefault()
+            st.addText(st.time)
+          }
+          break
+        case '=':
+        case '+':
+          st.setZoom(st.zoom * 1.2)
+          break
+        case '-':
+          st.setZoom(st.zoom / 1.2)
+          break
+        case 'Escape':
+          st.setSelected(null)
+          break
+        default:
+          break
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [save])
+
+  return (
+    <div className="flex h-full flex-col overflow-hidden bg-ink-950 text-neutral-200">
+      <TopBar
+        onSave={save}
+        onOpenProjects={() => setShowProjects(true)}
+        onExport={() => setShowExport(true)}
+        saving={saving}
+        saved={saved}
+      />
+      <div className="flex min-h-0 flex-1">
+        <aside className="w-[236px] shrink-0 border-r border-ink-800">
+          <MediaPanel />
+        </aside>
+        <main className="min-w-0 flex-1">
+          <Preview />
+        </main>
+        <aside className="w-[266px] shrink-0 border-l border-ink-800">
+          <Inspector />
+        </aside>
+      </div>
+      <div className="h-[286px] shrink-0 border-t border-ink-800">
+        <Timeline />
+      </div>
+
+      {dragging && (
+        <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-black/70">
+          <div className="rounded-xl border-2 border-dashed border-accent bg-ink-900/90 px-10 py-8 text-center">
+            <div className="text-sm font-semibold text-white">Drop media to import</div>
+            <div className="mt-1 text-[11px] text-neutral-400">Video, audio and images stay on this device</div>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-ink-700 bg-ink-850 px-3 py-2 text-[12px] text-neutral-200 shadow-xl">
+          {toast}
+        </div>
+      )}
+
+      {showExport && <ExportDialog onClose={() => setShowExport(false)} />}
+      {showProjects && <ProjectsDialog onClose={() => setShowProjects(false)} />}
+    </div>
+  )
+}

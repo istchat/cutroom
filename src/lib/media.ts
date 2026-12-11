@@ -1,0 +1,176 @@
+import type { MediaAsset } from '../types'
+
+let sharedCtx: AudioContext | null = null
+export function audioCtx(): AudioContext {
+  if (!sharedCtx) sharedCtx = new AudioContext()
+  return sharedCtx
+}
+
+export function uid(prefix = 'id'): string {
+  return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
+}
+
+function peaksFromBuffer(buf: AudioBuffer, buckets = 700): number[] {
+  const ch = buf.getChannelData(0)
+  const step = Math.max(1, Math.floor(ch.length / buckets))
+  const out: number[] = []
+  for (let i = 0; i < buckets; i++) {
+    let max = 0
+    const start = i * step
+    const end = Math.min(ch.length, start + step)
+    for (let j = start; j < end; j += 4) {
+      const v = Math.abs(ch[j])
+      if (v > max) max = v
+    }
+    out.push(max)
+  }
+  return out
+}
+
+export async function decodeAudio(blob: Blob): Promise<AudioBuffer | null> {
+  try {
+    const buf = await blob.arrayBuffer()
+    return await audioCtx().decodeAudioData(buf.slice(0))
+  } catch {
+    return null
+  }
+}
+
+function videoThumb(video: HTMLVideoElement, at: number, maxW = 240): Promise<string | null> {
+  return new Promise((resolve) => {
+    const done = () => {
+      try {
+        const scale = Math.min(1, maxW / (video.videoWidth || maxW))
+        const c = document.createElement('canvas')
+        c.width = Math.max(2, Math.round((video.videoWidth || maxW) * scale))
+        c.height = Math.max(2, Math.round((video.videoHeight || maxW) * scale))
+        const ctx = c.getContext('2d')
+        if (!ctx) return resolve(null)
+        ctx.drawImage(video, 0, 0, c.width, c.height)
+        resolve(c.toDataURL('image/jpeg', 0.72))
+      } catch {
+        resolve(null)
+      }
+    }
+    const timer = setTimeout(() => { video.removeEventListener('seeked', onSeek); done() }, 3000)
+    const onSeek = () => {
+      clearTimeout(timer)
+      video.removeEventListener('seeked', onSeek)
+      done()
+    }
+    video.addEventListener('seeked', onSeek)
+    try {
+      video.currentTime = Math.min(at, Math.max(0, (video.duration || 1) - 0.05))
+    } catch {
+      clearTimeout(timer)
+      resolve(null)
+    }
+  })
+}
+
+export async function probeFile(file: File): Promise<MediaAsset> {
+  const url = URL.createObjectURL(file)
+  const isImage = file.type.startsWith('image/')
+  const isAudio = file.type.startsWith('audio/')
+  const kind: MediaAsset['kind'] = isImage ? 'image' : isAudio ? 'audio' : 'video'
+  const base: MediaAsset = {
+    id: uid('asset'),
+    name: file.name.replace(/\.[^.]+$/, ''),
+    kind,
+    mime: file.type || (isAudio ? 'audio/mpeg' : 'video/mp4'),
+    duration: 0,
+    width: 0,
+    height: 0,
+    thumbnail: null,
+    peaks: [],
+    blob: file,
+    url,
+    size: file.size,
+  }
+
+  if (kind === 'image') {
+    const img = new Image()
+    await new Promise<void>((resolve) => {
+      img.onload = () => resolve()
+      img.onerror = () => resolve()
+      img.src = url
+    })
+    base.width = img.naturalWidth || 1080
+    base.height = img.naturalHeight || 1080
+    base.duration = 5
+    base.thumbnail = url
+    return base
+  }
+
+  if (kind === 'video') {
+    const video = document.createElement('video')
+    video.preload = 'metadata'
+    video.muted = true
+    video.playsInline = true
+    video.src = url
+    await new Promise<void>((resolve) => {
+      const finish = () => resolve()
+      video.onloadedmetadata = finish
+      video.onerror = finish
+      setTimeout(finish, 8000)
+    })
+    base.duration = isFinite(video.duration) ? video.duration : 0
+    base.width = video.videoWidth || 1280
+    base.height = video.videoHeight || 720
+    base.thumbnail = await videoThumb(video, Math.min(0.6, base.duration / 2))
+    const decoded = await decodeAudio(file)
+    if (decoded) base.peaks = peaksFromBuffer(decoded)
+    video.removeAttribute('src')
+    video.load()
+    return base
+  }
+
+  // audio
+  const audio = document.createElement('audio')
+  audio.preload = 'metadata'
+  audio.src = url
+  await new Promise<void>((resolve) => {
+    const finish = () => resolve()
+    audio.onloadedmetadata = finish
+    audio.onerror = finish
+    setTimeout(finish, 8000)
+  })
+  base.duration = isFinite(audio.duration) ? audio.duration : 0
+  base.width = 0
+  base.height = 0
+  const decoded = await decodeAudio(file)
+  if (decoded) {
+    base.peaks = peaksFromBuffer(decoded)
+    if (!base.duration) base.duration = decoded.duration
+  }
+  return base
+}
+
+export async function probeFiles(files: File[]): Promise<MediaAsset[]> {
+  const out: MediaAsset[] = []
+  for (const f of files) {
+    const ok = /^(video|audio|image)\//.test(f.type) || /\.(mp4|mov|webm|m4v|mkv|avi|mp3|wav|m4a|aac|ogg|flac|png|jpe?g|webp|gif|avif)$/i.test(f.name)
+    if (!ok) continue
+    try {
+      out.push(await probeFile(f))
+    } catch {
+      /* skip unreadable file */
+    }
+  }
+  return out
+}
+
+export function formatTime(t: number, withMs = true): string {
+  if (!isFinite(t) || t < 0) t = 0
+  const m = Math.floor(t / 60)
+  const s = Math.floor(t % 60)
+  const ms = Math.floor((t % 1) * 100)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return withMs ? `${pad(m)}:${pad(s)}.${pad(ms)}` : `${pad(m)}:${pad(s)}`
+}
+
+export function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`
+  return `${(n / 1024 / 1024).toFixed(1)} MB`
+}

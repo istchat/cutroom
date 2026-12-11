@@ -1,0 +1,162 @@
+import React, { useMemo, useRef, useState } from 'react'
+import { Download, X, AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { useEditor, projectDuration } from '../store'
+import { frameSize } from '../types'
+import { exportVideo, webCodecsAvailable } from '../lib/export'
+import { Btn, Modal, Row, Select, Slider, Toggle } from './ui'
+
+function even(n: number) {
+  return Math.max(2, Math.round(n / 2) * 2)
+}
+
+export default function ExportDialog({ onClose }: { onClose: () => void }) {
+  const project = useEditor((s) => s.project)
+  const assets = useEditor((s) => s.assets)
+  const base = frameSize(project)
+  const [quality, setQuality] = useState<'1080' | '720' | '480' | 'source'>('1080')
+  const [fps, setFps] = useState(String(project.fps))
+  const [audio, setAudio] = useState(true)
+  const [bitrateMbps, setBitrateMbps] = useState(12)
+  const [progress, setProgress] = useState(0)
+  const [message, setMessage] = useState('')
+  const [running, setRunning] = useState(false)
+  const [result, setResult] = useState<{ url: string; size: number; ext: string; backend: string; note?: string } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  const dur = projectDuration(project)
+
+  const dims = useMemo(() => {
+    const long = Math.max(base.w, base.h)
+    const short = Math.min(base.w, base.h)
+    if (quality === 'source') return { width: even(base.w), height: even(base.h) }
+    const targetLong = quality === '1080' ? 1920 : quality === '720' ? 1280 : 854
+    const scale = targetLong / long
+    return { width: even(base.w * scale), height: even(base.h * scale) }
+  }, [base, quality])
+
+  async function start() {
+    setError(null)
+    setResult(null)
+    setRunning(true)
+    setProgress(0)
+    const controller = new AbortController()
+    abortRef.current = controller
+    try {
+      const res = await exportVideo({
+        project,
+        assets,
+        settings: { width: dims.width, height: dims.height, fps: parseInt(fps), bitrate: bitrateMbps * 1_000_000, audio },
+        onProgress: (p, m) => {
+          setProgress(p)
+          setMessage(m)
+        },
+        signal: controller.signal,
+      })
+      const url = URL.createObjectURL(res.blob)
+      setResult({ url, size: res.blob.size, ext: res.ext, backend: res.backend, note: res.note })
+    } catch (e: any) {
+      if (e?.name === 'AbortError') setMessage('Export cancelled')
+      else setError(e?.message || 'Export failed')
+    } finally {
+      setRunning(false)
+    }
+  }
+
+  return (
+    <Modal onClose={running ? () => {} : onClose} width="max-w-xl">
+      <div className="flex items-center justify-between border-b border-ink-800 px-4 py-3">
+        <div>
+          <div className="text-sm font-semibold text-white">Export video</div>
+          <div className="text-[11px] text-neutral-500">
+            {dims.width}×{dims.height} · {fps} fps · {dur.toFixed(1)}s
+          </div>
+        </div>
+        <button onClick={onClose} disabled={running} className="text-neutral-500 hover:text-white disabled:opacity-30">
+          <X size={16} />
+        </button>
+      </div>
+
+      <div className="px-4 py-3">
+        {!result && (
+          <>
+            <Select
+              label="Quality"
+              value={quality}
+              onChange={(v) => setQuality(v as any)}
+              options={[
+                { value: '1080', label: '1080p (1920 long edge)' },
+                { value: '720', label: '720p' },
+                { value: '480', label: '480p' },
+                { value: 'source', label: `Source (${base.w}×${base.h})` },
+              ]}
+            />
+            <Select
+              label="Frame rate"
+              value={fps}
+              onChange={setFps}
+              options={['24', '25', '30', '50', '60'].map((f) => ({ value: f, label: `${f} fps` }))}
+            />
+            <Slider label="Bitrate" min={2} max={40} step={1} value={bitrateMbps} onChange={setBitrateMbps} format={(v) => `${v}M`} />
+            <div className="mt-1">
+              <Toggle label="Include audio" value={audio} onChange={setAudio} />
+            </div>
+            <div className="mt-3 rounded-md border border-ink-700 bg-ink-850 p-2 text-[10px] leading-relaxed text-neutral-400">
+              {webCodecsAvailable()
+                ? 'Encoding runs on this device with WebCodecs: frames are rendered from the timeline and encoded in hardware where the browser allows it. Nothing is uploaded.'
+                : 'This browser has no WebCodecs encoder, so Cutroom records the preview in real time. Keep the tab in front and expect roughly real-time export.'}
+            </div>
+            {error && (
+              <div className="mt-2 flex items-start gap-1.5 rounded border border-red-900/60 bg-red-950/40 p-2 text-[11px] text-red-300">
+                <AlertTriangle size={12} className="mt-0.5 shrink-0" /> {error}
+              </div>
+            )}
+          </>
+        )}
+
+        {(running || progress > 0) && !result && (
+          <div className="mt-3">
+            <div className="mb-1 flex items-center justify-between text-[11px] text-neutral-400">
+              <span>{message}</span>
+              <span>{Math.round(progress * 100)}%</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded bg-ink-800">
+              <div className="h-full bg-accent transition-all" style={{ width: `${Math.round(progress * 100)}%` }} />
+            </div>
+          </div>
+        )}
+
+        {result && (
+          <div className="rounded-lg border border-ink-700 bg-ink-850 p-3">
+            <div className="mb-2 flex items-center gap-2 text-[12px] text-green-400">
+              <CheckCircle2 size={14} /> Export ready · {(result.size / 1024 / 1024).toFixed(1)} MB · .{result.ext}
+            </div>
+            <video src={result.url} controls className="mb-2 max-h-56 w-full rounded bg-black" />
+            <a
+              href={result.url}
+              download={`${project.name.replace(/[^\w\-]+/g, '-') || 'cutroom'}.${result.ext}`}
+              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-black hover:bg-accent-400"
+            >
+              <Download size={13} /> Download {result.ext.toUpperCase()}
+            </a>
+            {result.note && <div className="mt-2 text-[10px] text-neutral-400">{result.note}</div>}
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center justify-end gap-2 border-t border-ink-800 px-4 py-3">
+        {running ? (
+          <Btn onClick={() => abortRef.current?.abort()}>Cancel</Btn>
+        ) : result ? (
+          <Btn onClick={onClose}>Close</Btn>
+        ) : (
+          <>
+            <Btn onClick={onClose}>Cancel</Btn>
+            <Btn onClick={start} className="!border-accent !bg-accent !text-black hover:!bg-accent-400">
+              <Download size={13} /> Start export
+            </Btn>
+          </>
+        )}
+      </div>
+    </Modal>
+  )
+}

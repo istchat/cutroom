@@ -1,0 +1,102 @@
+import type { MediaAsset } from '../types'
+
+/** Keeps one decoding element per asset alive so scrubbing and playback stay smooth. */
+export class ElementPool {
+  private videos = new Map<string, HTMLVideoElement>()
+  private audios = new Map<string, HTMLAudioElement>()
+  private images = new Map<string, HTMLImageElement>()
+
+  constructor(public audioEnabled = true) {}
+
+  video(asset: MediaAsset): HTMLVideoElement {
+    let el = this.videos.get(asset.id)
+    if (!el) {
+      el = document.createElement('video')
+      el.src = asset.url
+      el.preload = 'auto'
+      el.playsInline = true
+      el.muted = !this.audioEnabled
+      el.crossOrigin = 'anonymous'
+      el.load()
+      this.videos.set(asset.id, el)
+    }
+    el.muted = !this.audioEnabled
+    return el
+  }
+
+  audio(asset: MediaAsset): HTMLAudioElement {
+    let el = this.audios.get(asset.id)
+    if (!el) {
+      el = document.createElement('audio')
+      el.src = asset.url
+      el.preload = 'auto'
+      el.muted = !this.audioEnabled
+      this.audios.set(asset.id, el)
+    }
+    el.muted = !this.audioEnabled
+    return el
+  }
+
+  image(asset: MediaAsset): HTMLImageElement {
+    let el = this.images.get(asset.id)
+    if (!el) {
+      el = new Image()
+      el.src = asset.url
+      this.images.set(asset.id, el)
+    }
+    return el
+  }
+
+  ready(asset: MediaAsset): boolean {
+    if (asset.kind === 'image') {
+      const img = this.images.get(asset.id)
+      return !!img && img.complete && img.naturalWidth > 0
+    }
+    if (asset.kind === 'audio') return true
+    const v = this.videos.get(asset.id)
+    return !!v && v.readyState >= 2
+  }
+
+  dispose() {
+    this.videos.forEach((v) => { v.pause(); v.removeAttribute('src'); v.load() })
+    this.audios.forEach((a) => { a.pause(); a.removeAttribute('src'); a.load() })
+    this.videos.clear()
+    this.audios.clear()
+    this.images.clear()
+  }
+}
+
+export function seekElement(el: HTMLMediaElement, time: number): Promise<void> {
+  return new Promise((resolve) => {
+    if (Math.abs(el.currentTime - time) < 0.005 && el.readyState >= 2) return resolve()
+    let settled = false
+    const done = () => {
+      if (settled) return
+      settled = true
+      el.removeEventListener('seeked', done)
+      resolve()
+    }
+    el.addEventListener('seeked', done)
+    try {
+      el.currentTime = Math.max(0, time)
+    } catch {
+      done()
+    }
+    setTimeout(done, 500)
+  })
+}
+
+export function waitReady(el: HTMLMediaElement | HTMLImageElement, timeout = 8000): Promise<void> {
+  return new Promise((resolve) => {
+    let settled = false
+    const done = () => {
+      if (settled) return
+      settled = true
+      resolve()
+    }
+    const event = el instanceof HTMLImageElement ? 'load' : 'loadeddata'
+    el.addEventListener(event, done, { once: true })
+    el.addEventListener('error', done, { once: true })
+    setTimeout(done, timeout)
+  })
+}
