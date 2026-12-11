@@ -2,6 +2,7 @@ import React from 'react'
 import { Diamond, Trash2, Type, Music2, Film, Sticker as StickerIcon, Sparkles } from 'lucide-react'
 import { useEditor, DEFAULT_FILTERS } from '../store'
 import type { Clip, Filters, TransitionType } from '../types'
+import { ANIM_PRESETS, animationKeyframes } from './inspectorAnimations'
 import { ASPECTS, type AspectKey } from '../types'
 import { Btn, Color, Num, Row, Section, Select, Slider, Toggle } from './ui'
 import { useT, type StringKey } from '../i18n'
@@ -233,6 +234,28 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
                 </Btn>
               ))}
             </div>
+          </div>
+          <div className="py-[5px]">
+            <div className="mb-1 text-[11px] text-neutral-400">{t('insp.animation')}</div>
+            {(['in', 'out'] as const).map((side) => (
+              <div key={side} className="mb-1.5">
+                <div className="mb-1 text-[10px] text-neutral-500">{t(side === 'in' ? 'anim.in' : 'anim.out')}</div>
+                <div className="flex flex-wrap gap-1">
+                  {ANIM_PRESETS.map((preset) => (
+                    <Btn
+                      key={side + preset.key}
+                      size="sm"
+                      onClick={() => updateClip(clip.id, { keyframes: animationKeyframes(clip, preset, side) })}
+                    >
+                      {t(preset.key)}
+                    </Btn>
+                  ))}
+                  <Btn size="sm" onClick={() => clearKeyframes(clip.id)} disabled={!clip.keyframes.length}>
+                    {t('anim.clear')}
+                  </Btn>
+                </div>
+              </div>
+            ))}
           </div>
           <Row label={t('insp.keyframe')}>
             <Btn size="sm" onClick={() => addKeyframe(clip.id, localTime)}>
