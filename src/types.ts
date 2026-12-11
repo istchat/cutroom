@@ -169,6 +169,8 @@ export interface Background {
 export interface Project {
   /** beat positions in seconds, from the last detection run */
   beats?: number[]
+  /** channel mark drawn over the whole timeline */
+  watermark?: import('./lib/watermark').Watermark
   id: string
   name: string
   aspect: AspectKey

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { WATERMARK_DEFAULT } from '../lib/watermark'
 import type { AspectKey, Clip, Keyframe, MediaAsset, Project, TextProps, Track, TrackKind, Transition } from '../types'
 import type { Filters } from '../types'
 import { uid } from '../lib/media'
@@ -52,6 +53,7 @@ export interface EditorState {
   renameProject: (name: string) => void
   setAspect: (a: AspectKey) => void
   setBackground: (patch: Partial<Project['background']>) => void
+  setWatermark: (patch: Partial<import('../lib/watermark').Watermark>) => void
   setFps: (fps: number) => void
   setBeats: (times: number[]) => void
   setSelected: (id: string | null, additive?: boolean) => void
@@ -141,6 +143,8 @@ export const useEditor = create<EditorState>((set, get) => {
     renameProject: (name) => commit((p) => { p.name = name }, 'rename'),
     setAspect: (a) => commit((p) => { p.aspect = a }),
     setBackground: (patch) => commit((p) => { p.background = { ...p.background, ...patch } }, 'bg'),
+    setWatermark: (patch) =>
+      commit((p) => { p.watermark = { ...WATERMARK_DEFAULT, ...(p.watermark || {}), ...patch } }, 'wm'),
     setFps: (fps) => commit((p) => { p.fps = fps }),
     setPrimary: (id) => {
       const s = get()

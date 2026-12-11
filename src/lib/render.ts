@@ -4,6 +4,7 @@ import { easeValue } from './transitionTypes'
 import { frameSize } from '../types'
 import { activeClipOnTrack, clipsOnTrack } from '../store'
 import { ElementPool, waitReady } from './elements'
+import { drawWatermark } from './watermark'
 import { gradeRect, transformedBox, wheelsActive } from './grade'
 import { shapePath } from './shapes'
 import { frameAt, gifSource, isGif } from './gifPlayback'
@@ -828,6 +829,7 @@ export function drawFrame(
       drawVisual(ctx, project, clip, assets, pool, time, W, H, {})
     }
   }
+  drawWatermark(ctx, project, assets, pool, W, H)
   ctx.restore()
 }
 

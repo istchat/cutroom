@@ -1,5 +1,6 @@
 import React from 'react'
 import { Diamond, Trash2, Type, Music2, Film, Sticker as StickerIcon, Sparkles } from 'lucide-react'
+import WatermarkPanel from './inspector/WatermarkPanel'
 import { useEditor, DEFAULT_FILTERS } from '../store'
 import type { Clip, Ease, Filters, TransitionType } from '../types'
 import { ANIM_BY_ID } from '../lib/animations'
@@ -126,6 +127,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
             <Slider label={t('insp.blur')} min={0} max={80} step={1} value={project.background.blur} onChange={(v) => setBackground({ blur: v })} />
           )}
         </Section>
+        <WatermarkPanel />
         <div className="p-3 text-[11px] leading-relaxed text-neutral-500">
           {t('insp.hint')}
         </div>
