@@ -6,6 +6,7 @@ import { frameSize } from '../types'
 import { ElementPool } from '../lib/elements'
 import { drawFrame, sourceTime } from '../lib/render'
 import { formatTime } from '../lib/media'
+import { useT } from '../i18n'
 
 function fadeFactor(clip: Clip, t: number): number {
   const local = t - clip.start
@@ -17,6 +18,7 @@ function fadeFactor(clip: Clip, t: number): number {
 }
 
 export default function Preview() {
+  const t = useT()
   const project = useEditor((s) => s.project)
   const assets = useEditor((s) => s.assets)
   const time = useEditor((s) => s.time)
@@ -174,26 +176,26 @@ export default function Preview() {
         </div>
       </div>
       <div className="flex items-center gap-1 border-t border-ink-800 bg-ink-900 px-3 py-2">
-        <button onClick={() => setTime(0)} className="rounded p-1.5 text-neutral-400 hover:bg-ink-800 hover:text-white" title="Go to start (Home)">
+        <button onClick={() => setTime(0)} className="rounded p-1.5 text-neutral-400 hover:bg-ink-800 hover:text-white" title={t('preview.start')}>
           <SkipBack size={15} />
         </button>
-        <button onClick={() => step(-1)} className="rounded p-1.5 text-neutral-400 hover:bg-ink-800 hover:text-white" title="Previous frame (←)">
+        <button onClick={() => step(-1)} className="rounded p-1.5 text-neutral-400 hover:bg-ink-800 hover:text-white" title={t('preview.prevFrame')}>
           <ChevronLeft size={16} />
         </button>
         <button
           onClick={() => setPlaying(!playing)}
           className="mx-1 rounded-full bg-accent p-2 text-black hover:bg-accent-400"
-          title="Play / pause (Space)"
+          title={t('preview.play')}
         >
           {playing ? <Pause size={16} /> : <Play size={16} />}
         </button>
-        <button onClick={() => step(1)} className="rounded p-1.5 text-neutral-400 hover:bg-ink-800 hover:text-white" title="Next frame (→)">
+        <button onClick={() => step(1)} className="rounded p-1.5 text-neutral-400 hover:bg-ink-800 hover:text-white" title={t('preview.nextFrame')}>
           <ChevronRight size={16} />
         </button>
         <button
           onClick={() => setTime(projectDuration(project))}
           className="rounded p-1.5 text-neutral-400 hover:bg-ink-800 hover:text-white"
-          title="Go to end (End)"
+          title={t('preview.end')}
         >
           <SkipForward size={15} />
         </button>
@@ -201,7 +203,7 @@ export default function Preview() {
           {formatTime(time)} <span className="text-neutral-600">/ {formatTime(dur)}</span>
         </div>
         <div className="ml-auto flex items-center gap-2 text-[10px] text-neutral-500">
-          <span>{project.fps} fps</span>
+          <span>{project.fps} {t('preview.fps')}</span>
         </div>
       </div>
     </div>

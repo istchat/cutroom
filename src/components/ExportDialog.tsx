@@ -4,12 +4,14 @@ import { useEditor, projectDuration } from '../store'
 import { frameSize } from '../types'
 import { exportVideo, webCodecsAvailable } from '../lib/export'
 import { Btn, Modal, Row, Select, Slider, Toggle } from './ui'
+import { useT } from '../i18n'
 
 function even(n: number) {
   return Math.max(2, Math.round(n / 2) * 2)
 }
 
 export default function ExportDialog({ onClose }: { onClose: () => void }) {
+  const t = useT()
   const project = useEditor((s) => s.project)
   const assets = useEditor((s) => s.assets)
   const base = frameSize(project)
@@ -55,8 +57,8 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
       const url = URL.createObjectURL(res.blob)
       setResult({ url, size: res.blob.size, ext: res.ext, backend: res.backend, note: res.note })
     } catch (e: any) {
-      if (e?.name === 'AbortError') setMessage('Export cancelled')
-      else setError(e?.message || 'Export failed')
+      if (e?.name === 'AbortError') setMessage(t('ex.cancelled'))
+      else setError(e?.message || t('ex.failed'))
     } finally {
       setRunning(false)
     }
@@ -66,7 +68,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
     <Modal onClose={running ? () => {} : onClose} width="max-w-xl">
       <div className="flex items-center justify-between border-b border-ink-800 px-4 py-3">
         <div>
-          <div className="text-sm font-semibold text-white">Export video</div>
+          <div className="text-sm font-semibold text-white">{t('ex.title')}</div>
           <div className="text-[11px] text-neutral-500">
             {dims.width}×{dims.height} · {fps} fps · {dur.toFixed(1)}s
           </div>
@@ -80,7 +82,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
         {!result && (
           <>
             <Select
-              label="Quality"
+              label={t('ex.quality')}
               value={quality}
               onChange={(v) => setQuality(v as any)}
               options={[
@@ -91,19 +93,19 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
               ]}
             />
             <Select
-              label="Frame rate"
+              label={t('ex.frameRate')}
               value={fps}
               onChange={setFps}
               options={['24', '25', '30', '50', '60'].map((f) => ({ value: f, label: `${f} fps` }))}
             />
-            <Slider label="Bitrate" min={2} max={40} step={1} value={bitrateMbps} onChange={setBitrateMbps} format={(v) => `${v}M`} />
+            <Slider label={t('ex.bitrate')} min={2} max={40} step={1} value={bitrateMbps} onChange={setBitrateMbps} format={(v) => `${v}M`} />
             <div className="mt-1">
-              <Toggle label="Include audio" value={audio} onChange={setAudio} />
+              <Toggle label={t('ex.includeAudio')} value={audio} onChange={setAudio} />
             </div>
             <div className="mt-3 rounded-md border border-ink-700 bg-ink-850 p-2 text-[10px] leading-relaxed text-neutral-400">
               {webCodecsAvailable()
-                ? 'Encoding runs on this device with WebCodecs: frames are rendered from the timeline and encoded in hardware where the browser allows it. Nothing is uploaded.'
-                : 'This browser has no WebCodecs encoder, so Cutroom records the preview in real time. Keep the tab in front and expect roughly real-time export.'}
+                ? t('ex.webcodecsNote')
+                : t('ex.recorderNote')}
             </div>
             {error && (
               <div className="mt-2 flex items-start gap-1.5 rounded border border-red-900/60 bg-red-950/40 p-2 text-[11px] text-red-300">
@@ -128,7 +130,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
         {result && (
           <div className="rounded-lg border border-ink-700 bg-ink-850 p-3">
             <div className="mb-2 flex items-center gap-2 text-[12px] text-green-400">
-              <CheckCircle2 size={14} /> Export ready · {(result.size / 1024 / 1024).toFixed(1)} MB · .{result.ext}
+              <CheckCircle2 size={14} /> {t('ex.ready')} · {(result.size / 1024 / 1024).toFixed(1)} MB · .{result.ext}
             </div>
             <video src={result.url} controls className="mb-2 max-h-56 w-full rounded bg-black" />
             <a
@@ -136,7 +138,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
               download={`${project.name.replace(/[^\w\-]+/g, '-') || 'cutroom'}.${result.ext}`}
               className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-black hover:bg-accent-400"
             >
-              <Download size={13} /> Download {result.ext.toUpperCase()}
+              <Download size={13} /> {t('ex.download', { ext: result.ext.toUpperCase() })}
             </a>
             {result.note && <div className="mt-2 text-[10px] text-neutral-400">{result.note}</div>}
           </div>
@@ -145,14 +147,14 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
 
       <div className="flex items-center justify-end gap-2 border-t border-ink-800 px-4 py-3">
         {running ? (
-          <Btn onClick={() => abortRef.current?.abort()}>Cancel</Btn>
+          <Btn onClick={() => abortRef.current?.abort()}>{t('ex.cancel')}</Btn>
         ) : result ? (
-          <Btn onClick={onClose}>Close</Btn>
+          <Btn onClick={onClose}>{t('ex.close')}</Btn>
         ) : (
           <>
-            <Btn onClick={onClose}>Cancel</Btn>
+            <Btn onClick={onClose}>{t('ex.cancel')}</Btn>
             <Btn onClick={start} className="!border-accent !bg-accent !text-black hover:!bg-accent-400">
-              <Download size={13} /> Start export
+              <Download size={13} /> {t('ex.start')}
             </Btn>
           </>
         )}

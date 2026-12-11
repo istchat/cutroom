@@ -9,8 +9,11 @@ import ProjectsDialog from './ProjectsDialog'
 import { projectDuration, useEditor } from '../store'
 import { probeFiles } from '../lib/media'
 import { saveProject } from '../lib/db'
+import { useT, useLang, isRTL, format } from '../i18n'
 
 export default function App() {
+  const t = useT()
+  const lang = useLang((s) => s.lang)
   const addAssets = useEditor((s) => s.addAssets)
   const project = useEditor((s) => s.project)
   const assets = useEditor((s) => s.assets)
@@ -36,9 +39,9 @@ export default function App() {
       await saveProject(project, assets, thumb ? assets[thumb]?.thumbnail || null : null)
       useEditor.getState().markSaved()
       setSaved(true)
-      notify('Project saved')
+      notify(t('app.saved'))
     } catch (e: any) {
-      notify(`Save failed: ${e?.message || 'unknown error'}`)
+      notify(format('app.saveFailed', { msg: e?.message || 'unknown error' }, lang))
     } finally {
       setSaving(false)
     }
@@ -66,6 +69,13 @@ export default function App() {
     return () => window.clearInterval(id)
   }, [])
 
+  // language drives the document direction so every panel, ruler and icon mirrors
+  useEffect(() => {
+    const root = document.documentElement
+    root.lang = lang
+    root.dir = isRTL(lang) ? 'rtl' : 'ltr'
+  }, [lang])
+
   // file drag and drop anywhere in the window
   useEffect(() => {
     const onEnter = (e: DragEvent) => {
@@ -87,11 +97,11 @@ export default function App() {
       setDragging(false)
       const probed = await probeFiles(Array.from(e.dataTransfer.files))
       if (!probed.length) {
-        notify('No supported media in that drop')
+        notify(t('app.noMedia'))
         return
       }
       addAssets(probed)
-      notify(`${probed.length} file${probed.length > 1 ? 's' : ''} imported`)
+      notify(format('app.imported', { n: probed.length }, lang))
     }
     window.addEventListener('dragenter', onEnter)
     window.addEventListener('dragleave', onLeave)
@@ -228,15 +238,15 @@ export default function App() {
           <Inspector />
         </aside>
       </div>
-      <div className="h-[286px] shrink-0 border-t border-ink-800">
+      <div className="h-[286px] shrink-0 border-t border-ink-800" dir="ltr">
         <Timeline />
       </div>
 
       {dragging && (
         <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-black/70">
           <div className="rounded-xl border-2 border-dashed border-accent bg-ink-900/90 px-10 py-8 text-center">
-            <div className="text-sm font-semibold text-white">Drop media to import</div>
-            <div className="mt-1 text-[11px] text-neutral-400">Video, audio and images stay on this device</div>
+            <div className="text-sm font-semibold text-white">{t('app.dropTitle')}</div>
+            <div className="mt-1 text-[11px] text-neutral-400">{t('app.dropHint')}</div>
           </div>
         </div>
       )}

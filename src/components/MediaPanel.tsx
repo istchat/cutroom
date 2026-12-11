@@ -3,10 +3,12 @@ import { Music, Film, Image as ImageIcon, Trash2, Plus, Upload, Sparkles } from 
 import { useEditor } from '../store'
 import { probeFiles, formatTime, formatBytes } from '../lib/media'
 import { Btn } from './ui'
+import { useT } from '../i18n'
 
 const STICKERS = ['⭐', '🔥', '💥', '✨', '🎯', '❤️', '😂', '😮', '👍', '🎉', '🌈', '⚡', '💡', '📌', '🎬', '🎵', '✅', '❌', '➡️', '💯', '🍿', '👀', '🙌', '💬']
 
 export default function MediaPanel() {
+  const t = useT()
   const assets = useEditor((s) => s.assets)
   const addAssets = useEditor((s) => s.addAssets)
   const removeAsset = useEditor((s) => s.removeAsset)
@@ -36,13 +38,13 @@ export default function MediaPanel() {
           onClick={() => setTab('media')}
           className={`flex-1 rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'media' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
         >
-          Media
+          {t('media.media')}
         </button>
         <button
           onClick={() => setTab('stickers')}
           className={`flex-1 rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'stickers' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
         >
-          Stickers
+          {t('media.stickers')}
         </button>
       </div>
 
@@ -51,21 +53,21 @@ export default function MediaPanel() {
           <div className="p-2">
             <input ref={fileRef} type="file" multiple accept="video/*,audio/*,image/*" className="hidden" onChange={(e) => onFiles(e.target.files)} />
             <Btn className="w-full" onClick={() => fileRef.current?.click()}>
-              <Upload size={13} /> Import media
+              <Upload size={13} /> {t('media.import')}
             </Btn>
           </div>
           <div className="flex-1 overflow-y-auto px-2 pb-2">
-            {busy && <div className="pulse mb-2 rounded bg-accent/10 px-2 py-2 text-[11px] text-accent-300">Reading files…</div>}
+            {busy && <div className="pulse mb-2 rounded bg-accent/10 px-2 py-2 text-[11px] text-accent-300">{t('media.reading')}</div>}
             {!list.length && !busy && (
               <div className="mt-6 rounded-lg border border-dashed border-ink-700 p-4 text-center text-[11px] leading-relaxed text-neutral-500">
-                Drop video, audio or images anywhere, or use Import.
-                <div className="mt-1 text-neutral-600">MP4, MOV, WebM, MP3, WAV, PNG, JPG</div>
+                {t('media.dropHint')}
+                <div className="mt-1 text-neutral-600">{t('media.formats')}</div>
               </div>
             )}
             <div className="grid grid-cols-2 gap-2">
               {list.map((a) => (
                 <div key={a.id} className="group relative overflow-hidden rounded-md border border-ink-700 bg-ink-850">
-                  <button className="block w-full" onClick={() => addClipFromAsset(a.id)} title="Add to timeline">
+                  <button className="block w-full" onClick={() => addClipFromAsset(a.id)} title={t('media.addToTimeline')}>
                     <div className="relative aspect-video w-full overflow-hidden bg-black">
                       {a.thumbnail ? (
                         <img src={a.thumbnail} alt={a.name} className="h-full w-full object-cover" />
@@ -75,7 +77,7 @@ export default function MediaPanel() {
                         </div>
                       )}
                       <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1 text-[9px] text-neutral-200">
-                        {a.kind === 'image' ? 'image' : formatTime(a.duration, false)}
+                        {a.kind === 'image' ? t('media.image') : formatTime(a.duration, false)}
                       </span>
                     </div>
                     <div className="truncate px-1.5 py-1 text-left text-[10px] text-neutral-300">{a.name}</div>
@@ -86,7 +88,7 @@ export default function MediaPanel() {
                   <button
                     onClick={() => removeAsset(a.id)}
                     className="absolute right-1 top-1 hidden rounded bg-black/70 p-1 text-neutral-300 hover:text-red-400 group-hover:block"
-                    title="Remove from project"
+                    title={t('media.remove')}
                   >
                     <Trash2 size={11} />
                   </button>
@@ -97,21 +99,21 @@ export default function MediaPanel() {
         </>
       ) : (
         <div className="flex-1 overflow-y-auto p-2">
-          <div className="mb-2 text-[10px] uppercase tracking-wide text-neutral-500">Emoji stickers</div>
+          <div className="mb-2 text-[10px] uppercase tracking-wide text-neutral-500">{t('media.emoji')}</div>
           <div className="grid grid-cols-6 gap-1">
             {STICKERS.map((s) => (
               <button
                 key={s}
                 onClick={() => addSticker(s)}
                 className="flex aspect-square items-center justify-center rounded bg-ink-850 text-lg hover:bg-ink-750"
-                title={`Add ${s}`}
+                title={`${t('media.add')} ${s}`}
               >
                 {s}
               </button>
             ))}
           </div>
           <div className="mt-3 rounded border border-ink-700 p-2 text-[10px] leading-relaxed text-neutral-500">
-            <Sparkles size={11} className="mb-1 inline text-accent" /> Stickers live on their own track and can be moved, scaled and keyframed like any clip.
+            <Sparkles size={11} className="mb-1 inline text-accent" /> {t('media.stickerNote')}
           </div>
         </div>
       )}

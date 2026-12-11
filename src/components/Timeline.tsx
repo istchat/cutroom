@@ -4,6 +4,7 @@ import { useEditor, projectDuration, clipsOnTrack, type EditorState } from '../s
 import type { Clip, Track, TrackKind } from '../types'
 import { Btn } from './ui'
 import { formatTime } from '../lib/media'
+import { useT } from '../i18n'
 
 const HEADER_W = 128
 
@@ -44,6 +45,7 @@ interface Drag {
 }
 
 export default function Timeline() {
+  const t = useT()
   const project = useEditor((s) => s.project)
   const zoom = useEditor((s) => s.zoom)
   const selectedId = useEditor((s) => s.selectedId)
@@ -209,24 +211,24 @@ export default function Timeline() {
   return (
     <div className="flex h-full min-h-0 flex-col bg-ink-900">
       <div className="flex h-9 shrink-0 items-center gap-1 border-b border-ink-800 px-2">
-        <Btn size="sm" onClick={() => splitAt(useEditor.getState().time)} title="Split at playhead (S)">
-          <Scissors size={12} /> Split
+        <Btn size="sm" onClick={() => splitAt(useEditor.getState().time)} title={t('tl.splitTip')}>
+          <Scissors size={12} /> {t('tl.split')}
         </Btn>
-        <Btn size="sm" disabled={!selected} onClick={() => selected && deleteClip(selected.id, false)} title="Delete (Del)">
-          <Trash2 size={12} /> Delete
+        <Btn size="sm" disabled={!selected} onClick={() => selected && deleteClip(selected.id, false)} title={t('tl.deleteTip')}>
+          <Trash2 size={12} /> {t('tl.delete')}
         </Btn>
-        <Btn size="sm" disabled={!selected} onClick={() => selected && deleteClip(selected.id, true)} title="Ripple delete (Shift+Del)">
-          Ripple
+        <Btn size="sm" disabled={!selected} onClick={() => selected && deleteClip(selected.id, true)} title={t('tl.rippleTip')}>
+          {t('tl.ripple')}
         </Btn>
-        <Btn size="sm" disabled={!selected} onClick={() => selected && duplicateClip(selected.id)} title="Duplicate (Ctrl+D)">
+        <Btn size="sm" disabled={!selected} onClick={() => selected && duplicateClip(selected.id)} title={t('tl.duplicateTip')}>
           <Copy size={12} />
         </Btn>
         <div className="h-4 w-px bg-ink-800" />
-        <Btn size="sm" onClick={() => addTrack('video')} title="Add video track">
-          <Plus size={12} /> Track
+        <Btn size="sm" onClick={() => addTrack('video')} title={t('tl.addVideoTrack')}>
+          <Plus size={12} /> {t('tl.track')}
         </Btn>
-        <Btn size="sm" active={snapping} onClick={() => setSnapping(!snapping)} title="Snapping">
-          <Magnet size={12} /> Snap
+        <Btn size="sm" active={snapping} onClick={() => setSnapping(!snapping)} title={t('tl.snapTip')}>
+          <Magnet size={12} /> {t('tl.snap')}
         </Btn>
         <div className="ml-auto flex items-center gap-2">
           <span className="text-[10px] text-neutral-500">{dur.toFixed(1)}s</span>
@@ -237,10 +239,10 @@ export default function Timeline() {
             value={zoom}
             onChange={(e) => setZoom(parseInt(e.target.value))}
             className="w-28"
-            title="Timeline zoom"
+            title={t('tl.zoom')}
           />
           <Btn size="sm" onClick={() => setZoom(64)}>
-            Fit
+            {t('tl.fit')}
           </Btn>
         </div>
       </div>
@@ -250,7 +252,7 @@ export default function Timeline() {
           {/* ruler */}
           <div className="sticky top-0 z-30 flex h-7 bg-ink-900/95 backdrop-blur">
             <div className="sticky left-0 z-40 flex h-7 shrink-0 items-center border-b border-r border-ink-800 bg-ink-900 px-2 text-[10px] text-neutral-500" style={{ width: HEADER_W }}>
-              Timeline
+              {t('tl.title')}
             </div>
             <div
               className="relative h-7 flex-1 cursor-pointer border-b border-ink-800 select-none"
@@ -292,7 +294,7 @@ export default function Timeline() {
                         <button
                           onClick={() => updateTrack(track.id, { muted: !track.muted })}
                           className={`rounded p-0.5 ${track.muted ? 'text-red-400' : 'text-neutral-500 hover:text-neutral-200'}`}
-                          title="Mute track"
+                          title={t('tl.mute')}
                         >
                           {track.muted ? <VolumeX size={10} /> : <Volume2 size={10} />}
                         </button>
@@ -301,7 +303,7 @@ export default function Timeline() {
                         <button
                           onClick={() => updateTrack(track.id, { hidden: !track.hidden })}
                           className={`rounded p-0.5 ${track.hidden ? 'text-red-400' : 'text-neutral-500 hover:text-neutral-200'}`}
-                          title="Hide track"
+                          title={t('tl.hide')}
                         >
                           {track.hidden ? <EyeOff size={10} /> : <Eye size={10} />}
                         </button>
@@ -309,14 +311,14 @@ export default function Timeline() {
                       <button
                         onClick={() => updateTrack(track.id, { locked: !track.locked })}
                         className={`rounded p-0.5 ${track.locked ? 'text-accent' : 'text-neutral-500 hover:text-neutral-200'}`}
-                        title="Lock track"
+                        title={t('tl.lock')}
                       >
                         {track.locked ? <Lock size={10} /> : <Unlock size={10} />}
                       </button>
                     </span>
                   </div>
                   <button onClick={() => removeTrack(track.id)} className="text-left text-[9px] text-neutral-600 hover:text-red-400">
-                    remove
+                    {t('tl.removeTrack')}
                   </button>
                 </div>
 

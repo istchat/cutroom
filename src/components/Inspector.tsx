@@ -4,6 +4,7 @@ import { useEditor, DEFAULT_FILTERS } from '../store'
 import type { Clip, Filters, TransitionType } from '../types'
 import { ASPECTS, type AspectKey } from '../types'
 import { Btn, Color, Num, Row, Section, Select, Slider, Toggle } from './ui'
+import { useT, type StringKey } from '../i18n'
 
 const FONT_OPTIONS = [
   { value: 'Inter, system-ui, sans-serif', label: 'Inter' },
@@ -18,42 +19,43 @@ const FONT_OPTIONS = [
   { value: '"Brush Script MT", cursive', label: 'Script' },
 ]
 
-const FILTER_PRESETS: { name: string; f: Partial<Filters> }[] = [
-  { name: 'Original', f: { ...DEFAULT_FILTERS } },
-  { name: 'Warm', f: { brightness: 1.06, contrast: 1.05, saturation: 1.15, sepia: 0.12 } },
-  { name: 'Cool', f: { brightness: 1.02, contrast: 1.08, saturation: 0.95, hue: -12 } },
-  { name: 'Vivid', f: { brightness: 1.05, contrast: 1.18, saturation: 1.45 } },
-  { name: 'Fade', f: { brightness: 1.1, contrast: 0.88, saturation: 0.82 } },
-  { name: 'Mono', f: { grayscale: 1, contrast: 1.1 } },
-  { name: 'Noir', f: { grayscale: 1, contrast: 1.35, brightness: 0.95, vignette: 0.55 } },
-  { name: 'Cinema', f: { contrast: 1.15, saturation: 0.9, vignette: 0.35, brightness: 0.98 } },
-  { name: 'Vintage', f: { sepia: 0.35, contrast: 0.95, saturation: 0.85, vignette: 0.4 } },
-  { name: 'Dream', f: { brightness: 1.08, saturation: 1.1, blur: 0.6 } },
+const FILTER_PRESETS: { name: StringKey; f: Partial<Filters> }[] = [
+  { name: 'filter.original', f: { ...DEFAULT_FILTERS } },
+  { name: 'filter.warm', f: { brightness: 1.06, contrast: 1.05, saturation: 1.15, sepia: 0.12 } },
+  { name: 'filter.cool', f: { brightness: 1.02, contrast: 1.08, saturation: 0.95, hue: -12 } },
+  { name: 'filter.vivid', f: { brightness: 1.05, contrast: 1.18, saturation: 1.45 } },
+  { name: 'filter.fade', f: { brightness: 1.1, contrast: 0.88, saturation: 0.82 } },
+  { name: 'filter.mono', f: { grayscale: 1, contrast: 1.1 } },
+  { name: 'filter.noir', f: { grayscale: 1, contrast: 1.35, brightness: 0.95, vignette: 0.55 } },
+  { name: 'filter.cinema', f: { contrast: 1.15, saturation: 0.9, vignette: 0.35, brightness: 0.98 } },
+  { name: 'filter.vintage', f: { sepia: 0.35, contrast: 0.95, saturation: 0.85, vignette: 0.4 } },
+  { name: 'filter.dream', f: { brightness: 1.08, saturation: 1.1, blur: 0.6 } },
 ]
 
-const TEXT_PRESETS: { name: string; patch: Partial<NonNullable<Clip['text']>> }[] = [
-  { name: 'Bold white', patch: { color: '#ffffff', fontWeight: 900, strokeWidth: 0, backgroundColor: 'transparent', shadow: true } },
-  { name: 'Caption bar', patch: { color: '#ffffff', fontWeight: 700, backgroundColor: '#000000', strokeWidth: 0, shadow: false } },
-  { name: 'Accent pop', patch: { color: '#ff6b1a', fontWeight: 900, strokeWidth: 0, backgroundColor: 'transparent', shadow: true } },
-  { name: 'Outline', patch: { color: '#ffffff', strokeColor: '#000000', strokeWidth: 8, backgroundColor: 'transparent', shadow: false } },
-  { name: 'Neon', patch: { color: '#7cf9ff', strokeColor: '#003b47', strokeWidth: 4, shadow: true, backgroundColor: 'transparent' } },
+const TEXT_PRESETS: { name: StringKey; patch: Partial<NonNullable<Clip['text']>> }[] = [
+  { name: 'tp.boldWhite', patch: { color: '#ffffff', fontWeight: 900, strokeWidth: 0, backgroundColor: 'transparent', shadow: true } },
+  { name: 'tp.captionBar', patch: { color: '#ffffff', fontWeight: 700, backgroundColor: '#000000', strokeWidth: 0, shadow: false } },
+  { name: 'tp.accentPop', patch: { color: '#ff6b1a', fontWeight: 900, strokeWidth: 0, backgroundColor: 'transparent', shadow: true } },
+  { name: 'tp.outline', patch: { color: '#ffffff', strokeColor: '#000000', strokeWidth: 8, backgroundColor: 'transparent', shadow: false } },
+  { name: 'tp.neon', patch: { color: '#7cf9ff', strokeColor: '#003b47', strokeWidth: 4, shadow: true, backgroundColor: 'transparent' } },
 ]
 
-const TRANSITIONS: { value: TransitionType; label: string }[] = [
-  { value: 'none', label: 'None' },
-  { value: 'fade', label: 'Fade' },
-  { value: 'dissolve', label: 'Dissolve' },
-  { value: 'slideLeft', label: 'Slide left' },
-  { value: 'slideRight', label: 'Slide right' },
-  { value: 'slideUp', label: 'Slide up' },
-  { value: 'slideDown', label: 'Slide down' },
-  { value: 'wipeLeft', label: 'Wipe left' },
-  { value: 'wipeRight', label: 'Wipe right' },
-  { value: 'zoomIn', label: 'Zoom in' },
-  { value: 'blur', label: 'Blur' },
+const TRANSITIONS: { value: TransitionType; label: StringKey }[] = [
+  { value: 'none', label: 'tr.none' },
+  { value: 'fade', label: 'tr.fade' },
+  { value: 'dissolve', label: 'tr.dissolve' },
+  { value: 'slideLeft', label: 'tr.slideLeft' },
+  { value: 'slideRight', label: 'tr.slideRight' },
+  { value: 'slideUp', label: 'tr.slideUp' },
+  { value: 'slideDown', label: 'tr.slideDown' },
+  { value: 'wipeLeft', label: 'tr.wipeLeft' },
+  { value: 'wipeRight', label: 'tr.wipeRight' },
+  { value: 'zoomIn', label: 'tr.zoomIn' },
+  { value: 'blur', label: 'tr.blur' },
 ]
 
 export default function Inspector() {
+  const t = useT()
   const project = useEditor((s) => s.project)
   const assets = useEditor((s) => s.assets)
   const selectedId = useEditor((s) => s.selectedId)
@@ -78,24 +80,24 @@ export default function Inspector() {
   if (!clip) {
     return (
       <div className="flex h-full flex-col overflow-y-auto bg-ink-900">
-        <div className="border-b border-ink-800 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">Project</div>
-        <Section title="Canvas">
+        <div className="border-b border-ink-800 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">{t('insp.project')}</div>
+        <Section title={t('insp.canvas')}>
           <Select
-            label="Aspect"
+            label={t('insp.aspect')}
             value={project.aspect}
             onChange={(v) => setAspect(v as AspectKey)}
             options={Object.entries(ASPECTS).map(([k, v]) => ({ value: k, label: `${v.label} · ${v.w}×${v.h}` }))}
           />
           <Select
-            label="Frame rate"
+            label={t('insp.frameRate')}
             value={String(project.fps)}
             onChange={(v) => setFps(parseInt(v))}
             options={[24, 25, 30, 50, 60].map((f) => ({ value: String(f), label: `${f} fps` }))}
           />
         </Section>
-        <Section title="Background">
+        <Section title={t('insp.background')}>
           <Select
-            label="Type"
+            label={t('insp.type')}
             value={project.background.type}
             onChange={(v) => setBackground({ type: v as 'color' | 'blur' })}
             options={[
@@ -103,13 +105,13 @@ export default function Inspector() {
               { value: 'blur', label: 'Blurred video' },
             ]}
           />
-          <Color label="Colour" value={project.background.color} onChange={(v) => setBackground({ color: v })} />
+          <Color label={t('insp.colour')} value={project.background.color} onChange={(v) => setBackground({ color: v })} />
           {project.background.type === 'blur' && (
-            <Slider label="Blur" min={0} max={80} step={1} value={project.background.blur} onChange={(v) => setBackground({ blur: v })} />
+            <Slider label={t('insp.blur')} min={0} max={80} step={1} value={project.background.blur} onChange={(v) => setBackground({ blur: v })} />
           )}
         </Section>
         <div className="p-3 text-[11px] leading-relaxed text-neutral-500">
-          Select a clip to edit it. Drag clips to move them, drag the edges to trim, press S to split at the playhead.
+          {t('insp.hint')}
         </div>
       </div>
     )
@@ -127,7 +129,7 @@ export default function Inspector() {
       </div>
 
       {clip.type === 'text' && clip.text && (
-        <Section title="Text">
+        <Section title={t('insp.text')}>
           <textarea
             value={clip.text.content}
             onChange={(e) => updateText(clip.id, { content: e.target.value })}
@@ -136,45 +138,45 @@ export default function Inspector() {
           />
           <div className="mb-2 flex flex-wrap gap-1">
             {TEXT_PRESETS.map((p) => (
-              <Btn key={p.name} size="sm" onClick={() => updateText(clip.id, p.patch)}>
+              <Btn key={t(p.name)} size="sm" onClick={() => updateText(clip.id, p.patch)}>
                 {p.name}
               </Btn>
             ))}
           </div>
-          <Select label="Font" value={clip.text.fontFamily} onChange={(v) => updateText(clip.id, { fontFamily: v })} options={FONT_OPTIONS} />
-          <Slider label="Size" min={8} max={320} step={1} value={clip.text.fontSize} onChange={(v) => updateText(clip.id, { fontSize: v })} />
+          <Select label={t('insp.font')} value={clip.text.fontFamily} onChange={(v) => updateText(clip.id, { fontFamily: v })} options={FONT_OPTIONS} />
+          <Slider label={t('insp.size')} min={8} max={320} step={1} value={clip.text.fontSize} onChange={(v) => updateText(clip.id, { fontSize: v })} />
           <Select
-            label="Weight"
+            label={t('insp.weight')}
             value={String(clip.text.fontWeight)}
             onChange={(v) => updateText(clip.id, { fontWeight: parseInt(v) })}
             options={[300, 400, 500, 600, 700, 800, 900].map((w) => ({ value: String(w), label: String(w) }))}
           />
           <Color label="Colour" value={clip.text.color} onChange={(v) => updateText(clip.id, { color: v })} />
-          <Row label="Align">
+          <Row label={t('insp.align')}>
             {(['left', 'center', 'right'] as const).map((a) => (
               <Btn key={a} size="sm" active={clip.text!.align === a} onClick={() => updateText(clip.id, { align: a })}>
-                {a}
+                {t(('insp.' + a) as StringKey)}
               </Btn>
             ))}
           </Row>
-          <Slider label="Line" min={0.7} max={2.5} step={0.05} value={clip.text.lineHeight} onChange={(v) => updateText(clip.id, { lineHeight: v })} />
-          <Slider label="Spacing" min={-5} max={30} step={0.5} value={clip.text.letterSpacing} onChange={(v) => updateText(clip.id, { letterSpacing: v })} />
-          <Color label="Stroke" value={clip.text.strokeColor} onChange={(v) => updateText(clip.id, { strokeColor: v })} />
-          <Slider label="Stroke w" min={0} max={30} step={1} value={clip.text.strokeWidth} onChange={(v) => updateText(clip.id, { strokeWidth: v })} />
-          <Color label="Box" value={clip.text.backgroundColor} onChange={(v) => updateText(clip.id, { backgroundColor: v })} />
-          <Slider label="Padding" min={0} max={80} step={1} value={clip.text.padding} onChange={(v) => updateText(clip.id, { padding: v })} />
+          <Slider label={t('insp.line')} min={0.7} max={2.5} step={0.05} value={clip.text.lineHeight} onChange={(v) => updateText(clip.id, { lineHeight: v })} />
+          <Slider label={t('insp.spacing')} min={-5} max={30} step={0.5} value={clip.text.letterSpacing} onChange={(v) => updateText(clip.id, { letterSpacing: v })} />
+          <Color label={t('insp.stroke')} value={clip.text.strokeColor} onChange={(v) => updateText(clip.id, { strokeColor: v })} />
+          <Slider label={t('insp.strokeW')} min={0} max={30} step={1} value={clip.text.strokeWidth} onChange={(v) => updateText(clip.id, { strokeWidth: v })} />
+          <Color label={t('insp.box')} value={clip.text.backgroundColor} onChange={(v) => updateText(clip.id, { backgroundColor: v })} />
+          <Slider label={t('insp.padding')} min={0} max={80} step={1} value={clip.text.padding} onChange={(v) => updateText(clip.id, { padding: v })} />
           <div className="mt-2 grid grid-cols-2 gap-1">
-            <Toggle label="Shadow" value={clip.text.shadow} onChange={(v) => updateText(clip.id, { shadow: v })} />
-            <Toggle label="Italic" value={clip.text.italic} onChange={(v) => updateText(clip.id, { italic: v })} />
-            <Toggle label="Upper" value={clip.text.uppercase} onChange={(v) => updateText(clip.id, { uppercase: v })} />
-            <Toggle label="Highlight" value={clip.text.highlight} onChange={(v) => updateText(clip.id, { highlight: v })} />
+            <Toggle label={t('insp.shadow')} value={clip.text.shadow} onChange={(v) => updateText(clip.id, { shadow: v })} />
+            <Toggle label={t('insp.italic')} value={clip.text.italic} onChange={(v) => updateText(clip.id, { italic: v })} />
+            <Toggle label={t('insp.upper')} value={clip.text.uppercase} onChange={(v) => updateText(clip.id, { uppercase: v })} />
+            <Toggle label={t('insp.highlight')} value={clip.text.highlight} onChange={(v) => updateText(clip.id, { highlight: v })} />
           </div>
         </Section>
       )}
 
       {clip.type === 'sticker' && (
-        <Section title="Sticker">
-          <Row label="Emoji">
+        <Section title={t('insp.sticker')}>
+          <Row label={t('insp.emoji')}>
             <input
               className="w-20 rounded bg-ink-800 px-2 py-1 text-center text-lg"
               value={clip.sticker?.emoji || ''}
@@ -185,18 +187,18 @@ export default function Inspector() {
       )}
 
       {isVisual && (
-        <Section title="Transform">
+        <Section title={t('insp.transform')}>
           <Slider label="X" min={-1200} max={1200} step={1} value={clip.transform.x} onChange={(v) => updateTransform(clip.id, { x: v })} />
           <Slider label="Y" min={-1200} max={1200} step={1} value={clip.transform.y} onChange={(v) => updateTransform(clip.id, { y: v })} />
           <Slider label="Scale" min={0.05} max={4} step={0.01} value={clip.transform.scale} onChange={(v) => updateTransform(clip.id, { scale: v })} />
           <Slider label="Rotate" min={-180} max={180} step={1} value={clip.transform.rotation} onChange={(v) => updateTransform(clip.id, { rotation: v })} />
           <Slider label="Opacity" min={0} max={1} step={0.01} value={clip.transform.opacity} onChange={(v) => updateTransform(clip.id, { opacity: v })} />
-          <Row label="Keyframe">
+          <Row label={t('insp.keyframe')}>
             <Btn size="sm" onClick={() => addKeyframe(clip.id, localTime)}>
-              <Diamond size={11} /> Add at {localTime.toFixed(2)}s
+              <Diamond size={11} /> {t('insp.addKeyframe', { t: localTime.toFixed(2) })}
             </Btn>
             <Btn size="sm" onClick={() => clearKeyframes(clip.id)} disabled={!clip.keyframes.length}>
-              Clear
+              {t('insp.clear')}
             </Btn>
           </Row>
           {clip.keyframes.length > 0 && (
@@ -219,7 +221,7 @@ export default function Inspector() {
       )}
 
       {isVisual && (
-        <Section title="Filters" defaultOpen={false}>
+        <Section title={t('insp.filters')} defaultOpen={false}>
           <div className="mb-2 flex flex-wrap gap-1">
             {FILTER_PRESETS.map((p) => (
               <Btn key={p.name} size="sm" onClick={() => updateFilters(clip.id, { ...DEFAULT_FILTERS, ...p.f })}>
@@ -227,29 +229,29 @@ export default function Inspector() {
               </Btn>
             ))}
           </div>
-          <Slider label="Bright" min={0.2} max={2} step={0.01} value={clip.filters.brightness} onChange={(v) => updateFilters(clip.id, { brightness: v })} />
-          <Slider label="Contrast" min={0.2} max={2.5} step={0.01} value={clip.filters.contrast} onChange={(v) => updateFilters(clip.id, { contrast: v })} />
-          <Slider label="Saturate" min={0} max={2.5} step={0.01} value={clip.filters.saturation} onChange={(v) => updateFilters(clip.id, { saturation: v })} />
-          <Slider label="Hue" min={-180} max={180} step={1} value={clip.filters.hue} onChange={(v) => updateFilters(clip.id, { hue: v })} />
+          <Slider label={t('insp.bright')} min={0.2} max={2} step={0.01} value={clip.filters.brightness} onChange={(v) => updateFilters(clip.id, { brightness: v })} />
+          <Slider label={t('insp.contrast')} min={0.2} max={2.5} step={0.01} value={clip.filters.contrast} onChange={(v) => updateFilters(clip.id, { contrast: v })} />
+          <Slider label={t('insp.saturate')} min={0} max={2.5} step={0.01} value={clip.filters.saturation} onChange={(v) => updateFilters(clip.id, { saturation: v })} />
+          <Slider label={t('insp.hue')} min={-180} max={180} step={1} value={clip.filters.hue} onChange={(v) => updateFilters(clip.id, { hue: v })} />
           <Slider label="Blur" min={0} max={20} step={0.1} value={clip.filters.blur} onChange={(v) => updateFilters(clip.id, { blur: v })} />
-          <Slider label="Gray" min={0} max={1} step={0.01} value={clip.filters.grayscale} onChange={(v) => updateFilters(clip.id, { grayscale: v })} />
-          <Slider label="Sepia" min={0} max={1} step={0.01} value={clip.filters.sepia} onChange={(v) => updateFilters(clip.id, { sepia: v })} />
-          <Slider label="Vignette" min={0} max={1} step={0.01} value={clip.filters.vignette} onChange={(v) => updateFilters(clip.id, { vignette: v })} />
+          <Slider label={t('insp.gray')} min={0} max={1} step={0.01} value={clip.filters.grayscale} onChange={(v) => updateFilters(clip.id, { grayscale: v })} />
+          <Slider label={t('insp.sepia')} min={0} max={1} step={0.01} value={clip.filters.sepia} onChange={(v) => updateFilters(clip.id, { sepia: v })} />
+          <Slider label={t('insp.vignette')} min={0} max={1} step={0.01} value={clip.filters.vignette} onChange={(v) => updateFilters(clip.id, { vignette: v })} />
         </Section>
       )}
 
       {isVisual && clip.type !== 'text' && clip.type !== 'sticker' && (
-        <Section title="Crop & blend" defaultOpen={false}>
-          <Slider label="Left" min={0} max={49} step={1} value={clip.crop.left} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, left: v } })} />
-          <Slider label="Right" min={0} max={49} step={1} value={clip.crop.right} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, right: v } })} />
-          <Slider label="Top" min={0} max={49} step={1} value={clip.crop.top} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, top: v } })} />
-          <Slider label="Bottom" min={0} max={49} step={1} value={clip.crop.bottom} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, bottom: v } })} />
+        <Section title={t('insp.cropBlend')} defaultOpen={false}>
+          <Slider label={t('insp.left')} min={0} max={49} step={1} value={clip.crop.left} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, left: v } })} />
+          <Slider label={t('insp.right')} min={0} max={49} step={1} value={clip.crop.right} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, right: v } })} />
+          <Slider label={t('insp.top')} min={0} max={49} step={1} value={clip.crop.top} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, top: v } })} />
+          <Slider label={t('insp.bottom')} min={0} max={49} step={1} value={clip.crop.bottom} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, bottom: v } })} />
           <div className="mt-1 grid grid-cols-2 gap-1">
-            <Toggle label="Flip H" value={clip.flipH} onChange={(v) => updateClip(clip.id, { flipH: v })} />
-            <Toggle label="Flip V" value={clip.flipV} onChange={(v) => updateClip(clip.id, { flipV: v })} />
+            <Toggle label={t('insp.flipH')} value={clip.flipH} onChange={(v) => updateClip(clip.id, { flipH: v })} />
+            <Toggle label={t('insp.flipV')} value={clip.flipV} onChange={(v) => updateClip(clip.id, { flipV: v })} />
           </div>
           <Select
-            label="Blend"
+            label={t('insp.blend')}
             value={clip.blendMode}
             onChange={(v) => updateClip(clip.id, { blendMode: v as GlobalCompositeOperation })}
             options={[
@@ -270,62 +272,62 @@ export default function Inspector() {
       )}
 
       {clip.type === 'video' && (
-        <Section title="Chroma key" defaultOpen={false}>
-          <Toggle label="Remove colour" value={clip.chroma.enabled} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, enabled: v } })} />
+        <Section title={t('insp.chroma')} defaultOpen={false}>
+          <Toggle label={t('insp.removeColour')} value={clip.chroma.enabled} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, enabled: v } })} />
           {clip.chroma.enabled && (
             <>
               <Color label="Colour" value={clip.chroma.color} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, color: v } })} />
-              <Slider label="Similar" min={1} max={100} step={1} value={clip.chroma.similarity} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, similarity: v } })} />
-              <Slider label="Smooth" min={0} max={100} step={1} value={clip.chroma.smoothness} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, smoothness: v } })} />
+              <Slider label={t('insp.similar')} min={1} max={100} step={1} value={clip.chroma.similarity} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, similarity: v } })} />
+              <Slider label={t('insp.smooth')} min={0} max={100} step={1} value={clip.chroma.smoothness} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, smoothness: v } })} />
             </>
           )}
         </Section>
       )}
 
       {clip.type !== 'text' && clip.type !== 'sticker' && clip.type !== 'image' && (
-        <Section title="Speed">
-          <Slider label="Speed" min={0.1} max={10} step={0.05} value={clip.speed} onChange={(v) => updateClip(clip.id, { speed: v })} />
-          <Row label="Presets">
+        <Section title={t('insp.speed')}>
+          <Slider label={t('insp.speed')} min={0.1} max={10} step={0.05} value={clip.speed} onChange={(v) => updateClip(clip.id, { speed: v })} />
+          <Row label={t('insp.presets')}>
             {[0.25, 0.5, 1, 1.5, 2, 4].map((s) => (
               <Btn key={s} size="sm" active={Math.abs(clip.speed - s) < 0.01} onClick={() => updateClip(clip.id, { speed: s })}>
                 {s}×
               </Btn>
             ))}
           </Row>
-          <Toggle label="Reverse" value={clip.reverse} onChange={(v) => updateClip(clip.id, { reverse: v })} />
+          <Toggle label={t('insp.reverse')} value={clip.reverse} onChange={(v) => updateClip(clip.id, { reverse: v })} />
           {clip.speed !== 1 && (
             <p className="mt-1 text-[10px] text-neutral-500">
-              Clip length on the timeline stays {clip.duration.toFixed(2)}s. Speed changes how much source plays in that time.
+              {t('insp.speedNote', { d: clip.duration.toFixed(2) })}
             </p>
           )}
         </Section>
       )}
 
       {(clip.type === 'video' || clip.type === 'audio') && (
-        <Section title="Audio">
-          <Slider label="Volume" min={0} max={2} step={0.01} value={clip.volume} onChange={(v) => updateClip(clip.id, { volume: v })} />
-          <Slider label="Fade in" min={0} max={5} step={0.1} value={clip.fadeIn} onChange={(v) => updateClip(clip.id, { fadeIn: v })} />
-          <Slider label="Fade out" min={0} max={5} step={0.1} value={clip.fadeOut} onChange={(v) => updateClip(clip.id, { fadeOut: v })} />
-          <Toggle label="Mute clip" value={clip.muted} onChange={(v) => updateClip(clip.id, { muted: v })} />
+        <Section title={t('insp.audio')}>
+          <Slider label={t('insp.volume')} min={0} max={2} step={0.01} value={clip.volume} onChange={(v) => updateClip(clip.id, { volume: v })} />
+          <Slider label={t('insp.fadeIn')} min={0} max={5} step={0.1} value={clip.fadeIn} onChange={(v) => updateClip(clip.id, { fadeIn: v })} />
+          <Slider label={t('insp.fadeOut')} min={0} max={5} step={0.1} value={clip.fadeOut} onChange={(v) => updateClip(clip.id, { fadeOut: v })} />
+          <Toggle label={t('insp.muteClip')} value={clip.muted} onChange={(v) => updateClip(clip.id, { muted: v })} />
           {clip.type === 'video' && (
             <Btn size="sm" className="mt-2 w-full" onClick={() => detachAudio(clip.id)}>
-              <Music2 size={11} /> Detach audio to its own track
+              <Music2 size={11} /> {t('insp.detach')}
             </Btn>
           )}
         </Section>
       )}
 
       {isVisual && clip.type !== 'text' && clip.type !== 'sticker' && (
-        <Section title="Transitions" defaultOpen={false}>
+        <Section title={t('insp.transitions')} defaultOpen={false}>
           <Select
-            label="In"
+            label={t('insp.in')}
             value={clip.transitionIn?.type || 'none'}
             onChange={(v) => setTransition(clip.id, 'in', v === 'none' ? null : { type: v as TransitionType, duration: clip.transitionIn?.duration || 0.5 })}
-            options={TRANSITIONS}
+            options={TRANSITIONS.map((o) => ({ value: o.value, label: t(o.label) }))}
           />
           {clip.transitionIn && clip.transitionIn.type !== 'none' && (
             <Slider
-              label="In dur"
+              label={t('insp.inDur')}
               min={0.1}
               max={3}
               step={0.05}
@@ -334,21 +336,21 @@ export default function Inspector() {
             />
           )}
           <Select
-            label="Out"
+            label={t('insp.out')}
             value={clip.transitionOut?.type || 'none'}
             onChange={(v) => setTransition(clip.id, 'out', v === 'none' ? null : { type: v as TransitionType, duration: clip.transitionOut?.duration || 0.5 })}
-            options={TRANSITIONS}
+            options={TRANSITIONS.map((o) => ({ value: o.value, label: t(o.label) }))}
           />
           <p className="mt-1 text-[10px] text-neutral-500">
-            In transitions blend this clip with the one before it on the same track. Overlap the two clips slightly for the smoothest result.
+            {t('insp.transitionNote')}
           </p>
         </Section>
       )}
 
       <div className="mt-auto border-t border-ink-800 p-3 text-[10px] text-neutral-500">
-        {asset ? `${asset.width}×${asset.height} · ${asset.duration.toFixed(2)}s source` : 'Generated clip'}
+        {asset ? t('insp.source', { w: asset.width, h: asset.height, d: asset.duration.toFixed(2) }) : t('insp.generated')}
         <div className="mt-1 flex items-center gap-1">
-          <Sparkles size={10} className="text-accent" /> Start {clip.start.toFixed(2)}s · End {(clip.start + clip.duration).toFixed(2)}s
+          <Sparkles size={10} className="text-accent" /> {t('insp.range', { a: clip.start.toFixed(2), b: (clip.start + clip.duration).toFixed(2) })}
         </div>
       </div>
     </div>

@@ -1,8 +1,9 @@
 import React from 'react'
-import { Undo2, Redo2, Save, FolderOpen, Download, Plus } from 'lucide-react'
+import { Undo2, Redo2, Save, FolderOpen, Download, Plus, Languages } from 'lucide-react'
 import { useEditor } from '../store'
 import { ASPECTS, type AspectKey } from '../types'
 import { Btn } from './ui'
+import { useT, useLang } from '../i18n'
 
 export default function TopBar({
   onSave,
@@ -17,6 +18,8 @@ export default function TopBar({
   saving: boolean
   saved: boolean
 }) {
+  const t = useT()
+  const toggle = useLang((s) => s.toggle)
   const project = useEditor((s) => s.project)
   const renameProject = useEditor((s) => s.renameProject)
   const setAspect = useEditor((s) => s.setAspect)
@@ -28,7 +31,7 @@ export default function TopBar({
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b border-ink-800 bg-ink-900 px-3">
-      <div className="flex items-center gap-2 pr-2">
+      <div className="flex items-center gap-2 pe-2">
         <div className="flex h-6 w-6 items-center justify-center rounded bg-accent text-[13px] font-black text-black">C</div>
         <span className="text-[15px] font-bold tracking-tight text-white">
           Cut<span className="text-accent">room</span>
@@ -41,11 +44,11 @@ export default function TopBar({
         className="w-44 rounded border border-transparent bg-transparent px-2 py-1 text-[12px] text-neutral-200 outline-none hover:border-ink-700 focus:border-accent"
       />
       <div className="flex items-center gap-1">
-        <Btn size="sm" title="Undo (Ctrl+Z)" onClick={undo} disabled={!past}>
-          <Undo2 size={13} />
+        <Btn size="sm" title={t('top.undo')} onClick={undo} disabled={!past}>
+          <Undo2 size={13} className="rtl:scale-x-[-1]" />
         </Btn>
-        <Btn size="sm" title="Redo (Ctrl+Shift+Z)" onClick={redo} disabled={!future}>
-          <Redo2 size={13} />
+        <Btn size="sm" title={t('top.redo')} onClick={redo} disabled={!future}>
+          <Redo2 size={13} className="rtl:scale-x-[-1]" />
         </Btn>
       </div>
       <div className="h-5 w-px bg-ink-800" />
@@ -53,7 +56,7 @@ export default function TopBar({
         value={project.aspect}
         onChange={(e) => setAspect(e.target.value as AspectKey)}
         className="rounded border border-ink-700 bg-ink-800 px-2 py-1 text-[11px] text-neutral-200 outline-none focus:border-accent"
-        title="Aspect ratio"
+        title={t('top.aspect')}
       >
         {Object.entries(ASPECTS).map(([k, v]) => (
           <option key={k} value={k}>
@@ -61,19 +64,22 @@ export default function TopBar({
           </option>
         ))}
       </select>
-      <Btn size="sm" onClick={newProject} title="New project">
-        <Plus size={13} /> New
+      <Btn size="sm" onClick={newProject} title={t('top.newProject')}>
+        <Plus size={13} /> {t('top.new')}
       </Btn>
-      <div className="ml-auto flex items-center gap-1.5">
-        <span className="mr-1 text-[10px] text-neutral-500">{saving ? 'Saving…' : saved ? 'Saved' : 'Unsaved'}</span>
-        <Btn size="sm" onClick={onOpenProjects} title="Open project (Ctrl+O)">
-          <FolderOpen size={13} /> Projects
+      <div className="ms-auto flex items-center gap-1.5">
+        <span className="me-1 text-[10px] text-neutral-500">{saving ? t('top.saving') : saved ? t('top.saved') : t('top.unsaved')}</span>
+        <Btn size="sm" onClick={toggle} title={t('top.languageTip')}>
+          <Languages size={13} /> {t('top.language')}
         </Btn>
-        <Btn size="sm" onClick={onSave} title="Save project (Ctrl+S)">
-          <Save size={13} /> Save
+        <Btn size="sm" onClick={onOpenProjects} title={t('top.projectsTip')}>
+          <FolderOpen size={13} /> {t('top.projects')}
         </Btn>
-        <Btn size="sm" onClick={onExport} title="Export MP4 (Ctrl+E)" className="!border-accent !bg-accent !text-black hover:!bg-accent-400">
-          <Download size={13} /> Export
+        <Btn size="sm" onClick={onSave} title={t('top.saveTip')}>
+          <Save size={13} /> {t('top.save')}
+        </Btn>
+        <Btn size="sm" onClick={onExport} title={t('top.exportTip')} className="!border-accent !bg-accent !text-black hover:!bg-accent-400">
+          <Download size={13} /> {t('top.export')}
         </Btn>
       </div>
     </header>
