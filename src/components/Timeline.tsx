@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Scissors, Trash2, Copy, Plus, Volume2, VolumeX, Eye, EyeOff, Lock, Unlock, Magnet } from 'lucide-react'
+import { Scissors, Trash2, Copy, Plus, Volume2, VolumeX, Eye, EyeOff, Lock, Unlock, Magnet, Type, Sticker } from 'lucide-react'
 import { useEditor, projectDuration, clipsOnTrack, type EditorState } from '../store'
 import type { Clip, Track, TrackKind } from '../types'
 import { Btn } from './ui'
@@ -108,8 +108,10 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
     [snapping, zoom],
   )
 
+  /** Starts a drag and wires the move/up listeners immediately, so a fast tap-drag never misses events. */
   const onClipPointerDown = (e: React.PointerEvent, clip: Clip, mode: Drag['mode']) => {
     e.stopPropagation()
+    e.preventDefault()
     setSelected(clip.id)
     const d: Drag = {
       mode,
@@ -125,18 +127,14 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
       duration: clip.duration,
       moved: false,
     }
-    setDrag(d)
-    ;(e.target as HTMLElement).setPointerCapture?.(e.pointerId)
-  }
+    dragRef.current = d
+    setDrag({ ...d })
 
-  useEffect(() => {
-    if (!drag) return
-    const onMove = (e: PointerEvent) => {
-      const d = dragRef.current
-      if (!d) return
-      const dx = e.clientX - d.startX
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - d.startX
+      const dy = ev.clientY - d.startY
       const dt = dx / zoom
-      if (Math.abs(dx) > 2) d.moved = true
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) d.moved = true
       if (d.mode === 'move') {
         let start = Math.max(0, d.origStart + dt)
         const snappedStart = snapTime(start, d.id)
@@ -147,13 +145,12 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
           start = snappedStart
         }
         d.start = Math.max(0, start)
-        const el = document.elementFromPoint(e.clientX, e.clientY)
+        const el = document.elementFromPoint(ev.clientX, ev.clientY)
         const row = el?.closest('[data-track-id]') as HTMLElement | null
         if (row) {
-          const tid = row.dataset.trackId!
           const kind = row.dataset.trackKind as TrackKind
-          const clip = useEditor.getState().project.clips.find((c) => c.id === d.id)
-          if (clip && compatible(clip.type, kind)) d.trackId = tid
+          const current = useEditor.getState().project.clips.find((c) => c.id === d.id)
+          if (current && compatible(current.type, kind)) d.trackId = row.dataset.trackId!
         }
       } else if (d.mode === 'trim-left') {
         const maxLeft = d.origDuration - 0.1
@@ -172,24 +169,25 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
       }
       setDrag({ ...d })
     }
+
     const onUp = () => {
-      const d = dragRef.current
+      document.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerup', onUp)
+      document.removeEventListener('pointercancel', onUp)
       setDrag(null)
-      if (!d) return
+      if (!d.moved) return
       if (d.mode === 'move') {
-        if (d.moved) moveClip(d.id, d.trackId, d.start)
-      } else if (d.moved) {
+        moveClip(d.id, d.trackId, d.start)
+      } else {
         const delta = d.mode === 'trim-left' ? d.start - d.origStart : d.duration - d.origDuration
         if (Math.abs(delta) > 0.001) trimClip(d.id, d.mode === 'trim-left' ? 'left' : 'right', delta)
       }
     }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-    return () => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-    }
-  }, [drag !== null, zoom, snapTime, moveClip, trimClip])
+
+    document.addEventListener('pointermove', onMove)
+    document.addEventListener('pointerup', onUp)
+    document.addEventListener('pointercancel', onUp)
+  }
 
   // follow the playhead while playing
   useEffect(() => {
@@ -242,6 +240,13 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
         </Btn>
         <Btn size="sm" active={snapping} onClick={() => setSnapping(!snapping)} title={t('tl.snapTip')}>
           <Magnet size={12} /> {t('tl.snap')}
+        </Btn>
+        <div className="h-4 w-px bg-ink-800" />
+        <Btn size="sm" onClick={() => useEditor.getState().addText(useEditor.getState().time)} title={t('insp.text')}>
+          <Type size={12} /> {t('insp.text')}
+        </Btn>
+        <Btn size="sm" onClick={() => useEditor.getState().addSticker('⭐', useEditor.getState().time)} title={t('media.stickers')}>
+          <Sticker size={12} />
         </Btn>
         <div className="ml-auto flex items-center gap-2">
           <span className="text-[10px] text-neutral-500">{dur.toFixed(1)}s</span>

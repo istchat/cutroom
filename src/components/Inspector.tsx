@@ -145,8 +145,8 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
           />
           <div className="mb-2 flex flex-wrap gap-1">
             {TEXT_PRESETS.map((p) => (
-              <Btn key={t(p.name)} size="sm" onClick={() => updateText(clip.id, p.patch)}>
-                {p.name}
+              <Btn key={p.name} size="sm" onClick={() => updateText(clip.id, p.patch)}>
+                {t(p.name)}
               </Btn>
             ))}
           </div>
@@ -232,7 +232,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
           <div className="mb-2 flex flex-wrap gap-1">
             {FILTER_PRESETS.map((p) => (
               <Btn key={p.name} size="sm" onClick={() => updateFilters(clip.id, { ...DEFAULT_FILTERS, ...p.f })}>
-                {p.name}
+                {t(p.name)}
               </Btn>
             ))}
           </div>
