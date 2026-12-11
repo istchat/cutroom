@@ -38,6 +38,10 @@ export const ar: Record<StringKey, string> = {
   'media.remove': 'شيله من المشروع',
   'media.image': 'صورة',
   'media.emoji': 'ملصقات إيموجي',
+  'sticker.reactions': 'تفاعلات',
+  'sticker.symbols': 'رموز',
+  'sticker.shapes': 'أشكال',
+  'sticker.arrows': 'أسهم',
   'media.stickerNote': 'الملصقات ليها تراك لوحدها، وتقدر تحركها وتكبّرها وتعملها كي فريم زي أي مقطع.',
   'media.add': 'ضيف',
 

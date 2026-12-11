@@ -5,7 +5,24 @@ import { probeFiles, formatTime, formatBytes } from '../lib/media'
 import { Btn } from './ui'
 import { useT } from '../i18n'
 
-const STICKERS = ['⭐', '🔥', '💥', '✨', '🎯', '❤️', '😂', '😮', '👍', '🎉', '🌈', '⚡', '💡', '📌', '🎬', '🎵', '✅', '❌', '➡️', '💯', '🍿', '👀', '🙌', '💬']
+const STICKER_GROUPS: { key: StringKey; items: string[] }[] = [
+  {
+    key: 'sticker.reactions',
+    items: ['🔥', '💥', '✨', '❤️', '😂', '😮', '😍', '😭', '👍', '👎', '🎉', '🙌', '👀', '💯', '🤯', '🥳', '😴', '🤔', '😎', '🙏'],
+  },
+  {
+    key: 'sticker.symbols',
+    items: ['⭐', '🌟', '⚡', '💡', '✅', '❌', '❓', '❗', '💬', '🎵', '🎬', '📌', '🔔', '💎', '🏆', '🎯', '📈', '🛒', '💰', '🔒'],
+  },
+  {
+    key: 'sticker.shapes',
+    items: ['🔴', '🟠', '🟡', '🟢', '🔵', '🟣', '⚫', '⚪', '🔺', '🔻', '🔶', '🔷', '🟥', '🟦', '🟩', '🟨', '⬛', '⬜', '🟤', '🔘'],
+  },
+  {
+    key: 'sticker.arrows',
+    items: ['➡️', '⬅️', '⬆️', '⬇️', '↗️', '↘️', '↙️', '↖️', '🔄', '🔁', '▶️', '⏸️', '⏩', '⏪', '🔜', '🔙', '☝️', '👇', '👈', '👉'],
+  },
+]
 
 export default function MediaPanel({ initialTab = 'media' }: { initialTab?: 'media' | 'stickers' }) {
   const t = useT()
@@ -99,20 +116,24 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: 'med
         </>
       ) : (
         <div className="flex-1 overflow-y-auto p-2">
-          <div className="mb-2 text-[10px] uppercase tracking-wide text-neutral-500">{t('media.emoji')}</div>
-          <div className="grid grid-cols-6 gap-1">
-            {STICKERS.map((s) => (
-              <button
-                key={s}
-                onClick={() => addSticker(s)}
-                className="flex aspect-square items-center justify-center rounded bg-ink-850 text-lg hover:bg-ink-750"
-                title={`${t('media.add')} ${s}`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-          <div className="mt-3 rounded border border-ink-700 p-2 text-[10px] leading-relaxed text-neutral-500">
+          {STICKER_GROUPS.map((g) => (
+            <div key={g.key} className="mb-3">
+              <div className="mb-1 text-[10px] uppercase tracking-wide text-neutral-500">{t(g.key)}</div>
+              <div className="grid grid-cols-6 gap-1">
+                {g.items.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => addSticker(s)}
+                    className="flex aspect-square items-center justify-center rounded bg-ink-850 text-lg hover:bg-ink-750 active:bg-ink-700"
+                    title={`${t('media.add')} ${s}`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <div className="mt-1 rounded border border-ink-700 p-2 text-[10px] leading-relaxed text-neutral-500">
             <Sparkles size={11} className="mb-1 inline text-accent" /> {t('media.stickerNote')}
           </div>
         </div>

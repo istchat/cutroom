@@ -36,6 +36,10 @@ export const en = {
   'media.remove': 'Remove from project',
   'media.image': 'image',
   'media.emoji': 'Emoji stickers',
+  'sticker.reactions': 'Reactions',
+  'sticker.symbols': 'Symbols',
+  'sticker.shapes': 'Shapes',
+  'sticker.arrows': 'Arrows',
   'media.stickerNote': 'Stickers live on their own track and can be moved, scaled and keyframed like any clip.',
   'media.add': 'Add',
 
