@@ -171,6 +171,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=beats checks beat detection against a click track of known tempo
+  useEffect(() => {
+    if (!window.location.search.includes('measure=beats')) return
+    void (async () => {
+      const { measureBeats } = await import('../lib/beatMeasure')
+      const report = await measureBeats()
+      ;(window as unknown as Record<string, unknown>).__beatReport = report
+      // eslint-disable-next-line no-console
+      console.log('BEAT_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return

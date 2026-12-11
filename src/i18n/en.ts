@@ -391,6 +391,9 @@ export const en = {
   'insp.keepPitch': 'Keep the pitch (no chipmunk)',
   'ex.audioOnly': 'Audio only (WAV, no video)',
   'auto.by': 'transcribed by {p}',
+  'insp.detectBeats': 'Detect beats',
+  'insp.beatsFound': '{n} beats, about {bpm} BPM. Lines are on the timeline ruler.',
+  'insp.beatsNone': 'No clear beat found in this clip.',
 }
 
 export type StringKey = keyof typeof en

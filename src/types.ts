@@ -157,6 +157,8 @@ export interface Background {
 }
 
 export interface Project {
+  /** beat positions in seconds, from the last detection run */
+  beats?: number[]
   id: string
   name: string
   aspect: AspectKey

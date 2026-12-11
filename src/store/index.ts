@@ -51,6 +51,7 @@ export interface EditorState {
   setAspect: (a: AspectKey) => void
   setBackground: (patch: Partial<Project['background']>) => void
   setFps: (fps: number) => void
+  setBeats: (times: number[]) => void
   setSelected: (id: string | null, additive?: boolean) => void
   setPrimary: (id: string) => void
   setTime: (t: number) => void
@@ -140,6 +141,11 @@ export const useEditor = create<EditorState>((set, get) => {
       return set({ selectedId: id, selectedIds: [id] })
     },
 
+    setBeats: (times) => {
+      commit((p) => {
+        p.beats = [...times].sort((a, b) => a - b)
+      })
+    },
     setSelected: (id, additive) => {
       if (!id) return set({ selectedId: null, selectedIds: [] })
       const s = get()

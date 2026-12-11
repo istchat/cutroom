@@ -392,4 +392,7 @@ export const ar: Record<StringKey, string> = {
   'insp.keepPitch': 'حافظ على طبقة الصوت',
   'ex.audioOnly': 'صوت بس (WAV من غير فيديو)',
   'auto.by': 'التحويل من {p}',
+  'insp.detectBeats': 'اكتشف الإيقاع',
+  'insp.beatsFound': '{n} ضربة، حوالي {bpm} في الدقيقة. الخطوط على مسطرة التايم لاين.',
+  'insp.beatsNone': 'مفيش إيقاع واضح في المقطع ده.',
 }

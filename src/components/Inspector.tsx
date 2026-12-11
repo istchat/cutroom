@@ -7,6 +7,7 @@ import { animationKeyframes } from '../lib/animationTypes'
 import AnimationPicker from './inspector/AnimationPicker'
 import EffectsSection from './inspector/EffectsSection'
 import ColorWheels from './inspector/ColorWheels'
+import AudioSection from './inspector/AudioSection'
 import FilterGrid from './inspector/FilterGrid'
 import TransitionPicker from './inspector/TransitionPicker'
 import { ASPECTS, type AspectKey } from '../types'
@@ -410,30 +411,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
         </Section>
       )}
 
-      {(clip.type === 'video' || clip.type === 'audio') && (
-        <Section title={t('insp.audio')}>
-          <Slider label={t('insp.volume')} min={0} max={2} step={0.01} value={clip.volume} onChange={(v) => updateClip(clip.id, { volume: v })} />
-          <Slider label={t('insp.fadeIn')} min={0} max={5} step={0.1} value={clip.fadeIn} onChange={(v) => updateClip(clip.id, { fadeIn: v })} />
-          <Slider label={t('insp.fadeOut')} min={0} max={5} step={0.1} value={clip.fadeOut} onChange={(v) => updateClip(clip.id, { fadeOut: v })} />
-          <Toggle label={t('insp.muteClip')} value={clip.muted} onChange={(v) => updateClip(clip.id, { muted: v })} />
-          <Toggle label={t('insp.voiceTrack')} value={!!clip.voice} onChange={(v) => updateClip(clip.id, { voice: v })} />
-          {!clip.voice && (
-            <Slider
-              label={t('insp.ducking', { p: Math.round((clip.duck || 0) * 100) })}
-              min={0}
-              max={1}
-              step={0.05}
-              value={clip.duck || 0}
-              onChange={(v) => updateClip(clip.id, { duck: v })}
-            />
-          )}
-          {clip.type === 'video' && (
-            <Btn size="sm" className="mt-2 w-full" onClick={() => detachAudio(clip.id)}>
-              <Music2 size={11} /> {t('insp.detach')}
-            </Btn>
-          )}
-        </Section>
-      )}
+      {(clip.type === 'video' || clip.type === 'audio') && <AudioSection clip={clip} asset={asset} />}
 
       {isVisual && !isLayer && clip.type !== 'text' && clip.type !== 'sticker' && (
         <Section title={t('insp.transitions')} defaultOpen={false}>

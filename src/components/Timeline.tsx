@@ -4,6 +4,7 @@ import { useEditor, projectDuration, clipsOnTrack, type EditorState } from '../s
 import type { Clip, Track, TrackKind } from '../types'
 import { Btn } from './ui'
 import { formatTime } from '../lib/media'
+import BeatMarkers from './timeline/BeatMarkers'
 import { useT } from '../i18n'
 
 const HEADER_W = 128
@@ -319,6 +320,7 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
                 window.addEventListener('pointerup', up)
               }}
             >
+              <BeatMarkers pxPerSecond={zoom} />
               {ruler.map((tk) => {
                 const x = tk.t * zoom - scrollLeft
                 return (
