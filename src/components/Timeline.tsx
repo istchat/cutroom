@@ -221,7 +221,7 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-ink-900">
-      <div className="flex h-9 shrink-0 items-center gap-1 overflow-x-auto border-b border-ink-800 px-2">
+      <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-1 border-b border-ink-800 px-2 py-1">
         <Btn size="sm" onClick={() => splitAt(useEditor.getState().time)} title={t('tl.splitTip')}>
           <Scissors size={12} /> {t('tl.split')}
         </Btn>

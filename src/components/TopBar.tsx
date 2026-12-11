@@ -1,5 +1,5 @@
 import React from 'react'
-import { Undo2, Redo2, Save, FolderOpen, Download, Plus, Languages } from 'lucide-react'
+import { Undo2, Redo2, Save, FolderOpen, Download, Plus, Globe } from 'lucide-react'
 import { useEditor } from '../store'
 import { ASPECTS, type AspectKey } from '../types'
 import { Btn } from './ui'
@@ -22,6 +22,7 @@ export default function TopBar({
 }) {
   const t = useT()
   const toggle = useLang((s) => s.toggle)
+  const lang = useLang((s) => s.lang)
   const project = useEditor((s) => s.project)
   const renameProject = useEditor((s) => s.renameProject)
   const setAspect = useEditor((s) => s.setAspect)
@@ -73,8 +74,9 @@ export default function TopBar({
       </Btn>
       <div className="ms-auto flex items-center gap-1.5">
         <span className={`me-1 text-[10px] text-neutral-500 ${compact ? "hidden" : ""}`}>{saving ? t('top.saving') : saved ? t('top.saved') : t('top.unsaved')}</span>
-        <Btn size="sm" onClick={toggle} title={t('top.languageTip')}>
-          <Languages size={13} /> <span className={compact ? "hidden" : ""}>{t('top.language')}</span>
+        <Btn size="sm" onClick={toggle} title={t('top.languageTip')} className={compact ? 'px-1.5' : ''}>
+          <Globe size={14} />
+          {compact ? <span className="text-[10px] font-semibold">{lang === 'en' ? 'AR' : 'EN'}</span> : <span>{t('top.language')}</span>}
         </Btn>
         <Btn size="sm" onClick={onOpenProjects} title={t('top.projectsTip')}>
           <FolderOpen size={13} /> <span className={compact ? "hidden" : ""}>{t('top.projects')}</span>
