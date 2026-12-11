@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Film, Type, Sticker, SlidersHorizontal, Download, Layers } from 'lucide-react'
+import { Film, Type, Sticker, SlidersHorizontal, Download } from 'lucide-react'
 import TopBar from '../TopBar'
 import Preview from '../Preview'
 import Timeline from '../Timeline'
@@ -34,10 +34,10 @@ export default function MobileShell({
   const tab = (key: SheetKey, icon: React.ReactNode, label: string) => (
     <button
       onClick={() => setSheet(key)}
-      className="flex min-w-[64px] flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[10px] text-neutral-400 active:text-accent"
+      className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-[10px] leading-tight text-neutral-400 active:text-accent"
     >
       {icon}
-      <span>{label}</span>
+      <span className="w-full truncate text-center">{label}</span>
     </button>
   )
 
@@ -57,20 +57,19 @@ export default function MobileShell({
             addText(time)
             setSheet('inspect')
           }}
-          className="flex min-w-[64px] flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[10px] text-neutral-400 active:text-accent"
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-[10px] leading-tight text-neutral-400 active:text-accent"
         >
           <Type size={19} />
-          <span>{t('insp.text')}</span>
+          <span className="w-full truncate text-center">{t('insp.text')}</span>
         </button>
         {tab('stickers', <Sticker size={19} />, t('media.stickers'))}
-        {tab(selectedId ? 'inspect' : 'project', <SlidersHorizontal size={19} />, selectedId ? t('insp.transform') : t('insp.project'))}
-        {tab('project', <Layers size={19} />, t('insp.project'))}
+        {tab('inspect', <SlidersHorizontal size={19} />, selectedId ? t('insp.transform') : t('insp.project'))}
         <button
           onClick={onExport}
-          className="flex min-w-[64px] flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[10px] text-accent active:opacity-70"
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-[10px] leading-tight text-accent active:opacity-70"
         >
           <Download size={19} />
-          <span>{t('top.export')}</span>
+          <span className="w-full truncate text-center">{t('top.export')}</span>
         </button>
       </nav>
 

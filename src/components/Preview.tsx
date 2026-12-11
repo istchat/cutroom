@@ -163,19 +163,19 @@ export default function Preview() {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-ink-950">
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden p-3">
-        <div className="relative max-h-full" style={{ aspectRatio: `${w} / ${h}`, maxWidth: '100%' }}>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2 md:p-3">
+        <div className="relative flex h-full w-full items-center justify-center">
           <canvas
             ref={canvasRef}
             className="max-h-full max-w-full rounded-md border border-ink-800 bg-black shadow-lg"
-            style={{ aspectRatio: `${w} / ${h}`, maxHeight: '100%' }}
+            style={{ aspectRatio: `${w} / ${h}` }}
           />
           <div dir="ltr" className="pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-neutral-300">
             {w}×{h}
           </div>
         </div>
       </div>
-      <div className="flex items-center gap-1 border-t border-ink-800 bg-ink-900 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-1 border-t border-ink-800 bg-ink-900 px-2 py-1.5 md:px-3 md:py-2">
         <button onClick={() => setTime(0)} className="rounded p-1.5 text-neutral-400 hover:bg-ink-800 hover:text-white" title={t('preview.start')}>
           <SkipBack size={15} />
         </button>
@@ -199,10 +199,10 @@ export default function Preview() {
         >
           <SkipForward size={15} />
         </button>
-        <div dir="ltr" className="ml-2 font-mono text-[12px] text-neutral-200">
+        <div dir="ltr" className="mx-1 font-mono text-[11px] text-neutral-200 md:ml-2 md:text-[12px]">
           {formatTime(time)} <span className="text-neutral-600">/ {formatTime(dur)}</span>
         </div>
-        <div className="ml-auto flex items-center gap-2 text-[10px] text-neutral-500">
+        <div className="ms-auto hidden items-center gap-2 text-[10px] text-neutral-500 sm:flex">
           <span><span dir="ltr">{project.fps}</span> {t('preview.fps')}</span>
         </div>
       </div>
