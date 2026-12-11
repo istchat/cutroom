@@ -159,6 +159,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=audioexport checks the WAV export really contains the mix
+  useEffect(() => {
+    if (!window.location.search.includes('measure=audioexport')) return
+    void (async () => {
+      const { measureAudioExport } = await import('../lib/audioExportMeasure')
+      const report = await measureAudioExport()
+      ;(window as unknown as Record<string, unknown>).__audioExportReport = report
+      // eslint-disable-next-line no-console
+      console.log('AUDIOEXPORT_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return

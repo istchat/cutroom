@@ -390,4 +390,5 @@ export const ar: Record<StringKey, string> = {
   'auto.add': 'ضيف {n} كابشن',
   'auto.again': 'حوّل تاني',
   'insp.keepPitch': 'حافظ على طبقة الصوت',
+  'ex.audioOnly': 'صوت بس (WAV من غير فيديو)',
 }

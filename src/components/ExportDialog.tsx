@@ -3,6 +3,7 @@ import { Download, X, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { useEditor, projectDuration } from '../store'
 import { frameSize } from '../types'
 import { exportVideo, webCodecsAvailable } from '../lib/export'
+import { exportAudio } from '../lib/wavExport'
 import { Btn, Modal, Row, Select, Slider, Toggle } from './ui'
 import { useT } from '../i18n'
 
@@ -18,6 +19,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
   const [quality, setQuality] = useState<'1080' | '720' | '480' | 'source'>('1080')
   const [fps, setFps] = useState(String(project.fps))
   const [audio, setAudio] = useState(true)
+  const [audioOnly, setAudioOnly] = useState(false)
   const [bitrateMbps, setBitrateMbps] = useState(12)
   const [progress, setProgress] = useState(0)
   const [message, setMessage] = useState('')
@@ -44,7 +46,9 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
     const controller = new AbortController()
     abortRef.current = controller
     try {
-      const res = await exportVideo({
+      const res = audioOnly
+        ? await exportAudio({ project, assets })
+        : await exportVideo({
         project,
         assets,
         settings: { width: dims.width, height: dims.height, fps: parseInt(fps), bitrate: bitrateMbps * 1_000_000, audio },
@@ -100,7 +104,8 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
             />
             <Slider label={t('ex.bitrate')} min={2} max={40} step={1} value={bitrateMbps} onChange={setBitrateMbps} format={(v) => `${v}M`} />
             <div className="mt-1">
-              <Toggle label={t('ex.includeAudio')} value={audio} onChange={setAudio} />
+              <Toggle label={t('ex.audioOnly')} value={audioOnly} onChange={setAudioOnly} />
+              {!audioOnly && <Toggle label={t('ex.includeAudio')} value={audio} onChange={setAudio} />}
             </div>
             <div className="mt-3 rounded-md border border-ink-700 bg-ink-850 p-2 text-[10px] leading-relaxed text-neutral-400">
               {webCodecsAvailable()

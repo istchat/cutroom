@@ -389,6 +389,7 @@ export const en = {
   'auto.add': 'Add {n} captions',
   'auto.again': 'Transcribe again',
   'insp.keepPitch': 'Keep the pitch (no chipmunk)',
+  'ex.audioOnly': 'Audio only (WAV, no video)',
 }
 
 export type StringKey = keyof typeof en
