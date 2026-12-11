@@ -199,6 +199,8 @@ export interface MediaAsset {
   size: number
   /** the browser could not decode this file: keep the name so the UI can say so */
   undecodable?: boolean
+  /** a smaller copy that arrived through sync: good for the cut, not for a full-quality export */
+  proxy?: boolean
 }
 
 export const ASPECTS: Record<AspectKey, { w: number; h: number; label: string }> = {

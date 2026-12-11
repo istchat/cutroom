@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { X, Copy, Check, CloudUpload, CloudDownload, KeyRound } from 'lucide-react'
 import { useEditor } from '../store'
-import { Btn, Modal } from './ui'
+import { Btn, Modal, Toggle } from './ui'
 import { useT } from '../i18n'
 import {
   buildEnvelope,
@@ -29,6 +29,7 @@ export default function SyncDialog({ onClose }: { onClose: () => void }) {
   const [note, setNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [at, setAt] = useState<number | null>(lastSyncAt())
+  const [proxies, setProxies] = useState(true)
 
   function createCode() {
     const fresh = newSyncCode()
@@ -54,7 +55,10 @@ export default function SyncDialog({ onClose }: { onClose: () => void }) {
     setError(null)
     setNote(null)
     try {
-      const built = await buildEnvelope(code, project, assets)
+      const built = await buildEnvelope(code, project, assets, {
+        proxies,
+        onProgress: (done, total) => setNote(t('sync.preparingProxy', { i: done, n: total })),
+      })
       const envelope = built.envelope
       const bytes = await pushSlot(code, envelope)
       markSynced()
@@ -90,10 +94,13 @@ export default function SyncDialog({ onClose }: { onClose: () => void }) {
       setProject(pulled.project, pulled.assets)
       rememberCode(target)
       setCode(target)
+      const proxyCount = Object.values(pulled.assets).filter((a) => a.proxy).length
       setNote(
-        pulled.meta.mediaSkipped.length
-          ? t('sync.pulledPartial', { name: pulled.meta.name, skipped: pulled.meta.mediaSkipped.length })
-          : t('sync.pulled', { name: pulled.meta.name, n: pulled.meta.mediaIncluded }),
+        proxyCount
+          ? t('sync.pulledProxy', { name: pulled.meta.name, n: proxyCount })
+          : pulled.meta.mediaSkipped.length
+            ? t('sync.pulledPartial', { name: pulled.meta.name, skipped: pulled.meta.mediaSkipped.length })
+            : t('sync.pulled', { name: pulled.meta.name, n: pulled.meta.mediaIncluded }),
       )
     } catch (e: any) {
       const key = e?.message === 'empty' ? 'sync.err.empty' : 'sync.err.failed'
@@ -142,6 +149,8 @@ export default function SyncDialog({ onClose }: { onClose: () => void }) {
               )}
             </div>
 
+            <Toggle label={t('sync.proxies')} value={proxies} onChange={setProxies} />
+            <p className="text-[10px] leading-relaxed text-neutral-500">{t('sync.proxiesHint')}</p>
             <Btn onClick={push} disabled={!!busy} className="!border-accent !bg-accent !text-black">
               <CloudUpload size={13} /> {busy === 'push' ? t('sync.pushing') : t('sync.push')}
             </Btn>

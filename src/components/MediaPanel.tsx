@@ -170,7 +170,10 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
                         {a.kind === 'image' ? t('media.image') : formatTime(a.duration, false)}
                       </span>
                     </div>
-                    <div className="truncate px-1.5 py-1 text-left text-[10px] text-neutral-300">{a.name}</div>
+                    <div className="truncate px-1.5 py-1 text-left text-[10px] text-neutral-300">
+                      {a.name}
+                      {a.proxy && <span className="ms-1 rounded bg-accent/20 px-1 text-[8px] font-semibold text-accent">{t('media.proxy')}</span>}
+                    </div>
                     <div className="px-1.5 pb-1 text-left text-[9px] text-neutral-500">
                       {a.kind === 'image' ? <span dir="ltr">{`${a.width}×${a.height}`}</span> : formatBytes(a.size)}
                     </div>

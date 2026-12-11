@@ -1,4 +1,5 @@
 import type { MediaAsset, Project } from '../types'
+import { makeProxy } from './proxy'
 
 /**
  * Project sync without an account.
@@ -13,6 +14,18 @@ const SALT = 'cutroom-sync-v1'
 const ITERATIONS = 200_000
 /** base64 grows by a third and the slot cap is 24 MB, so media stops here. */
 const MAX_MEDIA_BYTES = 14 * 1024 * 1024
+
+/** ?syncBudget=<bytes> shrinks the slot budget so the proxy path can be tested with small files. */
+function mediaBudget(): number {
+  try {
+    const raw = new URLSearchParams(location.search).get('syncBudget')
+    const n = raw ? Number(raw) : 0
+    if (Number.isFinite(n) && n > 0) return n
+  } catch {
+    /* no location: use the real budget */
+  }
+  return MAX_MEDIA_BYTES
+}
 const CODE_KEY = 'cutroom.sync.code'
 const AT_KEY = 'cutroom.sync.at'
 
@@ -71,6 +84,8 @@ export interface SyncMedia {
   thumbnail: string | null
   peaks: number[]
   b64: string
+  /** arrived as a smaller preview, not the master */
+  proxy?: boolean
 }
 
 export interface SyncMeta {
@@ -98,19 +113,33 @@ export async function buildEnvelope(
   code: string,
   project: Project,
   assets: Record<string, MediaAsset>,
+  opts: { proxies?: boolean; onProgress?: (done: number, total: number) => void } = {},
 ): Promise<{ envelope: SyncEnvelope; meta: SyncMeta }> {
   const used = Array.from(new Set(project.clips.map((c) => c.assetId).filter(Boolean) as string[]))
   const media: SyncMedia[] = []
   const skipped: string[] = []
   let bytes = 0
+  let done = 0
   for (const id of used) {
     const a = assets[id]
     if (!a) continue
-    if (bytes + a.size > MAX_MEDIA_BYTES) {
+    let blob: Blob = a.blob
+    let proxy = false
+    if (opts.proxies && a.kind === 'video' && bytes + a.size > mediaBudget()) {
+      const made = await makeProxy(a).catch(() => null)
+      if (made && made.blob.size < a.size) {
+        blob = made.blob
+        proxy = true
+      }
+    }
+    if (bytes + blob.size > mediaBudget()) {
       skipped.push(a.name)
+      done++
+      opts.onProgress?.(done, used.length)
       continue
     }
-    bytes += a.size
+    bytes += blob.size
+    opts.onProgress?.(done++, used.length)
     media.push({
       id: a.id,
       name: a.name,
@@ -119,10 +148,11 @@ export async function buildEnvelope(
       duration: a.duration,
       width: a.width,
       height: a.height,
-      size: a.size,
+      size: proxy ? blob.size : a.size,
       thumbnail: a.thumbnail,
       peaks: a.peaks,
-      b64: bytesToBase64(new Uint8Array(await a.blob.arrayBuffer())),
+      b64: bytesToBase64(new Uint8Array(await blob.arrayBuffer())),
+      ...(proxy ? { proxy: true } : {}),
     })
   }
   const meta: SyncMeta = {
@@ -187,6 +217,7 @@ export async function pullSlot(
       size: m.size,
       blob,
       url: URL.createObjectURL(blob),
+      ...(m.proxy ? { proxy: true } : {}),
     }
   }
   return { project: payload.project, assets, meta: payload.meta }
