@@ -51,6 +51,18 @@ export default function App() {
     }
   }, [project, assets, notify])
 
+  // ?measure=effects reports how far each clip effect moves the frame
+  useEffect(() => {
+    if (!window.location.search.includes('measure=effects')) return
+    void (async () => {
+      const { measureEffects } = await import('../lib/effectMeasure')
+      const report = await measureEffects()
+      ;(window as unknown as Record<string, unknown>).__effectReport = report
+      // eslint-disable-next-line no-console
+      console.log('EFFECT_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return

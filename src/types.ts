@@ -60,6 +60,14 @@ export interface TextProps {
   highlight: boolean
 }
 
+export type EffectKind = 'none' | 'grain' | 'scanlines' | 'vhs' | 'glitch' | 'lightleak' | 'halation' | 'flicker'
+
+export interface ClipEffect {
+  kind: EffectKind
+  /** 0..1 */
+  amount: number
+}
+
 export type MaskShape = 'none' | 'linear' | 'rect' | 'circle' | 'band'
 
 export interface Mask {
@@ -110,6 +118,7 @@ export interface Clip {
   filters: Filters
   crop: Crop
   mask: Mask
+  effect: ClipEffect
   flipH: boolean
   flipV: boolean
   blendMode: GlobalCompositeOperation

@@ -1,4 +1,4 @@
-import type { Clip, Filters, Keyframe, Mask, MediaAsset, Project, Track, Transition } from '../types'
+import type { Clip, ClipEffect, Filters, Keyframe, Mask, MediaAsset, Project, Track, Transition } from '../types'
 import { transitionSpec } from './transitions'
 import { easeValue } from './transitionTypes'
 import { frameSize } from '../types'
@@ -328,6 +328,11 @@ function drawVisual(
     drawIt(el)
   }
   ctx.filter = 'none'
+  if (clip.effect && clip.effect.kind !== 'none') {
+    ctx.save()
+    applyClipEffect(ctx, clip.effect, dw, dh, time, { el, sx: cropX, sy: cropY, sw: cropW, sh: cropH })
+    ctx.restore()
+  }
   applyGrade(ctx, clip.filters, dw, dh, alpha, {
     el,
     sx: cropX,
@@ -733,4 +738,121 @@ export async function prepareFrame(
     }
   }
   await Promise.all(jobs)
+}
+
+/**
+ * Clip effects: a structural pass over the clip's own rectangle, separate from
+ * the colour grade. Each one is a primitive with an amount, drawn in the clip's
+ * local space so it follows the clip's transform.
+ */
+export function applyClipEffect(
+  ctx: CanvasRenderingContext2D,
+  effect: ClipEffect,
+  w: number,
+  h: number,
+  time: number,
+  source: { el: CanvasImageSource; sx: number; sy: number; sw: number; sh: number } | null,
+) {
+  const a = Math.max(0, Math.min(1, effect.amount))
+  if (effect.kind === 'none' || a <= 0) return
+  const seed = Math.floor(time * 24)
+  const rand = (i: number) => {
+    const x = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453
+    return x - Math.floor(x)
+  }
+  ctx.save()
+  ctx.filter = 'none'
+  switch (effect.kind) {
+    case 'grain': {
+      // dots scale with the clip, so the grain reads at any frame size
+      const size = Math.max(1, h * 0.0035)
+      const dots = Math.round(((w * h) / 1400) * a)
+      ctx.globalAlpha = 0.18 * a + 0.06
+      for (let i = 0; i < dots; i++) {
+        const x = (rand(i) - 0.5) * w
+        const y = (rand(i + 5000) - 0.5) * h
+        const tone = rand(i + 9000)
+        ctx.fillStyle = tone > 0.5 ? '#ffffff' : '#000000'
+        ctx.fillRect(x, y, size, size)
+      }
+      break
+    }
+    case 'scanlines': {
+      const step = Math.max(2, Math.round(6 - a * 4))
+      ctx.globalAlpha = 0.10 + a * 0.28
+      ctx.fillStyle = '#000000'
+      for (let y = -h / 2; y < h / 2; y += step) ctx.fillRect(-w / 2, y, w, 1)
+      break
+    }
+    case 'vhs': {
+      if (source) {
+        ctx.globalCompositeOperation = 'screen'
+        ctx.globalAlpha = 0.25 * a
+        ctx.fillStyle = '#ff0033'
+        ctx.fillRect(-w / 2 - a * 6, -h / 2, w, h)
+        ctx.fillStyle = '#00ffe0'
+        ctx.fillRect(-w / 2 + a * 6, -h / 2, w, h)
+      }
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.globalAlpha = 0.10 + a * 0.30
+      ctx.fillStyle = '#000000'
+      for (let y = -h / 2; y < h / 2; y += 3) ctx.fillRect(-w / 2, y, w, 1)
+      const bandY = ((time * 220) % (h + 80)) - h / 2 - 40
+      ctx.globalAlpha = 0.10 * a
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(-w / 2, bandY, w, 24)
+      break
+    }
+    case 'glitch': {
+      if (source) {
+        const slices = Math.round(3 + a * 7)
+        for (let i = 0; i < slices; i++) {
+          const sy = source.sy + (source.sh / slices) * i
+          const sh = source.sh / slices
+          const dy = -h / 2 + (h / slices) * i
+          const dx = (rand(i) - 0.5) * w * 0.25 * a
+          ctx.globalAlpha = 0.85
+          try {
+            ctx.drawImage(source.el, source.sx, sy, source.sw, sh, dx - w / 2, dy, w, sh * (h / source.sh))
+          } catch {
+            /* source not ready */
+          }
+        }
+      }
+      break
+    }
+    case 'lightleak': {
+      const g = ctx.createRadialGradient(-w * 0.35, -h * 0.3, 0, -w * 0.35, -h * 0.3, Math.max(w, h) * 0.9)
+      g.addColorStop(0, `rgba(255,140,40,${0.55 * a})`)
+      g.addColorStop(0.45, `rgba(255,90,40,${0.18 * a})`)
+      g.addColorStop(1, 'rgba(255,60,0,0)')
+      ctx.globalCompositeOperation = 'screen'
+      ctx.fillStyle = g
+      ctx.fillRect(-w / 2, -h / 2, w, h)
+      break
+    }
+    case 'halation': {
+      if (source) {
+        ctx.globalCompositeOperation = 'screen'
+        ctx.globalAlpha = 0.35 * a
+        ctx.filter = `blur(${Math.max(2, w * 0.012)}px) brightness(1.2)`
+        try {
+          ctx.drawImage(source.el, source.sx, source.sy, source.sw, source.sh, -w / 2, -h / 2, w, h)
+        } catch {
+          /* source not ready */
+        }
+      }
+      break
+    }
+    case 'flicker': {
+      const f = 0.5 + 0.5 * Math.sin(time * 22)
+      ctx.globalAlpha = 0.10 * a + 0.22 * a * f
+      ctx.fillStyle = '#000000'
+      ctx.fillRect(-w / 2, -h / 2, w, h)
+      break
+    }
+    default:
+      break
+  }
+  ctx.restore()
 }

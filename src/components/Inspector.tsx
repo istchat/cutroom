@@ -276,6 +276,32 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
 
       {isVisual && clip.type !== 'text' && clip.type !== 'sticker' && (
         <>
+        <Section title={t('insp.effects')} defaultOpen={false}>
+          <div className="mb-1 flex flex-wrap gap-1">
+            {(['none', 'grain', 'scanlines', 'vhs', 'glitch', 'lightleak', 'halation', 'flicker'] as const).map((kind) => (
+              <button
+                key={kind}
+                onClick={() => updateClip(clip.id, { effect: { kind, amount: clip.effect?.amount ?? 0.5 } })}
+                className={`rounded border px-2 py-1 text-[10px] ${
+                  (clip.effect?.kind || 'none') === kind ? 'border-accent bg-accent/15 text-accent' : 'border-ink-700 bg-ink-800 text-neutral-300'
+                }`}
+              >
+                {t(`fx.${kind}` as StringKey)}
+              </button>
+            ))}
+          </div>
+          {clip.effect && clip.effect.kind !== 'none' && (
+            <Slider
+              label={t('fx.amount')}
+              min={0}
+              max={1}
+              step={0.01}
+              value={clip.effect.amount}
+              onChange={(v) => updateClip(clip.id, { effect: { kind: clip.effect!.kind, amount: v } })}
+            />
+          )}
+        </Section>
+
         <Section title={t('insp.mask')} defaultOpen={false}>
           <div className="mb-1 flex flex-wrap gap-1">
             {(['none', 'linear', 'rect', 'circle', 'band'] as const).map((shape) => (
