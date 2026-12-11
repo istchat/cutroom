@@ -3,6 +3,7 @@ import { Diamond, Trash2, Type, Music2, Film, Sticker as StickerIcon, Sparkles }
 import { useEditor, DEFAULT_FILTERS } from '../store'
 import type { Clip, Filters, TransitionType } from '../types'
 import { ANIM_PRESETS, animationKeyframes } from './inspectorAnimations'
+import { filtersCss } from '../lib/render'
 import { ASPECTS, type AspectKey } from '../types'
 import { Btn, Color, Num, Row, Section, Select, Slider, Toggle } from './ui'
 import { useT, type StringKey } from '../i18n'
@@ -31,6 +32,11 @@ const FILTER_PRESETS: { name: StringKey; f: Partial<Filters> }[] = [
   { name: 'filter.cinema', f: { contrast: 1.15, saturation: 0.9, vignette: 0.35, brightness: 0.98 } },
   { name: 'filter.vintage', f: { sepia: 0.35, contrast: 0.95, saturation: 0.85, vignette: 0.4 } },
   { name: 'filter.dream', f: { brightness: 1.08, saturation: 1.1, blur: 0.6 } },
+  { name: 'filter.sunset', f: { brightness: 1.05, contrast: 1.1, saturation: 1.3, hue: -18, sepia: 0.18, vignette: 0.2 } },
+  { name: 'filter.teal', f: { brightness: 1.02, contrast: 1.12, saturation: 1.05, hue: 14, sepia: 0.06 } },
+  { name: 'filter.retro', f: { brightness: 1.04, contrast: 0.92, saturation: 0.78, sepia: 0.22, vignette: 0.3 } },
+  { name: 'filter.pop', f: { brightness: 1.08, contrast: 1.28, saturation: 1.6 } },
+  { name: 'filter.night', f: { brightness: 0.86, contrast: 1.2, saturation: 0.9, hue: 8, vignette: 0.35 } },
 ]
 
 const TEXT_PRESETS: { name: StringKey; patch: Partial<NonNullable<Clip['text']>> }[] = [
@@ -286,12 +292,29 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
 
       {isVisual && (
         <Section title={t('insp.filters')} defaultOpen={false}>
-          <div className="mb-2 flex flex-wrap gap-1">
-            {FILTER_PRESETS.map((p) => (
-              <Btn key={p.name} size="sm" onClick={() => updateFilters(clip.id, { ...DEFAULT_FILTERS, ...p.f })}>
-                {t(p.name)}
-              </Btn>
-            ))}
+          <div className="mb-2 grid grid-cols-3 gap-1.5">
+            {FILTER_PRESETS.map((p) => {
+              const preset = { ...DEFAULT_FILTERS, ...p.f }
+              const active = (Object.keys(preset) as (keyof Filters)[]).every((k) => Math.abs(Number(clip.filters[k]) - Number(preset[k])) < 0.011)
+              return (
+                <button
+                  key={p.name}
+                  onClick={() => updateFilters(clip.id, preset)}
+                  className={`overflow-hidden rounded border text-left ${active ? 'border-accent' : 'border-ink-700'}`}
+                >
+                  <div
+                    className="h-11 w-full bg-ink-800 bg-cover bg-center"
+                    style={{
+                      filter: filtersCss(preset),
+                      backgroundImage: asset?.thumbnail ? `url(${asset.thumbnail})` : 'linear-gradient(135deg,#ff6b1a,#2b2b31 55%,#7cf9ff)',
+                    }}
+                  />
+                  <div className={`truncate px-1 py-0.5 text-[9px] ${active ? 'bg-accent/15 text-accent' : 'bg-ink-800 text-neutral-300'}`}>
+                    {t(p.name)}
+                  </div>
+                </button>
+              )
+            })}
           </div>
           <Slider label={t('insp.bright')} min={0.2} max={2} step={0.01} value={clip.filters.brightness} onChange={(v) => updateFilters(clip.id, { brightness: v })} />
           <Slider label={t('insp.contrast')} min={0.2} max={2.5} step={0.01} value={clip.filters.contrast} onChange={(v) => updateFilters(clip.id, { contrast: v })} />

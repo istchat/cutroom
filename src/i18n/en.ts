@@ -190,6 +190,11 @@ export const en = {
   'filter.cinema': 'Cinema',
   'filter.vintage': 'Vintage',
   'filter.dream': 'Dream',
+  'filter.sunset': 'Sunset',
+  'filter.teal': 'Teal',
+  'filter.retro': 'Retro',
+  'filter.pop': 'Pop',
+  'filter.night': 'Night',
 
   'tp.boldWhite': 'Bold white',
   'tp.captionBar': 'Caption bar',

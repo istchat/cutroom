@@ -192,6 +192,11 @@ export const ar: Record<StringKey, string> = {
   'filter.cinema': 'سينما',
   'filter.vintage': 'قديم',
   'filter.dream': 'حلم',
+  'filter.sunset': 'غروب',
+  'filter.teal': 'فيروزي',
+  'filter.retro': 'ريترو',
+  'filter.pop': 'بوب',
+  'filter.night': 'ليلي',
 
   'tp.boldWhite': 'أبيض عريض',
   'tp.captionBar': 'شريط كابشن',
