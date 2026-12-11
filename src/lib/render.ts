@@ -4,6 +4,7 @@ import { easeValue } from './transitionTypes'
 import { frameSize } from '../types'
 import { activeClipOnTrack, clipsOnTrack } from '../store'
 import { ElementPool, waitReady } from './elements'
+import { gradeRect, transformedBox, wheelsActive } from './grade'
 
 export function sourceTime(clip: Clip, time: number): number {
   const local = Math.max(0, Math.min(clip.duration, time - clip.start))
@@ -361,6 +362,7 @@ function drawVisual(
     dw,
     dh,
   })
+  if (clip.wheels && wheelsActive(clip.wheels)) gradeRect(ctx, transformedBox(ctx, dw, dh), clip.wheels)
   ctx.restore()
 
   if (clip.filters.vignette > 0) {
@@ -815,6 +817,7 @@ function applyAdjustmentLayer(
     applyClipEffect(ctx, clip.effect, cw, ch, time, { el: tmp as CanvasImageSource, sx: 0, sy: 0, sw: cw, sh: ch })
   }
   applyGrade(ctx, clip.filters, cw, ch, 1, source)
+  if (clip.wheels && wheelsActive(clip.wheels)) gradeRect(ctx, { x: 0, y: 0, w: cw, h: ch }, clip.wheels)
   ctx.restore()
 }
 

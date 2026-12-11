@@ -6,6 +6,7 @@ import { ANIM_BY_ID } from '../lib/animations'
 import { animationKeyframes } from '../lib/animationTypes'
 import AnimationPicker from './inspector/AnimationPicker'
 import EffectsSection from './inspector/EffectsSection'
+import ColorWheels from './inspector/ColorWheels'
 import FilterGrid from './inspector/FilterGrid'
 import TransitionPicker from './inspector/TransitionPicker'
 import { ASPECTS, type AspectKey } from '../types'
@@ -294,6 +295,9 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       {isVisual && clip.type !== 'text' && clip.type !== 'sticker' && (
         <>
         <EffectsSection clip={clip} onChange={(effect) => updateClip(clip.id, { effect })} />
+        <Section title={t('insp.wheels')} defaultOpen={false}>
+          <ColorWheels value={clip.wheels} onChange={(wheels) => updateClip(clip.id, { wheels })} />
+        </Section>
         {!isLayer && <Section title={t('insp.mask')} defaultOpen={false}>
           <div className="mb-1 flex flex-wrap gap-1">
             {(['none', 'linear', 'rect', 'circle', 'band'] as const).map((shape) => (

@@ -123,6 +123,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=wheels reports the cost per frame and what each wheel actually moves
+  useEffect(() => {
+    if (!window.location.search.includes('measure=wheels')) return
+    void (async () => {
+      const { measureWheels } = await import('../lib/wheelMeasure')
+      const report = await measureWheels()
+      ;(window as unknown as Record<string, unknown>).__wheelReport = report
+      // eslint-disable-next-line no-console
+      console.log('WHEEL_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return

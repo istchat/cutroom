@@ -363,6 +363,11 @@ export const en = {
   'ease.in': 'Ease in',
   'ease.out': 'Ease out',
   'ease.hold': 'Hold',
+  'insp.wheels': 'Colour wheels',
+  'wheel.lift': 'Lift (shadows)',
+  'wheel.gamma': 'Gamma (midtones)',
+  'wheel.gain': 'Gain (highlights)',
+  'wheel.reset': 'Reset wheels',
 }
 
 export type StringKey = keyof typeof en

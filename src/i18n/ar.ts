@@ -364,4 +364,9 @@ export const ar: Record<StringKey, string> = {
   'ease.in': 'داخل',
   'ease.out': 'خارج',
   'ease.hold': 'ثابت',
+  'insp.wheels': 'عجلات الألوان',
+  'wheel.lift': 'الظلال',
+  'wheel.gamma': 'النصفيات',
+  'wheel.gain': 'الإضاءات',
+  'wheel.reset': 'إعادة ضبط',
 }

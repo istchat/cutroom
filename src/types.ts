@@ -127,6 +127,7 @@ export interface Clip {
   crop: Crop
   mask: Mask
   effect: ClipEffect
+  wheels?: import('./lib/grade').Wheels
   flipH: boolean
   flipV: boolean
   blendMode: GlobalCompositeOperation
