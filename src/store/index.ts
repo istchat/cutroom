@@ -14,6 +14,7 @@ import {
   normalizeProject,
   projectDuration,
 } from './model'
+import type { Template } from '../components/templates'
 import { applyTrim, clipFromAsset, detachedAudioClip, splitClipInPlace } from './ops'
 
 export {
@@ -56,6 +57,7 @@ export interface EditorState {
   removeAsset: (id: string) => void
   addClipFromAsset: (assetId: string, trackId?: string, at?: number) => string | null
   addText: (at?: number) => string
+  applyTemplate: (tpl: Template, textFor: (key: any) => string) => void
   addSticker: (emoji: string, at?: number) => string
   updateClip: (id: string, patch: Partial<Clip>, opts?: { history?: boolean }) => void
   updateText: (id: string, patch: Partial<TextProps>) => void
@@ -178,6 +180,35 @@ export const useEditor = create<EditorState>((set, get) => {
       commit((p) => { p.clips.push(clip) })
       set({ selectedId: clip.id, selectedIds: [clip.id] })
       return clip.id
+    },
+
+    applyTemplate: (tpl, textFor) => {
+      const s = get()
+      const textTrack = s.project.tracks.find((t) => t.kind === 'text') || s.project.tracks[0]
+      const clips: Clip[] = tpl.layers.map((layer, i) => {
+        const clip = mkClip({
+          trackId: textTrack.id,
+          type: 'text',
+          name: textFor(layer.content),
+          start: 0,
+          duration: 4,
+          text: { ...defaultText(), ...layer.patch, content: textFor(layer.content) } as TextProps,
+        })
+        clip.transform = { ...clip.transform, y: layer.y, scale: layer.scale }
+        if (tpl.fadeIn) {
+          clip.keyframes = [
+            { time: 0, x: 0, y: layer.y, scale: layer.scale * 0.94, rotation: 0, opacity: 0 },
+            { time: 0.6, x: 0, y: layer.y, scale: layer.scale, rotation: 0, opacity: 1 },
+          ]
+        }
+        return clip
+      })
+      commit((p) => {
+        p.aspect = tpl.aspect
+        p.background = { ...p.background, type: 'color', color: tpl.bg }
+        p.clips.push(...clips)
+      })
+      set({ selectedId: clips[clips.length - 1]?.id ?? null, selectedIds: clips.length ? [clips[clips.length - 1].id] : [] })
     },
 
     addSticker: (emoji, at) => {

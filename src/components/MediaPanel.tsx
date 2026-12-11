@@ -4,6 +4,7 @@ import { useEditor } from '../store'
 import { probeFiles, formatTime, formatBytes } from '../lib/media'
 import { Btn } from './ui'
 import { useT, type StringKey } from '../i18n'
+import { TEMPLATES } from './templates'
 
 const STICKER_GROUPS: { key: StringKey; items: string[] }[] = [
   {
@@ -24,15 +25,16 @@ const STICKER_GROUPS: { key: StringKey; items: string[] }[] = [
   },
 ]
 
-export default function MediaPanel({ initialTab = 'media' }: { initialTab?: 'media' | 'stickers' }) {
+export default function MediaPanel({ initialTab = 'media' }: { initialTab?: 'media' | 'stickers' | 'templates' }) {
   const t = useT()
   const assets = useEditor((s) => s.assets)
   const addAssets = useEditor((s) => s.addAssets)
   const removeAsset = useEditor((s) => s.removeAsset)
   const addClipFromAsset = useEditor((s) => s.addClipFromAsset)
   const addSticker = useEditor((s) => s.addSticker)
+  const applyTemplate = useEditor((s) => s.applyTemplate)
   const fileRef = useRef<HTMLInputElement>(null)
-  const [tab, setTab] = useState<'media' | 'stickers'>(initialTab)
+  const [tab, setTab] = useState<'media' | 'stickers' | 'templates'>(initialTab)
   const [busy, setBusy] = useState(false)
 
   const list = Object.values(assets)
@@ -62,6 +64,12 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: 'med
           className={`flex-1 rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'stickers' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
         >
           {t('media.stickers')}
+        </button>
+        <button
+          onClick={() => setTab('templates')}
+          className={`flex-1 rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'templates' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
+        >
+          {t('tpl.title')}
         </button>
       </div>
 
@@ -136,6 +144,36 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: 'med
           <div className="mt-1 rounded border border-ink-700 p-2 text-[10px] leading-relaxed text-neutral-500">
             <Sparkles size={11} className="mb-1 inline text-accent" /> {t('media.stickerNote')}
           </div>
+        </div>
+      )}
+
+      {tab === 'templates' && (
+        <div className="flex-1 overflow-y-auto p-2">
+          <div className="mb-2 grid grid-cols-2 gap-2">
+            {TEMPLATES.map((tpl) => (
+              <button
+                key={tpl.key}
+                onClick={() => applyTemplate(tpl, (k) => t(k))}
+                className="overflow-hidden rounded border border-ink-700 bg-ink-850 text-left active:border-accent"
+              >
+                <div className="flex h-16 items-center justify-center bg-ink-900 p-1.5">
+                  <div
+                    className="flex h-full items-center justify-center rounded-sm border border-ink-700 text-[8px] text-neutral-400"
+                    style={{
+                      aspectRatio: tpl.aspect.replace(':', ' / '),
+                      backgroundColor: tpl.bg,
+                      maxHeight: '100%',
+                      maxWidth: '100%',
+                    }}
+                  >
+                    {tpl.layers[0] ? t(tpl.layers[0].content).slice(0, 12) : ''}
+                  </div>
+                </div>
+                <div className="truncate px-1.5 py-1 text-[10px] text-neutral-300">{t(tpl.key)}</div>
+              </button>
+            ))}
+          </div>
+          <div className="rounded border border-ink-700 p-2 text-[10px] leading-relaxed text-neutral-500">{t('tpl.note')}</div>
         </div>
       )}
     </div>
