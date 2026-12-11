@@ -464,6 +464,16 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
       </div>
+
+      {compact && (
+        <button
+          onClick={() => addTrack('video')}
+          className="flex min-h-9 flex-1 items-center justify-center gap-1.5 border-t border-dashed border-ink-800 text-[10px] text-neutral-600 active:text-accent"
+          title={t('tl.addVideoTrack')}
+        >
+          <Plus size={12} /> {t('tl.track')}
+        </button>
+      )}
     </div>
   )
 }
