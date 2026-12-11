@@ -48,6 +48,7 @@ export interface EditorState {
   setBackground: (patch: Partial<Project['background']>) => void
   setFps: (fps: number) => void
   setSelected: (id: string | null, additive?: boolean) => void
+  setPrimary: (id: string) => void
   setTime: (t: number) => void
   setPlaying: (b: boolean) => void
   setZoom: (z: number) => void
@@ -124,6 +125,12 @@ export const useEditor = create<EditorState>((set, get) => {
     setAspect: (a) => commit((p) => { p.aspect = a }),
     setBackground: (patch) => commit((p) => { p.background = { ...p.background, ...patch } }, 'bg'),
     setFps: (fps) => commit((p) => { p.fps = fps }),
+    setPrimary: (id) => {
+      const s = get()
+      if (s.selectedIds.includes(id)) return set({ selectedId: id })
+      return set({ selectedId: id, selectedIds: [id] })
+    },
+
     setSelected: (id, additive) => {
       if (!id) return set({ selectedId: null, selectedIds: [] })
       const s = get()

@@ -114,7 +114,10 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
   const onClipPointerDown = (e: React.PointerEvent, clip: Clip, mode: Drag['mode']) => {
     e.stopPropagation()
     e.preventDefault()
-    setSelected(clip.id, e.shiftKey || e.metaKey || e.ctrlKey)
+    const additive = e.shiftKey || e.metaKey || e.ctrlKey
+    const st = useEditor.getState()
+    if (!additive && st.selectedIds.length > 1 && st.selectedIds.includes(clip.id)) st.setPrimary(clip.id)
+    else setSelected(clip.id, additive)
     const d: Drag = {
       mode,
       id: clip.id,
