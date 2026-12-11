@@ -42,7 +42,7 @@ export default function MobileShell({
   )
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-ink-950">
+    <div className="flex h-full flex-col overflow-x-hidden overflow-y-hidden bg-ink-950">
       <TopBar onSave={onSave} onOpenProjects={onOpenProjects} onExport={onExport} saving={saving} saved={saved} compact />
       <div className="min-h-0 flex-1">
         <Preview />

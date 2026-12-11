@@ -32,7 +32,7 @@ export default function TopBar({
   const newProject = useEditor((s) => s.newProject)
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-ink-800 bg-ink-900 px-3">
+    <header className="flex h-12 w-full shrink-0 items-center gap-2 overflow-x-hidden border-b border-ink-800 bg-ink-900 px-2 md:px-3">
       <div className={`flex items-center gap-2 ${compact ? "pe-1" : "pe-2"}`}>
         <div className="flex h-6 w-6 items-center justify-center rounded bg-accent text-[13px] font-black text-black">C</div>
         <span className="text-[15px] font-bold tracking-tight text-white">
@@ -43,7 +43,7 @@ export default function TopBar({
       <input
         value={project.name}
         onChange={(e) => renameProject(e.target.value)}
-        className={`${compact ? "w-28" : "w-44"} rounded border border-transparent bg-transparent px-2 py-1 text-[12px] text-neutral-200 outline-none hover:border-ink-700 focus:border-accent`}
+        className={`${compact ? "w-24 min-w-0" : "w-44"} rounded border border-transparent bg-transparent px-1 py-1 text-[12px] text-neutral-200 outline-none hover:border-ink-700 focus:border-accent`}
       />
       <div className={`items-center gap-1 ${compact ? "hidden" : "flex"}`}>
         <Btn size="sm" title={t('top.undo')} onClick={undo} disabled={!past}>
@@ -55,10 +55,11 @@ export default function TopBar({
       </div>
       <div className={`h-5 w-px bg-ink-800 ${compact ? "hidden" : ""}`} />
       <select
+        hidden={compact}
         value={project.aspect}
         onChange={(e) => setAspect(e.target.value as AspectKey)}
         dir="ltr"
-        className="rounded border border-ink-700 bg-ink-800 px-2 py-1 text-[11px] text-neutral-200 outline-none focus:border-accent"
+        className={`${compact ? 'hidden' : ''} rounded border border-ink-700 bg-ink-800 px-2 py-1 text-[11px] text-neutral-200 outline-none focus:border-accent`}
         title={t('top.aspect')}
       >
         {Object.entries(ASPECTS).map(([k, v]) => (
@@ -73,7 +74,7 @@ export default function TopBar({
       <div className="ms-auto flex items-center gap-1.5">
         <span className={`me-1 text-[10px] text-neutral-500 ${compact ? "hidden" : ""}`}>{saving ? t('top.saving') : saved ? t('top.saved') : t('top.unsaved')}</span>
         <Btn size="sm" onClick={toggle} title={t('top.languageTip')}>
-          <Languages size={13} /> {t('top.language')}
+          <Languages size={13} /> <span className={compact ? "hidden" : ""}>{t('top.language')}</span>
         </Btn>
         <Btn size="sm" onClick={onOpenProjects} title={t('top.projectsTip')}>
           <FolderOpen size={13} /> <span className={compact ? "hidden" : ""}>{t('top.projects')}</span>
