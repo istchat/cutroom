@@ -221,11 +221,25 @@ export interface DrawOpts {
   clipFn?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
 }
 
-/** True when the text is mostly Arabic, which needs right to left layout. */
-export function isArabicText(s: string): boolean {
-  const arabic = (s.match(/[\u0600-\u06FF]/g) || []).length
-  const latin = (s.match(/[A-Za-z]/g) || []).length
-  return arabic > 0 && arabic >= latin
+/** Any Arabic letter in the string: Arabic must not be uppercased and letter spacing breaks its joins. */
+export function hasArabic(s: string): boolean {
+  return /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(s)
+}
+
+/**
+ * Paragraph direction from the first strong character, the same rule a text field
+ * uses for dir="auto" (UAX #9 rules P2 and P3). Counting letters instead put a
+ * Latin-heavy mixed line in the opposite direction to the field the user typed it
+ * in, so the same sentence laid out two ways. Inside the line the browser's own
+ * bidi still orders the runs; this only picks the paragraph direction.
+ */
+export function textDirection(s: string): 'ltr' | 'rtl' {
+  for (const ch of s) {
+    const c = ch.codePointAt(0) || 0
+    if ((c >= 0x0590 && c <= 0x08ff) || (c >= 0xfb1d && c <= 0xfdff) || (c >= 0xfe70 && c <= 0xfeff)) return 'rtl'
+    if ((c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a) || (c >= 0xc0 && c <= 0x24f) || (c >= 0x370 && c <= 0x58f)) return 'ltr'
+  }
+  return 'ltr'
 }
 
 function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: number, t: Clip['transform'], opts: DrawOpts) {
@@ -233,7 +247,7 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: n
   if (!text) return
   const content = text.uppercase ? text.content.toUpperCase() : text.content
   // Arabic must not be uppercased, and letter spacing breaks its joined letters
-  const rtl = isArabicText(content)
+  const rtl = hasArabic(content)
   const fontSize = text.fontSize
   const font = `${text.italic ? 'italic ' : ''}${text.fontWeight} ${fontSize}px ${text.fontFamily}`
   ctx.font = font
@@ -246,6 +260,7 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: n
   const lines: string[] = []
   for (const para of paragraphs) {
     if (!para) { lines.push(''); continue }
+    ctx.direction = textDirection(para)
     const words = para.split(' ')
     let line = ''
     for (const w of words) {
@@ -260,6 +275,7 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: n
   // a single word wider than the frame is shrunk to fit rather than run off the edge
   let fitScale = 1
   for (const line of lines) {
+    ctx.direction = textDirection(line)
     const w = ctx.measureText(line).width
     if (w > maxWidth) fitScale = Math.min(fitScale, maxWidth / w)
   }
@@ -275,6 +291,7 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: n
   ctx.globalAlpha *= (t.opacity ?? 1) * (opts.alpha ?? 1)
   let y = -totalH / 2 + lh / 2
   for (const line of lines) {
+    ctx.direction = textDirection(line)
     const w = ctx.measureText(line).width
     if (text.backgroundColor && text.backgroundColor !== 'transparent') {
       ctx.fillStyle = text.backgroundColor
