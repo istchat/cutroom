@@ -383,12 +383,25 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
 
       {isVisual && clip.type !== 'text' && clip.type !== 'sticker' && (
         <Section title={t('insp.transitions')} defaultOpen={false}>
-          <Select
-            label={t('insp.in')}
-            value={clip.transitionIn?.type || 'none'}
-            onChange={(v) => setTransition(clip.id, 'in', v === 'none' ? null : { type: v as TransitionType, duration: clip.transitionIn?.duration || 0.5 })}
-            options={TRANSITIONS.map((o) => ({ value: o.value, label: t(o.label) }))}
-          />
+          <div className="mb-1 text-[11px] text-neutral-400">{t('insp.in')}</div>
+          <div className="mb-1 flex flex-wrap gap-1">
+            {TRANSITIONS.map((o) => {
+              const active = (clip.transitionIn?.type || 'none') === o.value
+              return (
+                <button
+                  key={'in' + o.value}
+                  onClick={() =>
+                    setTransition(clip.id, 'in', o.value === 'none' ? null : { type: o.value, duration: clip.transitionIn?.duration || 0.5 })
+                  }
+                  className={`rounded border px-2 py-1 text-[10px] ${
+                    active ? 'border-accent bg-accent/15 text-accent' : 'border-ink-700 bg-ink-800 text-neutral-300'
+                  }`}
+                >
+                  {t(o.label)}
+                </button>
+              )
+            })}
+          </div>
           {clip.transitionIn && clip.transitionIn.type !== 'none' && (
             <Slider
               label={t('insp.inDur')}
@@ -399,12 +412,25 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
               onChange={(v) => setTransition(clip.id, 'in', { type: clip.transitionIn!.type, duration: v })}
             />
           )}
-          <Select
-            label={t('insp.out')}
-            value={clip.transitionOut?.type || 'none'}
-            onChange={(v) => setTransition(clip.id, 'out', v === 'none' ? null : { type: v as TransitionType, duration: clip.transitionOut?.duration || 0.5 })}
-            options={TRANSITIONS.map((o) => ({ value: o.value, label: t(o.label) }))}
-          />
+          <div className="mb-1 mt-2 text-[11px] text-neutral-400">{t('insp.out')}</div>
+          <div className="mb-1 flex flex-wrap gap-1">
+            {TRANSITIONS.map((o) => {
+              const active = (clip.transitionOut?.type || 'none') === o.value
+              return (
+                <button
+                  key={'out' + o.value}
+                  onClick={() =>
+                    setTransition(clip.id, 'out', o.value === 'none' ? null : { type: o.value, duration: clip.transitionOut?.duration || 0.5 })
+                  }
+                  className={`rounded border px-2 py-1 text-[10px] ${
+                    active ? 'border-accent bg-accent/15 text-accent' : 'border-ink-700 bg-ink-800 text-neutral-300'
+                  }`}
+                >
+                  {t(o.label)}
+                </button>
+              )
+            })}
+          </div>
           <p className="mt-1 text-[10px] text-neutral-500">
             {t('insp.transitionNote')}
           </p>
