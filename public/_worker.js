@@ -153,15 +153,80 @@ async function serveAsset(request, env) {
 
 const WHISPER_MODELS = new Set(['@cf/openai/whisper', '@cf/openai/whisper-large-v3-turbo'])
 
+/** A provider that answers 429, 402, 403 or 5xx is out of allowance or down: try the next one. */
+function nextProvider(status) {
+  return status === 429 || status === 402 || status === 403 || status === 401 || status >= 500
+}
+
+async function viaGroq(bytes, language) {
+  const key = env.GROQ_API_KEY
+  if (!key) return null
+  const form = new FormData()
+  form.append('file', new Blob([bytes], { type: 'audio/wav' }), 'audio.wav')
+  form.append('model', 'whisper-large-v3')
+  form.append('response_format', 'verbose_json')
+  form.append('timestamp_granularities[]', 'segment')
+  if (language && language !== 'auto') form.append('language', language)
+  const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${key}` },
+    body: form,
+  })
+  if (!res.ok) return { error: res.status, message: (await res.text()).slice(0, 300) }
+  const data = await res.json()
+  const segments = (data.segments || []).map((s) => ({ start: s.start, end: s.end, text: s.text }))
+  return { text: data.text || '', segments }
+}
+
+async function viaDeepgram(bytes, language) {
+  const key = env.DEEPGRAM_API_KEY
+  if (!key) return null
+  const q = new URLSearchParams({ model: 'nova-3', smart_format: 'true', utterances: 'true' })
+  if (language && language !== 'auto') q.set('language', language)
+  const res = await fetch(`https://api.deepgram.com/v1/listen?${q.toString()}`, {
+    method: 'POST',
+    headers: { authorization: `Token ${key}`, 'content-type': 'audio/wav' },
+    body: bytes,
+  })
+  if (!res.ok) return { error: res.status, message: (await res.text()).slice(0, 300) }
+  const data = await res.json()
+  const alt = data?.results?.channels?.[0]?.alternatives?.[0]
+  const words = alt?.words || []
+  const segments = []
+  let line = null
+  for (const w of words) {
+    if (!line || w.start - line.end > 0.6 || line.text.split(' ').length >= 9) {
+      if (line) segments.push(line)
+      line = { start: w.start, end: w.end, text: w.punctuated_word || w.word }
+    } else {
+      line.text += ' ' + (w.punctuated_word || w.word)
+      line.end = w.end
+    }
+  }
+  if (line) segments.push(line)
+  return { text: alt?.transcript || '', segments }
+}
+
+async function viaWorkersAI(bytes, language, model) {
+  if (!env.AI) return null
+  let bin = ''
+  for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192))
+  const input = { audio: btoa(bin) }
+  if (language && language !== 'auto') input.language = language
+  const out = await env.AI.run(model, input)
+  return { text: (out && out.text) || '', segments: (out && out.segments) || null }
+}
+
 /**
- * Speech to text through Workers AI, so the model never runs in the browser and
- * the account stays server side. One chunk of audio per request.
+ * Speech to text, trying each configured provider in order. A provider that is
+ * out of allowance, rate limited or down hands the same audio to the next one,
+ * so the user never retypes anything.
  *
  *   POST /api/transcribe   form-data: audio (file), language, model
  */
-async function transcribe(request, env) {
+async function transcribe(request, env0) {
+  env = env0
   if (request.method !== 'POST') return json({ error: 'method-not-allowed' }, 405)
-  if (!env.AI) return json({ error: 'ai-binding-missing' }, 503)
   let form
   try {
     form = await request.formData()
@@ -176,39 +241,41 @@ async function transcribe(request, env) {
   const requested = String(form.get('model') || '')
   const model = WHISPER_MODELS.has(requested) ? requested : '@cf/openai/whisper-large-v3-turbo'
   const language = String(form.get('language') || '')
-  // the model takes the bytes as an array of integers or as binary, never a string
-  const mode = new URL(request.url).searchParams.get('mode') || 'base64'
-  let audio
-  if (mode === 'binary') audio = bytes.buffer
-  else if (mode === 'base64') {
-    let bin = ''
-    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192))
-    audio = btoa(bin)
-  } else audio = [...bytes]
-  const input = { audio }
-  if (language && language !== 'auto') input.language = language
-  const started = Date.now()
-  try {
-    const out = await env.AI.run(model, input)
-    return new Response(
-      JSON.stringify({
-        model,
-        text: (out && out.text) || '',
-        segments: (out && out.segments) || null,
-        words: (out && out.words) || null,
-        bytes: bytes.length,
-        ms: Date.now() - started,
-      }),
-      { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } },
-    )
-  } catch (e) {
-    return json({
-      error: 'ai-failed',
-      message: String((e && e.message) || e),
-      diag: { mode, isArray: Array.isArray(input.audio), kind: Object.prototype.toString.call(input.audio), len: bytes.length },
-    }, 502)
+  const chain = [['groq', viaGroq], ['deepgram', viaDeepgram], ['workers-ai', viaWorkersAI]]
+  const attempts = []
+  for (const [id, run] of chain) {
+    const started = Date.now()
+    try {
+      const out = await run(bytes, language, model)
+      if (!out) {
+        attempts.push({ id, skipped: 'no key' })
+        continue
+      }
+      if (out.error) {
+        attempts.push({ id, status: out.error, ms: Date.now() - started })
+        if (nextProvider(out.error)) continue
+        return json({ error: 'provider-failed', provider: id, status: out.error, message: out.message, attempts }, 502)
+      }
+      attempts.push({ id, ms: Date.now() - started })
+      return new Response(
+        JSON.stringify({
+          provider: id,
+          model: id === 'workers-ai' ? model : id === 'groq' ? 'whisper-large-v3' : 'nova-3',
+          text: out.text || '',
+          segments: out.segments || null,
+          bytes: bytes.length,
+          attempts,
+        }),
+        { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } },
+      )
+    } catch (e) {
+      attempts.push({ id, error: String((e && e.message) || e) })
+    }
   }
+  return json({ error: 'all-providers-failed', attempts }, 502)
 }
+
+let env = {}
 
 export default {
   async fetch(request, env) {
