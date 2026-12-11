@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react'
-import { Music, Film, Image as ImageIcon, Trash2, Plus, Upload, Sparkles, Captions } from 'lucide-react'
+import { Music, Film, Image as ImageIcon, Trash2, Plus, Upload, Sparkles, Captions, Mic } from 'lucide-react'
 import { useEditor } from '../store'
 import { probeFiles, formatTime, formatBytes } from '../lib/media'
 import { Btn } from './ui'
@@ -7,6 +7,7 @@ import { useT, type StringKey } from '../i18n'
 import { TEMPLATES } from './templates'
 import StockPanel from './stock/StockPanel'
 import CaptionsDialog from './CaptionsDialog'
+import VoiceOverDialog from './VoiceOverDialog'
 
 const STICKER_GROUPS: { key: StringKey; items: string[] }[] = [
   {
@@ -41,6 +42,8 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
   const [tab, setTab] = useState<PanelTab>(initialTab)
   const [busy, setBusy] = useState(false)
   const [showCaptions, setShowCaptions] = useState(false)
+  const [showVoice, setShowVoice] = useState(false)
+  const [voAt, setVoAt] = useState<number | null>(null)
 
   const list = Object.values(assets)
 
@@ -57,28 +60,28 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
 
   return (
     <div className="flex h-full flex-col bg-ink-900">
-      <div className="flex items-center gap-1 border-b border-ink-800 p-2">
+      <div className="flex flex-wrap items-center gap-1 border-b border-ink-800 p-2">
         <button
           onClick={() => setTab('media')}
-          className={`flex-1 rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'media' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
+          className={`min-w-0 flex-1 basis-[calc(50%-0.25rem)] truncate rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'media' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
         >
           {t('media.media')}
         </button>
         <button
           onClick={() => setTab('stickers')}
-          className={`flex-1 rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'stickers' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
+          className={`min-w-0 flex-1 basis-[calc(50%-0.25rem)] truncate rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'stickers' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
         >
           {t('media.stickers')}
         </button>
         <button
           onClick={() => setTab('stock')}
-          className={`flex-1 rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'stock' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
+          className={`min-w-0 flex-1 basis-[calc(50%-0.25rem)] truncate rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'stock' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
         >
           {t('stock.title')}
         </button>
         <button
           onClick={() => setTab('templates')}
-          className={`flex-1 rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'templates' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
+          className={`min-w-0 flex-1 basis-[calc(50%-0.25rem)] truncate rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'templates' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
         >
           {t('tpl.title')}
         </button>
@@ -102,6 +105,16 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
                 <Captions size={13} /> {t('cap.title')}
               </Btn>
             </div>
+            <div className="mt-1 flex gap-1">
+              <Btn className="flex-1" onClick={() => setShowVoice(true)} title={t('vo.hint')}>
+                <Mic size={13} /> {t('vo.title')}
+              </Btn>
+            </div>
+            {voAt !== null && (
+              <div className="mt-1 rounded border border-accent/40 bg-accent/10 px-2 py-1 text-[10px] text-accent-300" dir="auto">
+                {t('vo.added', { t: formatTime(voAt) })}
+              </div>
+            )}
           </div>
           <div className="flex-1 overflow-y-auto px-2 pb-2">
             {busy && <div className="pulse mb-2 rounded bg-accent/10 px-2 py-2 text-[11px] text-accent-300">{t('media.reading')}</div>}
@@ -207,6 +220,12 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
       )}
 
       {showCaptions && <CaptionsDialog onClose={() => setShowCaptions(false)} />}
+      {showVoice && (
+        <VoiceOverDialog
+          onClose={() => setShowVoice(false)}
+          onAdded={(start) => setVoAt(start)}
+        />
+      )}
     </div>
   )
 }

@@ -63,6 +63,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=voiceover proves a recorded take reaches the audio track and the export mix
+  useEffect(() => {
+    if (!window.location.search.includes('measure=voiceover')) return
+    void (async () => {
+      const { measureVoiceOver } = await import('../lib/voiceMeasure')
+      const report = await measureVoiceOver()
+      ;(window as unknown as Record<string, unknown>).__voiceReport = report
+      // eslint-disable-next-line no-console
+      console.log('VOICE_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return
