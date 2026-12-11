@@ -6,6 +6,7 @@ import Timeline from './Timeline'
 import Inspector from './Inspector'
 import ExportDialog from './ExportDialog'
 import ProjectsDialog from './ProjectsDialog'
+import SyncDialog from './SyncDialog'
 import MobileShell from './layout/MobileShell'
 import { useIsMobile } from './layout/useBreakpoint'
 import { projectDuration, useEditor } from '../store'
@@ -23,6 +24,7 @@ export default function App() {
   const isMobile = useIsMobile()
   const [showExport, setShowExport] = useState(false)
   const [showProjects, setShowProjects] = useState(false)
+  const [showSync, setShowSync] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -520,6 +522,7 @@ export default function App() {
           onSave={save}
           onOpenProjects={() => setShowProjects(true)}
           onExport={() => setShowExport(true)}
+          onSync={() => setShowSync(true)}
           saving={saving}
           saved={saved}
         />
@@ -529,6 +532,7 @@ export default function App() {
           onSave={save}
           onOpenProjects={() => setShowProjects(true)}
           onExport={() => setShowExport(true)}
+          onSync={() => setShowSync(true)}
           saving={saving}
           saved={saved}
         />
@@ -566,6 +570,7 @@ export default function App() {
 
       {showExport && <ExportDialog onClose={() => setShowExport(false)} />}
       {showProjects && <ProjectsDialog onClose={() => setShowProjects(false)} />}
+      {showSync && <SyncDialog onClose={() => setShowSync(false)} />}
     </div>
   )
 }

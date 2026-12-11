@@ -16,12 +16,14 @@ export default function MobileShell({
   onSave,
   onOpenProjects,
   onExport,
+  onSync,
   saving,
   saved,
 }: {
   onSave: () => void
   onOpenProjects: () => void
   onExport: () => void
+  onSync: () => void
   saving: boolean
   saved: boolean
 }) {
@@ -44,7 +46,7 @@ export default function MobileShell({
 
   return (
     <div className="flex h-full flex-col overflow-x-hidden overflow-y-hidden bg-ink-950">
-      <TopBar onSave={onSave} onOpenProjects={onOpenProjects} onExport={onExport} saving={saving} saved={saved} compact />
+      <TopBar onSave={onSave} onOpenProjects={onOpenProjects} onExport={onExport} onSync={onSync} saving={saving} saved={saved} compact />
       <div className="shrink-0">
         <Preview compact />
       </div>

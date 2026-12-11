@@ -5,3 +5,8 @@ pages_build_output_dir = "dist"
 # Workers AI, used only by /api/transcribe for auto captions
 [ai]
 binding = "AI"
+
+# project sync slots: encrypted envelopes only, keyed by a hash of the sync code
+[[kv_namespaces]]
+binding = "CUTROOM_SYNC"
+id = "05df1fbd29584e1598c4f04b93ac1474"

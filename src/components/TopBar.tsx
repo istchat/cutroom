@@ -1,5 +1,5 @@
 import React from 'react'
-import { Undo2, Redo2, Save, FolderOpen, Download, Plus, Globe } from 'lucide-react'
+import { Undo2, Redo2, Save, FolderOpen, Download, Plus, Globe, Cloud } from 'lucide-react'
 import { useEditor } from '../store'
 import { ASPECTS, type AspectKey } from '../types'
 import { Btn } from './ui'
@@ -9,6 +9,7 @@ export default function TopBar({
   onSave,
   onOpenProjects,
   onExport,
+  onSync,
   saving,
   saved,
   compact,
@@ -16,6 +17,7 @@ export default function TopBar({
   onSave: () => void
   onOpenProjects: () => void
   onExport: () => void
+  onSync: () => void
   saving: boolean
   saved: boolean
   compact?: boolean
@@ -77,6 +79,9 @@ export default function TopBar({
         <Btn size="sm" onClick={toggle} title={t('top.languageTip')} className={compact ? 'px-1.5' : ''}>
           <Globe size={14} />
           {compact ? <span className="text-[10px] font-semibold">{lang === 'en' ? 'AR' : 'EN'}</span> : <span>{t('top.language')}</span>}
+        </Btn>
+        <Btn size="sm" onClick={onSync} title={t('top.syncTip')}>
+          <Cloud size={13} /> <span className={compact ? "hidden" : ""}>{t('top.sync')}</span>
         </Btn>
         <Btn size="sm" onClick={onOpenProjects} title={t('top.projectsTip')}>
           <FolderOpen size={13} /> <span className={compact ? "hidden" : ""}>{t('top.projects')}</span>

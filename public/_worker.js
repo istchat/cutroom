@@ -9,6 +9,8 @@
  *   GET /api/pexels/media?u=<encoded images.pexels.com or videos.pexels.com url>
  */
 
+import { syncRoute } from './_sync.js'
+
 const MEDIA_HOSTS = new Set(['images.pexels.com', 'videos.pexels.com'])
 
 // stock audio: Internet Archive for music, Wikimedia Commons for effects.
@@ -447,6 +449,7 @@ export default {
     if (pathname === '/api/stock/audio/file') return audioFile(request)
     if (pathname === '/api/transcribe') return transcribe(request, env)
     if (pathname === '/api/translate') return translate(request, env)
+    if (pathname === '/api/sync') return syncRoute(request, env)
     return serveAsset(request, env)
   },
 }
