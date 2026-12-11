@@ -57,6 +57,7 @@ export interface EditorState {
   removeAsset: (id: string) => void
   addClipFromAsset: (assetId: string, trackId?: string, at?: number) => string | null
   addText: (at?: number) => string
+  addCaptions: (lines: string[], patch: Partial<TextProps>, perLine: number) => string[]
   applyTemplate: (tpl: Template, textFor: (key: any) => string) => void
   addSticker: (emoji: string, at?: number) => string
   updateClip: (id: string, patch: Partial<Clip>, opts?: { history?: boolean }) => void
@@ -180,6 +181,29 @@ export const useEditor = create<EditorState>((set, get) => {
       commit((p) => { p.clips.push(clip) })
       set({ selectedId: clip.id, selectedIds: [clip.id] })
       return clip.id
+    },
+
+    addCaptions: (lines, patch, perLine) => {
+      const s = get()
+      const track = s.project.tracks.find((t) => t.kind === 'text') || s.project.tracks[0]
+      const ids: string[] = []
+      const clips = lines.map((line, i) => {
+        const clip = mkClip({
+          trackId: track.id,
+          type: 'text',
+          name: line.slice(0, 24),
+          start: i * perLine,
+          duration: perLine,
+          text: { ...defaultText(), ...patch, content: line },
+        })
+        ids.push(clip.id)
+        return clip
+      })
+      commit((p) => {
+        p.clips.push(...clips)
+      })
+      set({ selectedId: ids[0] ?? null, selectedIds: ids[0] ? [ids[0]] : [] })
+      return ids
     },
 
     applyTemplate: (tpl, textFor) => {

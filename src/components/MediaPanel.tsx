@@ -1,11 +1,12 @@
 import React, { useRef, useState } from 'react'
-import { Music, Film, Image as ImageIcon, Trash2, Plus, Upload, Sparkles } from 'lucide-react'
+import { Music, Film, Image as ImageIcon, Trash2, Plus, Upload, Sparkles, Captions } from 'lucide-react'
 import { useEditor } from '../store'
 import { probeFiles, formatTime, formatBytes } from '../lib/media'
 import { Btn } from './ui'
 import { useT, type StringKey } from '../i18n'
 import { TEMPLATES } from './templates'
 import StockPanel from './stock/StockPanel'
+import CaptionsDialog from './CaptionsDialog'
 
 const STICKER_GROUPS: { key: StringKey; items: string[] }[] = [
   {
@@ -39,6 +40,7 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
   const fileRef = useRef<HTMLInputElement>(null)
   const [tab, setTab] = useState<PanelTab>(initialTab)
   const [busy, setBusy] = useState(false)
+  const [showCaptions, setShowCaptions] = useState(false)
 
   const list = Object.values(assets)
 
@@ -92,9 +94,14 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
         <>
           <div className="p-2">
             <input ref={fileRef} type="file" multiple accept="video/*,audio/*,image/*" className="hidden" onChange={(e) => onFiles(e.target.files)} />
-            <Btn className="w-full" onClick={() => fileRef.current?.click()}>
-              <Upload size={13} /> {t('media.import')}
-            </Btn>
+            <div className="flex gap-1">
+              <Btn className="flex-1" onClick={() => fileRef.current?.click()}>
+                <Upload size={13} /> {t('media.import')}
+              </Btn>
+              <Btn className="flex-1" onClick={() => setShowCaptions(true)}>
+                <Captions size={13} /> {t('cap.title')}
+              </Btn>
+            </div>
           </div>
           <div className="flex-1 overflow-y-auto px-2 pb-2">
             {busy && <div className="pulse mb-2 rounded bg-accent/10 px-2 py-2 text-[11px] text-accent-300">{t('media.reading')}</div>}
@@ -198,6 +205,8 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
           <div className="rounded border border-ink-700 p-2 text-[10px] leading-relaxed text-neutral-500">{t('tpl.note')}</div>
         </div>
       )}
+
+      {showCaptions && <CaptionsDialog onClose={() => setShowCaptions(false)} />}
     </div>
   )
 }
