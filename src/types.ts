@@ -111,6 +111,8 @@ export interface Clip {
   inPoint: number
   speed: number
   speedCurve: 'none' | 'rampUp' | 'rampDown' | 'slowMiddle' | 'fastMiddle'
+  /** keep the voice at its own pitch when the speed changes */
+  preservePitch?: boolean
   curveAmount: number
   reverse: boolean
   volume: number

@@ -1,5 +1,6 @@
 import type { MediaAsset, Project } from '../types'
 import { decodeAudio } from './media'
+import { timeStretch } from './stretch'
 
 export async function decodeAll(project: Project, assets: Record<string, MediaAsset>): Promise<Map<string, AudioBuffer>> {
   const ids = new Set<string>()
@@ -55,8 +56,13 @@ export function scheduleMix(
     if (!buf) continue
     const src = ctx.createBufferSource()
     const useBuf = clip.reverse ? reversed(ctx, buf) : buf
-    src.buffer = useBuf
-    src.playbackRate.value = clip.speed
+    // a pitch preserved clip is stretched to the new length instead of being resampled
+    const preserve = !!clip.preservePitch && Math.abs(clip.speed - 1) > 0.01
+    const playBuf = preserve
+      ? timeStretch(useBuf, clip.inPoint, Math.min(useBuf.duration, clip.inPoint + clip.duration * clip.speed), clip.duration)
+      : useBuf
+    src.buffer = playBuf
+    src.playbackRate.value = preserve ? 1 : clip.speed
     const gain = ctx.createGain()
     const vol = Math.max(0, Math.min(4, clip.volume)) * Math.max(0, track.volume ?? 1)
     const start = clip.start + timeShift
@@ -97,12 +103,14 @@ export function scheduleMix(
     }
     src.connect(gain)
     gain.connect(destination)
-    const span = Math.min(dur * clip.speed, Math.max(0.01, useBuf.duration))
-    let offset = clip.inPoint
-    if (clip.reverse) offset = Math.max(0, useBuf.duration - clip.inPoint - span)
-    offset = Math.min(offset, Math.max(0, useBuf.duration - 0.01))
+    const span = preserve
+      ? Math.min(dur, Math.max(0.01, playBuf.duration))
+      : Math.min(dur * clip.speed, Math.max(0.01, playBuf.duration))
+    let offset = preserve ? 0 : clip.inPoint
+    if (!preserve && clip.reverse) offset = Math.max(0, playBuf.duration - clip.inPoint - span)
+    offset = Math.min(offset, Math.max(0, playBuf.duration - 0.01))
     try {
-      src.start(Math.max(0, start), offset, Math.min(span, useBuf.duration - offset))
+      src.start(Math.max(0, start), offset, Math.min(span, playBuf.duration - offset))
     } catch {
       /* ignore scheduling errors for zero-length clips */
     }

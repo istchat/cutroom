@@ -388,6 +388,7 @@ export const en = {
   'auto.running': 'Transcribing…',
   'auto.add': 'Add {n} captions',
   'auto.again': 'Transcribe again',
+  'insp.keepPitch': 'Keep the pitch (no chipmunk)',
 }
 
 export type StringKey = keyof typeof en

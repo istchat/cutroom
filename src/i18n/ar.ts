@@ -389,4 +389,5 @@ export const ar: Record<StringKey, string> = {
   'auto.running': 'بيحوّل…',
   'auto.add': 'ضيف {n} كابشن',
   'auto.again': 'حوّل تاني',
+  'insp.keepPitch': 'حافظ على طبقة الصوت',
 }

@@ -147,6 +147,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=pitch proves keep-pitch holds the tone while the clip speeds up
+  useEffect(() => {
+    if (!window.location.search.includes('measure=pitch')) return
+    void (async () => {
+      const { measurePitch } = await import('../lib/pitchMeasure')
+      const report = await measurePitch()
+      ;(window as unknown as Record<string, unknown>).__pitchReport = report
+      // eslint-disable-next-line no-console
+      console.log('PITCH_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=masks reports how much of the frame each mask shape actually covers
   useEffect(() => {
     if (!window.location.search.includes('measure=masks')) return
