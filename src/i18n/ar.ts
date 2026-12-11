@@ -217,4 +217,9 @@ export const ar: Record<StringKey, string> = {
   'clip.text': 'نص',
   'clip.sticker': 'ملصق',
   'clip.textDefault': 'اكتب النص هنا',
+  'track.video': 'فيديو',
+  'track.overlay': 'طبقة علوية',
+  'track.text': 'نص',
+  'track.sticker': 'ملصقات',
+  'track.audio': 'صوت',
 }

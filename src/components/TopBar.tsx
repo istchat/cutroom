@@ -55,6 +55,7 @@ export default function TopBar({
       <select
         value={project.aspect}
         onChange={(e) => setAspect(e.target.value as AspectKey)}
+        dir="ltr"
         className="rounded border border-ink-700 bg-ink-800 px-2 py-1 text-[11px] text-neutral-200 outline-none focus:border-accent"
         title={t('top.aspect')}
       >

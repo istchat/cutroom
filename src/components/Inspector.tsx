@@ -83,12 +83,14 @@ export default function Inspector() {
         <div className="border-b border-ink-800 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">{t('insp.project')}</div>
         <Section title={t('insp.canvas')}>
           <Select
+            dir="ltr"
             label={t('insp.aspect')}
             value={project.aspect}
             onChange={(v) => setAspect(v as AspectKey)}
             options={Object.entries(ASPECTS).map(([k, v]) => ({ value: k, label: `${v.label} · ${v.w}×${v.h}` }))}
           />
           <Select
+            dir="ltr"
             label={t('insp.frameRate')}
             value={String(project.fps)}
             onChange={(v) => setFps(parseInt(v))}

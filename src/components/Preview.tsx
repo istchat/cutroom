@@ -170,7 +170,7 @@ export default function Preview() {
             className="max-h-full max-w-full rounded-md border border-ink-800 bg-black shadow-lg"
             style={{ aspectRatio: `${w} / ${h}`, maxHeight: '100%' }}
           />
-          <div className="pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-neutral-300">
+          <div dir="ltr" className="pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-neutral-300">
             {w}×{h}
           </div>
         </div>
@@ -199,11 +199,11 @@ export default function Preview() {
         >
           <SkipForward size={15} />
         </button>
-        <div className="ml-2 font-mono text-[12px] text-neutral-200">
+        <div dir="ltr" className="ml-2 font-mono text-[12px] text-neutral-200">
           {formatTime(time)} <span className="text-neutral-600">/ {formatTime(dur)}</span>
         </div>
         <div className="ml-auto flex items-center gap-2 text-[10px] text-neutral-500">
-          <span>{project.fps} {t('preview.fps')}</span>
+          <span><span dir="ltr">{project.fps}</span> {t('preview.fps')}</span>
         </div>
       </div>
     </div>

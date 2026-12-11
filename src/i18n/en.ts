@@ -215,6 +215,11 @@ export const en = {
   'clip.text': 'text',
   'clip.sticker': 'sticker',
   'clip.textDefault': 'Your text here',
+  'track.video': 'Video',
+  'track.overlay': 'Overlay',
+  'track.text': 'Text',
+  'track.sticker': 'Stickers',
+  'track.audio': 'Audio',
 }
 
 export type StringKey = keyof typeof en

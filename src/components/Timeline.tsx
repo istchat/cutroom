@@ -14,6 +14,14 @@ function trackHeight(kind: TrackKind): number {
   return 40
 }
 
+const TRACK_LABEL: Record<TrackKind, string> = {
+  video: 'track.video',
+  overlay: 'track.overlay',
+  text: 'track.text',
+  sticker: 'track.sticker',
+  audio: 'track.audio',
+}
+
 const CLIP_STYLE: Record<string, string> = {
   video: 'bg-[#2b3341] border-[#3d4859]',
   image: 'bg-[#2b3341] border-[#3d4859]',
@@ -288,7 +296,7 @@ export default function Timeline() {
                   style={{ width: HEADER_W }}
                 >
                   <div className="flex items-center gap-1">
-                    <span className="truncate text-[10px] font-medium text-neutral-300">{track.name}</span>
+                    <span className="truncate text-[10px] font-medium text-neutral-300">{t(TRACK_LABEL[track.kind] as any)}</span>
                     <span className="ml-auto flex items-center gap-0.5">
                       {track.kind === 'audio' || track.kind === 'video' || track.kind === 'overlay' ? (
                         <button

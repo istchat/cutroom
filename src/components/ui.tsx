@@ -104,15 +104,18 @@ export function Select({
   value,
   onChange,
   options,
+  dir,
 }: {
   label?: string
   value: string
   onChange: (v: string) => void
   options: { value: string; label: string }[]
+  dir?: 'ltr' | 'rtl'
 }) {
   return (
     <Row label={label}>
       <select
+        dir={dir}
         className="w-full rounded bg-ink-800 px-2 py-1 text-[11px] text-neutral-200 outline-none border border-ink-700 focus:border-accent"
         value={value}
         onChange={(e) => onChange(e.target.value)}
