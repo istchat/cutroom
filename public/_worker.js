@@ -139,11 +139,23 @@ async function media(request) {
   return new Response(res.body, { status: res.status, headers: out })
 }
 
+async function serveAsset(request, env) {
+  const url = new URL(request.url)
+  // asset lookup ignores the query string: ?measure=filters and friends are
+  // read by the app itself, and a query would otherwise miss index.html
+  const plain = new URL(url.pathname, url.origin).toString()
+  const res = await env.ASSETS.fetch(new Request(plain, request))
+  if (res.status === 404 && !/\.[a-z0-9]+$/i.test(url.pathname)) {
+    return env.ASSETS.fetch(new Request(new URL('/index.html', url.origin).toString(), request))
+  }
+  return res
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
     if (pathname === '/api/pexels') return search(request, env)
     if (pathname === '/api/pexels/media') return media(request)
-    return env.ASSETS.fetch(request)
+    return serveAsset(request, env)
   },
 }

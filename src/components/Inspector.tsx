@@ -3,7 +3,7 @@ import { Diamond, Trash2, Type, Music2, Film, Sticker as StickerIcon, Sparkles }
 import { useEditor, DEFAULT_FILTERS } from '../store'
 import type { Clip, Filters, TransitionType } from '../types'
 import { ANIM_PRESETS, animationKeyframes } from './inspectorAnimations'
-import FilterTile from './FilterTile'
+import FilterGrid from './inspector/FilterGrid'
 import { ASPECTS, type AspectKey } from '../types'
 import { Btn, Color, Num, Row, Section, Select, Slider, Toggle } from './ui'
 import { useT, type StringKey } from '../i18n'
@@ -21,23 +21,6 @@ const FONT_OPTIONS = [
   { value: '"Brush Script MT", cursive', label: 'Script' },
 ]
 
-const FILTER_PRESETS: { name: StringKey; f: Partial<Filters> }[] = [
-  { name: 'filter.original', f: { ...DEFAULT_FILTERS } },
-  { name: 'filter.warm', f: { brightness: 1.06, contrast: 1.05, saturation: 1.15, sepia: 0.12 } },
-  { name: 'filter.cool', f: { brightness: 1.0, contrast: 1.06, saturation: 1.05, tintAmount: 0.35, tintColor: '#cfe0ff', tintMode: 'multiply', tint2Amount: 0.12, tint2Color: '#2a4b8f', tint2Mode: 'screen' } },
-  { name: 'filter.vivid', f: { brightness: 1.05, contrast: 1.18, saturation: 1.45 } },
-  { name: 'filter.fade', f: { brightness: 1.1, contrast: 0.88, saturation: 0.82 } },
-  { name: 'filter.mono', f: { grayscale: 1, contrast: 1.1 } },
-  { name: 'filter.noir', f: { grayscale: 1, contrast: 1.35, brightness: 0.95, vignette: 0.55 } },
-  { name: 'filter.cinema', f: { contrast: 1.5, saturation: 0.7, brightness: 0.92, split: 1, splitHue: 206, tintAmount: 0.16, tintColor: '#cfe6ff', tintMode: 'multiply', vignette: 0.32 } },
-  { name: 'filter.vintage', f: { sepia: 0.35, contrast: 0.95, saturation: 0.85, vignette: 0.4 } },
-  { name: 'filter.dream', f: { brightness: 1.05, contrast: 0.9, saturation: 1.1, bloom: 0.55, lift: 0.45 } },
-  { name: 'filter.sunset', f: { brightness: 1.05, contrast: 1.1, saturation: 1.3, hue: -18, sepia: 0.18, vignette: 0.2 } },
-  { name: 'filter.teal', f: { brightness: 1.02, contrast: 1.12, saturation: 1.05, hue: 14, sepia: 0.06 } },
-  { name: 'filter.retro', f: { brightness: 1.04, contrast: 0.92, saturation: 0.78, sepia: 0.22, vignette: 0.3 } },
-  { name: 'filter.pop', f: { brightness: 1.08, contrast: 1.28, saturation: 1.6 } },
-  { name: 'filter.night', f: { brightness: 0.74, contrast: 1.26, saturation: 0.86, tintAmount: 0.18, tintColor: '#a9c4ff', tintMode: 'multiply', vignette: 0.4 } },
-]
 
 const TEXT_PRESETS: { name: StringKey; patch: Partial<NonNullable<Clip['text']>> }[] = [
   { name: 'tp.boldWhite', patch: { color: '#ffffff', fontWeight: 900, strokeWidth: 0, backgroundColor: 'transparent', shadow: true } },
@@ -292,22 +275,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
 
       {isVisual && (
         <Section title={t('insp.filters')} defaultOpen={false}>
-          <div className="mb-2 grid w-full grid-cols-3 gap-1.5 overflow-hidden">
-            {FILTER_PRESETS.map((p) => {
-              const preset = { ...DEFAULT_FILTERS, ...p.f }
-              const active = (Object.keys(preset) as (keyof Filters)[]).every((k) => Math.abs(Number(clip.filters[k]) - Number(preset[k])) < 0.011)
-              return (
-                <FilterTile
-                  key={p.name}
-                  src={asset?.thumbnail}
-                  filters={preset}
-                  active={active}
-                  label={t(p.name)}
-                  onClick={() => updateFilters(clip.id, preset)}
-                />
-              )
-            })}
-          </div>
+          <FilterGrid src={asset?.thumbnail} current={clip.filters} onPick={(f) => updateFilters(clip.id, f)} />
           <Slider label={t('insp.bright')} min={0.2} max={2} step={0.01} value={clip.filters.brightness} onChange={(v) => updateFilters(clip.id, { brightness: v })} />
           <Slider label={t('insp.contrast')} min={0.2} max={2.5} step={0.01} value={clip.filters.contrast} onChange={(v) => updateFilters(clip.id, { contrast: v })} />
           <Slider label={t('insp.saturate')} min={0} max={2.5} step={0.01} value={clip.filters.saturation} onChange={(v) => updateFilters(clip.id, { saturation: v })} />

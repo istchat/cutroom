@@ -51,6 +51,18 @@ export default function App() {
     }
   }, [project, assets, notify])
 
+  // ?measure=filters runs the look library's distinctness check on this build
+  useEffect(() => {
+    if (!window.location.search.includes('measure=filters')) return
+    void (async () => {
+      const { measureFilters } = await import('../lib/filterMeasure')
+      const report = await measureFilters()
+      ;(window as unknown as Record<string, unknown>).__filterReport = report
+      // eslint-disable-next-line no-console
+      console.log('FILTER_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // a fresh install opens on a real photo, never on an empty or test-pattern canvas
   useEffect(() => {
     void seedStarterPhoto()
