@@ -127,6 +127,8 @@ export interface Clip {
   voice?: boolean
   /** how far this clip drops under a voice clip, 0 to 1 */
   duck?: number
+  /** clips sharing this id move, select and delete together */
+  group?: string
   /** noise reduction strength, 0 to 1 */
   denoise?: number
   /** voice enhance strength, presence and levelling, 0 to 1 */

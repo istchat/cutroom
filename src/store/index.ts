@@ -38,6 +38,8 @@ export interface EditorState {
   assets: Record<string, MediaAsset>
   selectedId: string | null
   selectedIds: string[]
+  /** when true a clip tap adds to the selection instead of replacing it: the touch path */
+  selectMode: boolean
   time: number
   playing: boolean
   zoom: number
@@ -57,6 +59,7 @@ export interface EditorState {
   setTime: (t: number) => void
   setPlaying: (b: boolean) => void
   setZoom: (z: number) => void
+  setSelectMode: (v: boolean) => void
   addAssets: (assets: MediaAsset[]) => void
   removeAsset: (id: string) => void
   addClipFromAsset: (assetId: string, trackId?: string, at?: number) => string | null
@@ -80,6 +83,8 @@ export interface EditorState {
   duplicateClip: (id: string) => void
   duplicateClips: (ids: string[]) => void
   moveSelection: (ids: string[], delta: number, primaryId: string, trackId: string) => void
+  groupSelection: () => void
+  ungroupSelection: () => void
   detachAudio: (id: string) => void
   freezeFrame: (at?: number) => Promise<string | null>
   setTransition: (id: string, side: 'in' | 'out', t: Transition | null) => void
@@ -123,6 +128,7 @@ export const useEditor = create<EditorState>((set, get) => {
     assets: {},
     selectedId: null,
     selectedIds: [],
+    selectMode: false,
     time: 0,
     playing: false,
     zoom: 64,
@@ -150,7 +156,15 @@ export const useEditor = create<EditorState>((set, get) => {
     setSelected: (id, additive) => {
       if (!id) return set({ selectedId: null, selectedIds: [] })
       const s = get()
-      if (!additive) return set({ selectedId: id, selectedIds: [id] })
+      if (!additive) {
+        // a grouped clip brings its whole group along, so a group never moves half way
+        const clip = findClip(s.project, id)
+        if (clip?.group) {
+          const ids = s.project.clips.filter((c) => c.group === clip.group).map((c) => c.id)
+          if (ids.length > 1) return set({ selectedId: id, selectedIds: ids })
+        }
+        return set({ selectedId: id, selectedIds: [id] })
+      }
       const has = s.selectedIds.includes(id)
       const ids = has ? s.selectedIds.filter((x) => x !== id) : [...s.selectedIds, id]
       const primary = has ? ids[ids.length - 1] || null : id
@@ -159,6 +173,7 @@ export const useEditor = create<EditorState>((set, get) => {
     setTime: (t) => set({ time: Math.max(0, t) }),
     setPlaying: (b) => set({ playing: b }),
     setZoom: (z) => set({ zoom: Math.min(400, Math.max(8, z)) }),
+    setSelectMode: (v) => set({ selectMode: v }),
 
     addAssets: (list) => {
       const assets = { ...get().assets }
@@ -451,10 +466,32 @@ export const useEditor = create<EditorState>((set, get) => {
       set({ selectedId: copies[copies.length - 1].id, selectedIds: copies.map((c) => c.id) })
     },
 
+    groupSelection: () => {
+      const ids = get().selectedIds
+      if (ids.length < 2) return
+      const gid = uid('grp')
+      commit((p) => {
+        for (const c of p.clips) if (ids.includes(c.id)) c.group = gid
+      })
+    },
+
+    ungroupSelection: () => {
+      const ids = get().selectedIds
+      if (!ids.length) return
+      commit((p) => {
+        for (const c of p.clips) if (ids.includes(c.id)) delete c.group
+      })
+    },
+
     moveSelection: (ids, delta, primaryId, trackId) => {
       if (!ids.length) return
       commit((p) => {
-        const targets = ids.map((id) => findClip(p, id)).filter(Boolean) as Clip[]
+        // dragging one member of a group drags the whole group
+        const groups = new Set(p.clips.filter((c) => ids.includes(c.id) && c.group).map((c) => c.group as string))
+        const wide = groups.size
+          ? Array.from(new Set([...ids, ...p.clips.filter((c) => c.group && groups.has(c.group)).map((c) => c.id)]))
+          : ids
+        const targets = wide.map((id) => findClip(p, id)).filter(Boolean) as Clip[]
         if (!targets.length) return
         const minStart = Math.min(...targets.map((c) => c.start))
         const d = Math.max(delta, -minStart)

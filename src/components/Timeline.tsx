@@ -5,6 +5,7 @@ import type { Clip, Track, TrackKind } from '../types'
 import { Btn } from './ui'
 import { formatTime } from '../lib/media'
 import BeatMarkers from './timeline/BeatMarkers'
+import Toolbar from './timeline/Toolbar'
 import { useT } from '../i18n'
 
 const HEADER_W = 128
@@ -84,6 +85,8 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
   const trimClip = useEditor((s) => s.trimClip)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [snapping, setSnapping] = useState(true)
+  const selectMode = useEditor((s) => s.selectMode)
+  const setSelectMode = useEditor((s) => s.setSelectMode)
   const scrollRef = useRef<HTMLDivElement>(null)
   const headerW = compact ? HEADER_W_COMPACT : HEADER_W
   const [scrollLeft, setScrollLeft] = useState(0)
@@ -121,7 +124,7 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
   const onClipPointerDown = (e: React.PointerEvent, clip: Clip, mode: Drag['mode']) => {
     e.stopPropagation()
     e.preventDefault()
-    const additive = e.shiftKey || e.metaKey || e.ctrlKey
+    const additive = selectMode || e.shiftKey || e.metaKey || e.ctrlKey
     const st = useEditor.getState()
     if (!additive && st.selectedIds.length > 1 && st.selectedIds.includes(clip.id)) st.setPrimary(clip.id)
     else setSelected(clip.id, additive)
@@ -240,60 +243,17 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-ink-900">
-      <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-1 border-b border-ink-800 px-2 py-1">
-        <Btn size="sm" onClick={() => addAdjustment(useEditor.getState().time)} title={t('tl.adjustTip')}>
-          <Layers size={12} /> {t('tl.adjust')}
-        </Btn>
-        <Btn size="sm" onClick={() => void freezeFrame(useEditor.getState().time)} title={t('tl.freezeTip')}>
-          <Camera size={12} /> {t('tl.freeze')}
-        </Btn>
-        <Btn size="sm" onClick={() => splitAt(useEditor.getState().time)} title={t('tl.splitTip')}>
-          <Scissors size={12} /> {t('tl.split')}
-        </Btn>
-        <Btn size="sm" disabled={!selIds.length} onClick={() => deleteClips(selIds, false)} title={t('tl.deleteTip')}>
-          <Trash2 size={12} /> {t('tl.delete')}
-        </Btn>
-        <Btn size="sm" disabled={!selIds.length} onClick={() => deleteClips(selIds, true)} title={t('tl.rippleTip')}>
-          {t('tl.ripple')}
-        </Btn>
-        <Btn size="sm" disabled={!selIds.length} onClick={() => duplicateClips(selIds)} title={t('tl.duplicateTip')}>
-          <Copy size={12} />
-        </Btn>
-        {multi && (
-          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold text-accent" dir="ltr">
-            {selIds.length} ×
-          </span>
-        )}
-        <div className="h-4 w-px bg-ink-800" />
-        <Btn size="sm" onClick={() => addTrack('video')} title={t('tl.addVideoTrack')}>
-          <Plus size={12} /> {t('tl.track')}
-        </Btn>
-        <Btn size="sm" active={snapping} onClick={() => setSnapping(!snapping)} title={t('tl.snapTip')}>
-          <Magnet size={12} /> {t('tl.snap')}
-        </Btn>
-        <div className="h-4 w-px bg-ink-800" />
-        <Btn size="sm" onClick={() => useEditor.getState().addText(useEditor.getState().time)} title={t('insp.text')}>
-          <Type size={12} /> {t('insp.text')}
-        </Btn>
-        <Btn size="sm" onClick={() => useEditor.getState().addSticker('⭐', useEditor.getState().time)} title={t('media.stickers')}>
-          <Sticker size={12} />
-        </Btn>
-        <div className="ml-auto flex items-center gap-2">
-          <span className="text-[10px] text-neutral-500">{dur.toFixed(1)}s</span>
-          <input
-            type="range"
-            min={8}
-            max={300}
-            value={zoom}
-            onChange={(e) => setZoom(parseInt(e.target.value))}
-            className="w-28"
-            title={t('tl.zoom')}
-          />
-          <Btn size="sm" onClick={() => setZoom(64)}>
-            {t('tl.fit')}
-          </Btn>
-        </div>
-      </div>
+      <Toolbar
+        compact={compact}
+        selIds={selIds}
+        dur={dur}
+        snapping={snapping}
+        setSnapping={setSnapping}
+        selectMode={selectMode}
+        setSelectMode={setSelectMode}
+        zoom={zoom}
+        setZoom={setZoom}
+      />
 
       <div
         ref={scrollRef}
