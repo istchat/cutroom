@@ -184,6 +184,8 @@ export const en = {
   'insp.volume': 'Volume',
   'insp.fadeIn': 'Fade in',
   'insp.fadeOut': 'Fade out',
+  'insp.denoise': 'Noise reduction {p}%',
+  'insp.enhance': 'Voice enhance {p}%',
   'insp.muteClip': 'Mute clip',
   'insp.detach': 'Detach audio to its own track',
   'insp.transitions': 'Transitions',

@@ -127,6 +127,10 @@ export interface Clip {
   voice?: boolean
   /** how far this clip drops under a voice clip, 0 to 1 */
   duck?: number
+  /** noise reduction strength, 0 to 1 */
+  denoise?: number
+  /** voice enhance strength, presence and levelling, 0 to 1 */
+  enhance?: number
   transform: { x: number; y: number; scale: number; rotation: number; opacity: number }
   keyframes: Keyframe[]
   filters: Filters

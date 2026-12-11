@@ -1,6 +1,7 @@
 import type { MediaAsset, Project } from '../types'
 import { decodeAudio } from './media'
 import { timeStretch } from './stretch'
+import { buildVoiceFx } from './audioFx'
 
 export async function decodeAll(project: Project, assets: Record<string, MediaAsset>): Promise<Map<string, AudioBuffer>> {
   const ids = new Set<string>()
@@ -101,14 +102,22 @@ export function scheduleMix(
     for (let i = 1; i < env.length; i++) {
       if (env[i].t > env[i - 1].t + 0.0005) g.linearRampToValueAtTime(env[i].v, env[i].t)
     }
-    src.connect(gain)
-    gain.connect(destination)
     const span = preserve
       ? Math.min(dur, Math.max(0.01, playBuf.duration))
       : Math.min(dur * clip.speed, Math.max(0.01, playBuf.duration))
     let offset = preserve ? 0 : clip.inPoint
     if (!preserve && clip.reverse) offset = Math.max(0, playBuf.duration - clip.inPoint - span)
     offset = Math.min(offset, Math.max(0, playBuf.duration - 0.01))
+    // voice cleanup sits between the source and the fade gain, so the fades and
+    // the ducking still land on top of it, in the preview and in the export alike
+    const fx = buildVoiceFx(ctx, playBuf, offset, span, clip, Math.max(0, start), dur)
+    if (fx) {
+      src.connect(fx.input)
+      fx.output.connect(gain)
+    } else {
+      src.connect(gain)
+    }
+    gain.connect(destination)
     try {
       src.start(Math.max(0, start), offset, Math.min(span, playBuf.duration - offset))
     } catch {

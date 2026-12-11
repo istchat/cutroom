@@ -20,6 +20,22 @@ export default function AudioSection({ clip, asset }: { clip: Clip; asset?: Medi
       <Slider label={t('insp.volume')} min={0} max={2} step={0.01} value={clip.volume} onChange={(v) => updateClip(clip.id, { volume: v })} />
       <Slider label={t('insp.fadeIn')} min={0} max={5} step={0.1} value={clip.fadeIn} onChange={(v) => updateClip(clip.id, { fadeIn: v })} />
       <Slider label={t('insp.fadeOut')} min={0} max={5} step={0.1} value={clip.fadeOut} onChange={(v) => updateClip(clip.id, { fadeOut: v })} />
+      <Slider
+        label={t('insp.denoise', { p: Math.round((clip.denoise || 0) * 100) })}
+        min={0}
+        max={1}
+        step={0.05}
+        value={clip.denoise || 0}
+        onChange={(v) => updateClip(clip.id, { denoise: v })}
+      />
+      <Slider
+        label={t('insp.enhance', { p: Math.round((clip.enhance || 0) * 100) })}
+        min={0}
+        max={1}
+        step={0.05}
+        value={clip.enhance || 0}
+        onChange={(v) => updateClip(clip.id, { enhance: v })}
+      />
       <Toggle label={t('insp.muteClip')} value={clip.muted} onChange={(v) => updateClip(clip.id, { muted: v })} />
       <Toggle label={t('insp.voiceTrack')} value={!!clip.voice} onChange={(v) => updateClip(clip.id, { voice: v })} />
       {!clip.voice && (

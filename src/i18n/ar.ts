@@ -185,6 +185,8 @@ export const ar: Record<StringKey, string> = {
   'insp.volume': 'الصوت',
   'insp.fadeIn': 'دخول تدريجي',
   'insp.fadeOut': 'خروج تدريجي',
+  'insp.denoise': 'تقليل الضوضاء {p}٪',
+  'insp.enhance': 'تحسين الصوت {p}٪',
   'insp.muteClip': 'اكتم المقطع',
   'insp.detach': 'افصل الصوت على تراك لوحده',
   'insp.transitions': 'الانتقالات',

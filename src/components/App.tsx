@@ -171,6 +171,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=voicefx checks noise reduction lowers the floor without eating the words
+  useEffect(() => {
+    if (!window.location.search.includes('measure=voicefx')) return
+    void (async () => {
+      const { measureVoiceFx } = await import('../lib/voiceFxMeasure')
+      const report = await measureVoiceFx()
+      ;(window as unknown as Record<string, unknown>).__voiceFxReport = report
+      // eslint-disable-next-line no-console
+      console.log('VOICEFX_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=beats checks beat detection against a click track of known tempo
   useEffect(() => {
     if (!window.location.search.includes('measure=beats')) return
