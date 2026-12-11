@@ -44,7 +44,7 @@ export default function TopBar({
       <input
         value={project.name}
         onChange={(e) => renameProject(e.target.value)}
-        className={`${compact ? "w-24 min-w-0" : "w-44"} rounded border border-transparent bg-transparent px-1 py-1 text-[12px] text-neutral-200 outline-none hover:border-ink-700 focus:border-accent`}
+        className={`${compact ? "min-w-0 flex-1" : "w-44"} rounded border border-transparent bg-transparent px-1 py-1 text-[12px] text-neutral-200 outline-none hover:border-ink-700 focus:border-accent`}
       />
       <div className={`items-center gap-1 ${compact ? "hidden" : "flex"}`}>
         <Btn size="sm" title={t('top.undo')} onClick={undo} disabled={!past}>
