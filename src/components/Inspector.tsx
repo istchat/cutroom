@@ -9,6 +9,7 @@ import EffectsSection from './inspector/EffectsSection'
 import ColorWheels from './inspector/ColorWheels'
 import AudioSection from './inspector/AudioSection'
 import ReframeSection from './inspector/ReframeSection'
+import StabilizeSection from './inspector/StabilizeSection'
 import FilterGrid from './inspector/FilterGrid'
 import TransitionPicker from './inspector/TransitionPicker'
 import { ASPECTS, type AspectKey } from '../types'
@@ -294,6 +295,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       {isVisual && (
         <>
         {!isLayer && <ReframeSection clip={clip} asset={asset} />}
+        {!isLayer && clip.type === 'video' && <StabilizeSection clip={clip} asset={asset} />}
         <Section title={t('insp.filters')} defaultOpen={false}>
           {isLayer && <p className="mb-2 text-[10px] leading-relaxed text-neutral-500">{t('insp.adjustNote')}</p>}
           <FilterGrid src={asset?.thumbnail} current={clip.filters} onPick={(f) => updateFilters(clip.id, f)} />

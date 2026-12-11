@@ -171,6 +171,18 @@ export default function App() {
     })()
   }, [])
 
+  // ?measure=stabilize checks the motion estimator and how much shake the plan removes
+  useEffect(() => {
+    if (!window.location.search.includes('measure=stabilize')) return
+    void (async () => {
+      const { measureStabilize } = await import('../lib/stabilizeMeasure')
+      const report = await measureStabilize()
+      ;(window as unknown as Record<string, unknown>).__stabilizeReport = report
+      // eslint-disable-next-line no-console
+      console.log('STABILIZE_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=reframe checks the tracker finds a known subject and the plan keeps the frame covered
   useEffect(() => {
     if (!window.location.search.includes('measure=reframe')) return
