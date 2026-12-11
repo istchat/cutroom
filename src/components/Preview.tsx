@@ -51,6 +51,19 @@ export default function Preview() {
     drawFrame(ctx, st.project, st.assets, pool, t, scale)
   }, [])
 
+  // keep repainting for a moment after any change, so media that finishes loading late still shows its first frame
+  useEffect(() => {
+    if (playing) return
+    let n = 0
+    let raf = 0
+    const tick = () => {
+      draw(useEditor.getState().time)
+      if (++n < 60) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, project, assets, draw])
+
   // static sync + draw whenever paused state changes
   useEffect(() => {
     if (playing) return
