@@ -36,6 +36,7 @@ export const ar: Record<StringKey, string> = {
 
   'media.media': 'الوسائط',
   'media.stickers': 'ملصقات',
+  'ui.close': 'إغلاق',
   'media.import': 'استيراد وسائط',
   'media.cantReadVideo': 'تعذّرت قراءة {name}. المتصفح لا يستطيع فك ترميز هذه الصيغة، ولم تُضَف. حوّلها إلى MP4 (H.264) أو WebM ثم استوردها مرة أخرى.',
   'media.cantReadImage': 'تعذّرت قراءة {name}. المتصفح لا يستطيع فك ترميز هذه الصورة، ولم تُضَف. صدّرها بصيغة PNG أو JPG ثم استوردها مرة أخرى.',

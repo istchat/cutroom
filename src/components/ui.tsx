@@ -212,7 +212,10 @@ export function Modal({ children, onClose, width = 'max-w-lg' }: { children: Rea
         downOnBackdrop.current = false
       }}
     >
-      <div className={`w-full ${width} rounded-xl border border-ink-700 bg-ink-900 shadow-2xl`} onMouseDown={(e) => e.stopPropagation()}>
+      <div
+        className={`max-h-[calc(100dvh-2rem)] w-full overflow-y-auto overscroll-contain ${width} rounded-xl border border-ink-700 bg-ink-900 shadow-2xl`}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         {children}
       </div>
     </div>

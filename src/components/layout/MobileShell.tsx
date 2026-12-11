@@ -74,20 +74,20 @@ export default function MobileShell({
         </button>
       </nav>
 
-      <Sheet open={sheet === 'media'} title={t('media.media')} onClose={() => setSheet(null)} height="h-[70vh]">
+      <Sheet open={sheet === 'media'} title={t('media.media')} closeLabel={t('ui.close')} onClose={() => setSheet(null)} height="h-[70vh]">
         <div className="h-full">
           <MediaPanel />
         </div>
       </Sheet>
-      <Sheet open={sheet === 'stickers'} title={t('media.stickers')} onClose={() => setSheet(null)} height="h-[55vh]">
+      <Sheet open={sheet === 'stickers'} title={t('media.stickers')} closeLabel={t('ui.close')} onClose={() => setSheet(null)} height="h-[55vh]">
         <div className="h-full">
           <MediaPanel initialTab="stickers" />
         </div>
       </Sheet>
-      <Sheet open={sheet === 'inspect'} title={selectedId ? t('insp.transform') : t('insp.project')} onClose={() => setSheet(null)} height="h-[72vh]">
+      <Sheet open={sheet === 'inspect'} title={selectedId ? t('insp.transform') : t('insp.project')} closeLabel={t('ui.close')} onClose={() => setSheet(null)} height="h-[72vh]">
         <Inspector />
       </Sheet>
-      <Sheet open={sheet === 'project'} title={t('insp.project')} onClose={() => setSheet(null)} height="h-[62vh]">
+      <Sheet open={sheet === 'project'} title={t('insp.project')} closeLabel={t('ui.close')} onClose={() => setSheet(null)} height="h-[62vh]">
         <Inspector forceProject />
       </Sheet>
     </div>

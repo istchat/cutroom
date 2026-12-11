@@ -85,7 +85,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
             {dims.width}×{dims.height} · {fps} fps · {dur.toFixed(1)}s
           </div>
         </div>
-        <button onClick={onClose} disabled={running} className="text-neutral-500 hover:text-white disabled:opacity-30">
+        <button onClick={onClose} disabled={running} className="text-neutral-500 hover:text-white disabled:opacity-30" aria-label={t('ui.close')}>
           <X size={16} />
         </button>
       </div>

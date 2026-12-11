@@ -35,6 +35,7 @@ export const en = {
 
   'media.media': 'Media',
   'media.stickers': 'Stickers',
+  'ui.close': 'Close',
   'media.import': 'Import media',
   'media.cantReadVideo': 'Could not read {name}. The browser cannot decode this format, so nothing was added. Convert it to MP4 (H.264) or WebM and import it again.',
   'media.cantReadImage': 'Could not read {name}. The browser cannot decode this image, so nothing was added. Export it as PNG or JPG and import it again.',

@@ -8,12 +8,14 @@ export default function Sheet({
   onClose,
   children,
   height = 'h-[62vh]',
+  closeLabel,
 }: {
   open: boolean
   title: string
   onClose: () => void
   children: React.ReactNode
   height?: string
+  closeLabel: string
 }) {
   useEffect(() => {
     if (!open) return
@@ -30,7 +32,7 @@ export default function Sheet({
       <div className="absolute inset-0 bg-black/60" onPointerDown={onClose} />
       <div className={`relative ${height} w-full overflow-hidden rounded-t-2xl border-t border-ink-700 bg-ink-900 shadow-2xl`}>
         <div className="flex h-11 items-center gap-2 border-b border-ink-800 px-4">
-          <button onClick={onClose} className="rounded p-2 text-neutral-400 active:bg-ink-800" aria-label="Close">
+          <button onClick={onClose} className="rounded p-2 text-neutral-400 active:bg-ink-800" aria-label={closeLabel}>
             <X size={18} />
           </button>
           <span className="text-[13px] font-semibold text-neutral-200">{title}</span>

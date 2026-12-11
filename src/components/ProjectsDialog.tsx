@@ -45,7 +45,7 @@ export default function ProjectsDialog({ onClose }: { onClose: () => void }) {
     <Modal onClose={onClose} width="max-w-2xl">
       <div className="flex items-center justify-between border-b border-ink-800 px-4 py-3">
         <div className="text-sm font-semibold text-white">{t('pr.title')}</div>
-        <button onClick={onClose} className="text-neutral-500 hover:text-white">
+        <button onClick={onClose} className="text-neutral-500 hover:text-white" aria-label={t('ui.close')}>
           <X size={16} />
         </button>
       </div>

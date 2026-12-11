@@ -36,7 +36,7 @@ export default function CaptionsDialog({ onClose }: { onClose: () => void }) {
         <div className="flex items-center gap-2 text-sm font-semibold text-white">
           <Captions size={15} className="text-accent" /> {t('cap.title')}
         </div>
-        <button onClick={onClose} className="text-neutral-500 hover:text-white">
+        <button onClick={onClose} className="text-neutral-500 hover:text-white" aria-label={t('ui.close')}>
           <X size={16} />
         </button>
       </div>
