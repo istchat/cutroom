@@ -224,13 +224,16 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
           <Slider label="Scale" min={0.05} max={4} step={0.01} value={clip.transform.scale} onChange={(v) => updateTransform(clip.id, { scale: v })} />
           <Slider label="Rotate" min={-180} max={180} step={1} value={clip.transform.rotation} onChange={(v) => updateTransform(clip.id, { rotation: v })} />
           <Slider label="Opacity" min={0} max={1} step={0.01} value={clip.transform.opacity} onChange={(v) => updateTransform(clip.id, { opacity: v })} />
-          <Row label={t('insp.motion')}>
-            {MOTION_PRESETS.map((m) => (
-              <Btn key={m.key} size="sm" onClick={() => applyMotion(clip, m.frames(clip.duration))}>
-                {t(m.key)}
-              </Btn>
-            ))}
-          </Row>
+          <div className="py-[5px]">
+            <div className="mb-1 text-[11px] text-neutral-400">{t('insp.motion')}</div>
+            <div className="flex flex-wrap gap-1">
+              {MOTION_PRESETS.map((m) => (
+                <Btn key={m.key} size="sm" onClick={() => applyMotion(clip, m.frames(clip.duration))}>
+                  {t(m.key)}
+                </Btn>
+              ))}
+            </div>
+          </div>
           <Row label={t('insp.keyframe')}>
             <Btn size="sm" onClick={() => addKeyframe(clip.id, localTime)}>
               <Diamond size={11} /> {t('insp.addKeyframe', { t: localTime.toFixed(2) })}
