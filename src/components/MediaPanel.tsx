@@ -7,7 +7,7 @@ import { useT } from '../i18n'
 
 const STICKERS = ['⭐', '🔥', '💥', '✨', '🎯', '❤️', '😂', '😮', '👍', '🎉', '🌈', '⚡', '💡', '📌', '🎬', '🎵', '✅', '❌', '➡️', '💯', '🍿', '👀', '🙌', '💬']
 
-export default function MediaPanel() {
+export default function MediaPanel({ initialTab = 'media' }: { initialTab?: 'media' | 'stickers' }) {
   const t = useT()
   const assets = useEditor((s) => s.assets)
   const addAssets = useEditor((s) => s.addAssets)
@@ -15,7 +15,7 @@ export default function MediaPanel() {
   const addClipFromAsset = useEditor((s) => s.addClipFromAsset)
   const addSticker = useEditor((s) => s.addSticker)
   const fileRef = useRef<HTMLInputElement>(null)
-  const [tab, setTab] = useState<'media' | 'stickers'>('media')
+  const [tab, setTab] = useState<'media' | 'stickers'>(initialTab)
   const [busy, setBusy] = useState(false)
 
   const list = Object.values(assets)
@@ -87,7 +87,7 @@ export default function MediaPanel() {
                   </button>
                   <button
                     onClick={() => removeAsset(a.id)}
-                    className="absolute right-1 top-1 hidden rounded bg-black/70 p-1 text-neutral-300 hover:text-red-400 group-hover:block"
+                    className="absolute right-1 top-1 rounded bg-black/70 p-1 text-neutral-300 hover:text-red-400 md:opacity-0 md:group-hover:opacity-100"
                     title={t('media.remove')}
                   >
                     <Trash2 size={11} />

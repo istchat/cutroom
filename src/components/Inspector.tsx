@@ -54,7 +54,7 @@ const TRANSITIONS: { value: TransitionType; label: StringKey }[] = [
   { value: 'blur', label: 'tr.blur' },
 ]
 
-export default function Inspector() {
+export default function Inspector({ forceProject = false }: { forceProject?: boolean }) {
   const t = useT()
   const project = useEditor((s) => s.project)
   const assets = useEditor((s) => s.assets)
@@ -73,7 +73,7 @@ export default function Inspector() {
   const setBackground = useEditor((s) => s.setBackground)
   const setFps = useEditor((s) => s.setFps)
 
-  const clip = project.clips.find((c) => c.id === selectedId) || null
+  const clip = forceProject ? null : project.clips.find((c) => c.id === selectedId) || null
   const asset = clip?.assetId ? assets[clip.assetId] : undefined
   const localTime = clip ? Math.max(0, Math.min(clip.duration, time - clip.start)) : 0
 

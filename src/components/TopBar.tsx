@@ -11,12 +11,14 @@ export default function TopBar({
   onExport,
   saving,
   saved,
+  compact,
 }: {
   onSave: () => void
   onOpenProjects: () => void
   onExport: () => void
   saving: boolean
   saved: boolean
+  compact?: boolean
 }) {
   const t = useT()
   const toggle = useLang((s) => s.toggle)
@@ -31,7 +33,7 @@ export default function TopBar({
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b border-ink-800 bg-ink-900 px-3">
-      <div className="flex items-center gap-2 pe-2">
+      <div className={`flex items-center gap-2 ${compact ? "pe-1" : "pe-2"}`}>
         <div className="flex h-6 w-6 items-center justify-center rounded bg-accent text-[13px] font-black text-black">C</div>
         <span className="text-[15px] font-bold tracking-tight text-white">
           Cut<span className="text-accent">room</span>
@@ -41,9 +43,9 @@ export default function TopBar({
       <input
         value={project.name}
         onChange={(e) => renameProject(e.target.value)}
-        className="w-44 rounded border border-transparent bg-transparent px-2 py-1 text-[12px] text-neutral-200 outline-none hover:border-ink-700 focus:border-accent"
+        className={`${compact ? "w-28" : "w-44"} rounded border border-transparent bg-transparent px-2 py-1 text-[12px] text-neutral-200 outline-none hover:border-ink-700 focus:border-accent`}
       />
-      <div className="flex items-center gap-1">
+      <div className={`items-center gap-1 ${compact ? "hidden" : "flex"}`}>
         <Btn size="sm" title={t('top.undo')} onClick={undo} disabled={!past}>
           <Undo2 size={13} className="rtl:scale-x-[-1]" />
         </Btn>
@@ -51,7 +53,7 @@ export default function TopBar({
           <Redo2 size={13} className="rtl:scale-x-[-1]" />
         </Btn>
       </div>
-      <div className="h-5 w-px bg-ink-800" />
+      <div className={`h-5 w-px bg-ink-800 ${compact ? "hidden" : ""}`} />
       <select
         value={project.aspect}
         onChange={(e) => setAspect(e.target.value as AspectKey)}
@@ -65,19 +67,19 @@ export default function TopBar({
           </option>
         ))}
       </select>
-      <Btn size="sm" onClick={newProject} title={t('top.newProject')}>
+      <Btn size="sm" onClick={newProject} title={t('top.newProject')} className={compact ? "hidden" : ""}>
         <Plus size={13} /> {t('top.new')}
       </Btn>
       <div className="ms-auto flex items-center gap-1.5">
-        <span className="me-1 text-[10px] text-neutral-500">{saving ? t('top.saving') : saved ? t('top.saved') : t('top.unsaved')}</span>
+        <span className={`me-1 text-[10px] text-neutral-500 ${compact ? "hidden" : ""}`}>{saving ? t('top.saving') : saved ? t('top.saved') : t('top.unsaved')}</span>
         <Btn size="sm" onClick={toggle} title={t('top.languageTip')}>
           <Languages size={13} /> {t('top.language')}
         </Btn>
         <Btn size="sm" onClick={onOpenProjects} title={t('top.projectsTip')}>
-          <FolderOpen size={13} /> {t('top.projects')}
+          <FolderOpen size={13} /> <span className={compact ? "hidden" : ""}>{t('top.projects')}</span>
         </Btn>
         <Btn size="sm" onClick={onSave} title={t('top.saveTip')}>
-          <Save size={13} /> {t('top.save')}
+          <Save size={13} /> <span className={compact ? "hidden" : ""}>{t('top.save')}</span>
         </Btn>
         <Btn size="sm" onClick={onExport} title={t('top.exportTip')} className="!border-accent !bg-accent !text-black hover:!bg-accent-400">
           <Download size={13} /> {t('top.export')}

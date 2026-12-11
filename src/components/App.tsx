@@ -6,6 +6,8 @@ import Timeline from './Timeline'
 import Inspector from './Inspector'
 import ExportDialog from './ExportDialog'
 import ProjectsDialog from './ProjectsDialog'
+import MobileShell from './layout/MobileShell'
+import { useIsMobile } from './layout/useBreakpoint'
 import { projectDuration, useEditor } from '../store'
 import { probeFiles } from '../lib/media'
 import { saveProject } from '../lib/db'
@@ -17,6 +19,7 @@ export default function App() {
   const addAssets = useEditor((s) => s.addAssets)
   const project = useEditor((s) => s.project)
   const assets = useEditor((s) => s.assets)
+  const isMobile = useIsMobile()
   const [showExport, setShowExport] = useState(false)
   const [showProjects, setShowProjects] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -220,27 +223,39 @@ export default function App() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-ink-950 text-neutral-200">
-      <TopBar
-        onSave={save}
-        onOpenProjects={() => setShowProjects(true)}
-        onExport={() => setShowExport(true)}
-        saving={saving}
-        saved={saved}
-      />
-      <div className="flex min-h-0 flex-1">
-        <aside className="w-[236px] shrink-0 border-r border-ink-800">
-          <MediaPanel />
-        </aside>
-        <main className="min-w-0 flex-1">
-          <Preview />
-        </main>
-        <aside className="w-[266px] shrink-0 border-l border-ink-800">
-          <Inspector />
-        </aside>
-      </div>
-      <div className="h-[286px] shrink-0 border-t border-ink-800" dir="ltr">
-        <Timeline />
-      </div>
+      {isMobile ? (
+        <MobileShell
+          onSave={save}
+          onOpenProjects={() => setShowProjects(true)}
+          onExport={() => setShowExport(true)}
+          saving={saving}
+          saved={saved}
+        />
+      ) : (
+        <>
+        <TopBar
+          onSave={save}
+          onOpenProjects={() => setShowProjects(true)}
+          onExport={() => setShowExport(true)}
+          saving={saving}
+          saved={saved}
+        />
+        <div className="flex min-h-0 flex-1">
+          <aside className="w-[236px] shrink-0 border-r border-ink-800">
+            <MediaPanel />
+          </aside>
+          <main className="min-w-0 flex-1">
+            <Preview />
+          </main>
+          <aside className="w-[266px] shrink-0 border-l border-ink-800">
+            <Inspector />
+          </aside>
+        </div>
+        <div className="h-[286px] shrink-0 border-t border-ink-800" dir="ltr">
+          <Timeline />
+        </div>
+        </>
+      )}
 
       {dragging && (
         <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-black/70">
