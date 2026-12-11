@@ -21,6 +21,13 @@ export interface Filters {
   grayscale: number // 0..1
   sepia: number // 0..1
   vignette: number // 0..1
+  bloom: number // 0..1 soft glow over the frame
+  lift: number // 0..1 lifted blacks
+  split: number // 0..1 teal shadows / warm highlights
+  splitHue: number // shadow hue in degrees
+  tintAmount: number // 0..1 flat cast strength
+  tintColor: string
+  tintMode: GlobalCompositeOperation
 }
 
 export type TransitionType =

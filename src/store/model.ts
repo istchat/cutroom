@@ -9,6 +9,13 @@ export const DEFAULT_FILTERS: Filters = {
   blur: 0,
   grayscale: 0,
   sepia: 0,
+  bloom: 0,
+  lift: 0,
+  split: 0,
+  splitHue: 195,
+  tintAmount: 0,
+  tintColor: '#ffffff',
+  tintMode: 'multiply',
   vignette: 0,
 }
 

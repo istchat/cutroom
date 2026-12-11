@@ -253,6 +253,18 @@ function drawVisual(
   } else {
     drawIt(el)
   }
+  ctx.filter = 'none'
+  applyGrade(ctx, clip.filters, dw, dh, alpha, {
+    el,
+    sx: cropX,
+    sy: cropY,
+    sw: cropW,
+    sh: cropH,
+    dx: -dw / 2,
+    dy: -dh / 2,
+    dw,
+    dh,
+  })
   ctx.restore()
 
   if (clip.filters.vignette > 0) {
@@ -263,6 +275,61 @@ function drawVisual(
     grad.addColorStop(1, 'rgba(0,0,0,1)')
     ctx.fillStyle = grad
     ctx.fillRect(0, 0, W, H)
+    ctx.restore()
+  }
+}
+
+
+/** Colour grade that CSS filters cannot express: bloom, lifted blacks, split toning and a flat cast. */
+export function applyGrade(
+  ctx: CanvasRenderingContext2D,
+  f: Filters,
+  w: number,
+  h: number,
+  alpha: number,
+  source?: { el: CanvasImageSource; sx: number; sy: number; sw: number; sh: number; dx: number; dy: number; dw: number; dh: number },
+) {
+  if (f.bloom > 0 && source) {
+    ctx.save()
+    ctx.globalCompositeOperation = 'screen'
+    ctx.globalAlpha = Math.min(1, f.bloom) * 0.85 * alpha
+    ctx.filter = `blur(${Math.max(1, w * 0.018)}px) brightness(1.15)`
+    try {
+      ctx.drawImage(source.el, source.sx, source.sy, source.sw, source.sh, source.dx, source.dy, source.dw, source.dh)
+    } catch {
+      /* source not ready */
+    }
+    ctx.restore()
+  }
+  if (f.lift > 0) {
+    ctx.save()
+    ctx.globalCompositeOperation = 'screen'
+    ctx.globalAlpha = Math.min(1, f.lift) * 0.32 * alpha
+    ctx.filter = 'none'
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(-w / 2, -h / 2, w, h)
+    ctx.restore()
+  }
+  if (f.split > 0) {
+    const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2)
+    g.addColorStop(0, 'hsl(32 90% 62%)')
+    g.addColorStop(0.5, 'rgba(255,255,255,0)')
+    g.addColorStop(1, `hsl(${f.splitHue} 85% 55%)`)
+    ctx.save()
+    ctx.globalCompositeOperation = 'soft-light'
+    ctx.globalAlpha = Math.min(1, f.split) * alpha
+    ctx.filter = 'none'
+    ctx.fillStyle = g
+    ctx.fillRect(-w / 2, -h / 2, w, h)
+    ctx.restore()
+  }
+  if (f.tintAmount > 0) {
+    ctx.save()
+    ctx.globalCompositeOperation = f.tintMode || 'multiply'
+    ctx.globalAlpha = Math.min(1, f.tintAmount) * alpha
+    ctx.filter = 'none'
+    ctx.fillStyle = f.tintColor
+    ctx.fillRect(-w / 2, -h / 2, w, h)
     ctx.restore()
   }
 }

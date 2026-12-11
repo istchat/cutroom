@@ -3,7 +3,7 @@ import { Diamond, Trash2, Type, Music2, Film, Sticker as StickerIcon, Sparkles }
 import { useEditor, DEFAULT_FILTERS } from '../store'
 import type { Clip, Filters, TransitionType } from '../types'
 import { ANIM_PRESETS, animationKeyframes } from './inspectorAnimations'
-import { filtersCss } from '../lib/render'
+import FilterTile from './FilterTile'
 import { ASPECTS, type AspectKey } from '../types'
 import { Btn, Color, Num, Row, Section, Select, Slider, Toggle } from './ui'
 import { useT, type StringKey } from '../i18n'
@@ -24,19 +24,19 @@ const FONT_OPTIONS = [
 const FILTER_PRESETS: { name: StringKey; f: Partial<Filters> }[] = [
   { name: 'filter.original', f: { ...DEFAULT_FILTERS } },
   { name: 'filter.warm', f: { brightness: 1.06, contrast: 1.05, saturation: 1.15, sepia: 0.12 } },
-  { name: 'filter.cool', f: { brightness: 1.02, contrast: 1.08, saturation: 0.95, hue: -12 } },
+  { name: 'filter.cool', f: { brightness: 1.01, contrast: 1.08, saturation: 1.0, tintAmount: 0.3, tintColor: '#b9d3ff', tintMode: 'multiply' } },
   { name: 'filter.vivid', f: { brightness: 1.05, contrast: 1.18, saturation: 1.45 } },
   { name: 'filter.fade', f: { brightness: 1.1, contrast: 0.88, saturation: 0.82 } },
   { name: 'filter.mono', f: { grayscale: 1, contrast: 1.1 } },
   { name: 'filter.noir', f: { grayscale: 1, contrast: 1.35, brightness: 0.95, vignette: 0.55 } },
-  { name: 'filter.cinema', f: { contrast: 1.15, saturation: 0.9, vignette: 0.35, brightness: 0.98 } },
+  { name: 'filter.cinema', f: { contrast: 1.24, saturation: 0.84, brightness: 0.97, split: 0.6, splitHue: 198, vignette: 0.3 } },
   { name: 'filter.vintage', f: { sepia: 0.35, contrast: 0.95, saturation: 0.85, vignette: 0.4 } },
-  { name: 'filter.dream', f: { brightness: 1.08, saturation: 1.1, blur: 0.6 } },
+  { name: 'filter.dream', f: { brightness: 1.05, contrast: 0.9, saturation: 1.1, bloom: 0.55, lift: 0.45 } },
   { name: 'filter.sunset', f: { brightness: 1.05, contrast: 1.1, saturation: 1.3, hue: -18, sepia: 0.18, vignette: 0.2 } },
   { name: 'filter.teal', f: { brightness: 1.02, contrast: 1.12, saturation: 1.05, hue: 14, sepia: 0.06 } },
   { name: 'filter.retro', f: { brightness: 1.04, contrast: 0.92, saturation: 0.78, sepia: 0.22, vignette: 0.3 } },
   { name: 'filter.pop', f: { brightness: 1.08, contrast: 1.28, saturation: 1.6 } },
-  { name: 'filter.night', f: { brightness: 0.86, contrast: 1.2, saturation: 0.9, hue: 8, vignette: 0.35 } },
+  { name: 'filter.night', f: { brightness: 0.74, contrast: 1.26, saturation: 0.86, tintAmount: 0.18, tintColor: '#a9c4ff', tintMode: 'multiply', vignette: 0.4 } },
 ]
 
 const TEXT_PRESETS: { name: StringKey; patch: Partial<NonNullable<Clip['text']>> }[] = [
@@ -297,22 +297,14 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
               const preset = { ...DEFAULT_FILTERS, ...p.f }
               const active = (Object.keys(preset) as (keyof Filters)[]).every((k) => Math.abs(Number(clip.filters[k]) - Number(preset[k])) < 0.011)
               return (
-                <button
+                <FilterTile
                   key={p.name}
+                  src={asset?.thumbnail}
+                  filters={preset}
+                  active={active}
+                  label={t(p.name)}
                   onClick={() => updateFilters(clip.id, preset)}
-                  className={`overflow-hidden rounded border text-left ${active ? 'border-accent' : 'border-ink-700'}`}
-                >
-                  <div
-                    className="h-11 w-full bg-ink-800 bg-cover bg-center"
-                    style={{
-                      filter: filtersCss(preset),
-                      backgroundImage: asset?.thumbnail ? `url(${asset.thumbnail})` : 'linear-gradient(135deg,#ff6b1a,#2b2b31 55%,#7cf9ff)',
-                    }}
-                  />
-                  <div className={`truncate px-1 py-0.5 text-[9px] ${active ? 'bg-accent/15 text-accent' : 'bg-ink-800 text-neutral-300'}`}>
-                    {t(p.name)}
-                  </div>
-                </button>
+                />
               )
             })}
           </div>
