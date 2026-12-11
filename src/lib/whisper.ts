@@ -9,6 +9,7 @@ export interface CaptionLine {
 }
 
 export interface TranscribeResult {
+  provider: string
   lines: CaptionLine[]
   seconds: number
   chunks: number
@@ -63,7 +64,11 @@ async function decode(blob: Blob): Promise<AudioBuffer> {
   }
 }
 
-async function sendChunk(blob: Blob, language: string, model: WhisperModel): Promise<{ text: string; segments: any[] | null }> {
+async function sendChunk(
+  blob: Blob,
+  language: string,
+  model: WhisperModel,
+): Promise<{ text: string; segments: any[] | null; provider: string }> {
   const form = new FormData()
   form.append('audio', blob, 'chunk.wav')
   form.append('language', language)
@@ -71,7 +76,7 @@ async function sendChunk(blob: Blob, language: string, model: WhisperModel): Pro
   const res = await fetch('/api/transcribe', { method: 'POST', body: form })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.message || data.error || `transcribe failed (${res.status})`)
-  return { text: data.text || '', segments: data.segments || null }
+  return { text: data.text || '', segments: data.segments || null, provider: data.provider || '' }
 }
 
 /** Minutes of audio that will be sent, so the cost can be shown before anything runs. */
@@ -85,15 +90,24 @@ export async function transcribeAudio(
   opts: { language: string; model: WhisperModel; onProgress?: (done: number, total: number) => void },
 ): Promise<TranscribeResult> {
   const started = performance.now()
-  const buffer = await decode(blob)
+  let buffer: AudioBuffer
+  try {
+    buffer = await decode(blob)
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.log('WHISPER_DECODE_FAIL ' + JSON.stringify({ size: blob.size, type: blob.type, err: String((e as any)?.message) }))
+    throw e
+  }
   const total = Math.max(1, Math.ceil(buffer.duration / CHUNK_SECONDS))
   const lines: CaptionLine[] = []
+  let provider = ''
   for (let i = 0; i < total; i++) {
     const from = i * CHUNK_SECONDS
     const to = Math.min(buffer.duration, from + CHUNK_SECONDS)
     opts.onProgress?.(i, total)
     const chunk = wavFrom(buffer, from, to)
     const out = await sendChunk(chunk, opts.language, opts.model)
+    if (out.provider) provider = out.provider
     if (out.segments?.length) {
       for (const seg of out.segments) {
         const text = String(seg.text || '').trim()
@@ -107,6 +121,7 @@ export async function transcribeAudio(
   }
   opts.onProgress?.(total, total)
   return {
+    provider,
     lines,
     seconds: Math.round(buffer.duration * 10) / 10,
     chunks: total,

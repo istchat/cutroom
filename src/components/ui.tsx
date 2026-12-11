@@ -198,8 +198,20 @@ export function Section({ title, children, defaultOpen = true }: { title: string
 }
 
 export function Modal({ children, onClose, width = 'max-w-lg' }: { children: React.ReactNode; onClose: () => void; width?: string }) {
+  // close only when the press started and ended on the backdrop: a dialog that opens
+  // under the pointer was closing itself on the same click that opened it
+  const downOnBackdrop = React.useRef(false)
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onMouseDown={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      onMouseDown={(e) => {
+        downOnBackdrop.current = e.target === e.currentTarget
+      }}
+      onMouseUp={(e) => {
+        if (downOnBackdrop.current && e.target === e.currentTarget) onClose()
+        downOnBackdrop.current = false
+      }}
+    >
       <div className={`w-full ${width} rounded-xl border border-ink-700 bg-ink-900 shadow-2xl`} onMouseDown={(e) => e.stopPropagation()}>
         {children}
       </div>

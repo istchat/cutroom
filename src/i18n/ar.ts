@@ -391,4 +391,5 @@ export const ar: Record<StringKey, string> = {
   'auto.again': 'حوّل تاني',
   'insp.keepPitch': 'حافظ على طبقة الصوت',
   'ex.audioOnly': 'صوت بس (WAV من غير فيديو)',
+  'auto.by': 'التحويل من {p}',
 }

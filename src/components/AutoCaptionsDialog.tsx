@@ -8,6 +8,16 @@ import { transcribeAudio, type CaptionLine, type WhisperModel } from '../lib/whi
 import { useT } from '../i18n'
 
 const PER_MINUTE_USD = 0.0005
+
+const PROVIDER_NAMES: Record<string, string> = {
+  groq: 'Groq',
+  deepgram: 'Deepgram',
+  'workers-ai': 'Cloudflare Workers AI',
+}
+
+function providerName(id: string): string {
+  return PROVIDER_NAMES[id] || id
+}
 const FREE_MINUTES_PER_DAY = 240
 
 type Phase = 'setup' | 'running' | 'review'
@@ -27,7 +37,9 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
         .sort((a, b) => b.duration - a.duration),
     [assets],
   )
-  const selectedAssetId = clips.find((c) => c.id === selectedId)?.assetId
+  // only audio and video can be transcribed: a selected photo must not become the source
+  const selectedAsset = clips.find((c) => c.id === selectedId)?.assetId
+  const selectedAssetId = candidates.some((a) => a.id === selectedAsset) ? selectedAsset : undefined
   const [assetId, setAssetId] = useState<string>(selectedAssetId || candidates[0]?.id || '')
   const [language, setLanguage] = useState('auto')
   const [model, setModel] = useState<WhisperModel>('@cf/openai/whisper-large-v3-turbo')
@@ -35,7 +47,7 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [error, setError] = useState<string | null>(null)
   const [lines, setLines] = useState<CaptionLine[]>([])
-  const [spent, setSpent] = useState<{ seconds: number; ms: number } | null>(null)
+  const [spent, setSpent] = useState<{ seconds: number; ms: number; provider: string } | null>(null)
 
   const asset = assets[assetId]
   const minutes = asset ? Math.max(0.01, Math.round((asset.duration / 60) * 100) / 100) : 0
@@ -54,7 +66,7 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
         onProgress: (done, total) => setProgress({ done, total }),
       })
       setLines(out.lines)
-      setSpent({ seconds: out.seconds, ms: out.ms })
+      setSpent({ seconds: out.seconds, ms: out.ms, provider: out.provider })
       setPhase('review')
       if (!out.lines.length) setError(t('auto.empty'))
     } catch (e: any) {
@@ -160,6 +172,7 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
             <div className="mt-3 flex items-center gap-2 text-[11px] text-neutral-400" dir="ltr">
               <Sparkles size={12} className="text-accent" />
               {lines.length} {t('auto.lines')}
+              {spent?.provider && <span className="text-neutral-500">· {t('auto.by', { p: providerName(spent.provider) })}</span>}
               {spent && <span className="ml-auto font-mono text-[10px]">{spent.seconds.toFixed(1)}s audio · {(spent.ms / 1000).toFixed(1)}s</span>}
             </div>
             <div className="mt-2 max-h-56 space-y-1 overflow-y-auto">

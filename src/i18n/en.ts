@@ -390,6 +390,7 @@ export const en = {
   'auto.again': 'Transcribe again',
   'insp.keepPitch': 'Keep the pitch (no chipmunk)',
   'ex.audioOnly': 'Audio only (WAV, no video)',
+  'auto.by': 'transcribed by {p}',
 }
 
 export type StringKey = keyof typeof en
