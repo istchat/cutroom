@@ -275,6 +275,64 @@ async function transcribe(request, env0) {
   return json({ error: 'all-providers-failed', attempts }, 502)
 }
 
+/**
+ * Translate caption lines between Arabic and English.
+ *
+ *   POST /api/translate   JSON: { lines: string[], source: 'ar'|'en', target: 'ar'|'en' }
+ *
+ * Runs on Workers AI's M2M100 model, which is inside the same free daily
+ * allowance as the transcriber, so translation costs nothing until the whole
+ * allowance is gone. Lines are translated one at a time: the model takes a
+ * single string, and a caption line is the unit the editor works in.
+ */
+const TRANSLATE_MODEL = '@cf/meta/m2m100-1.2b'
+const LANG_NAMES = { ar: 'arabic', en: 'english' }
+
+async function translateOne(text, source, target) {
+  const out = await env.AI.run(TRANSLATE_MODEL, {
+    text,
+    source_lang: LANG_NAMES[source] || source,
+    target_lang: LANG_NAMES[target] || target,
+  })
+  const line = (out && (out.translated_text || out.text)) || ''
+  return String(line).trim()
+}
+
+async function translate(request, env0) {
+  env = env0
+  if (request.method !== 'POST') return json({ error: 'method-not-allowed' }, 405)
+  if (!env.AI) return json({ error: 'no-model', message: 'translation model is not bound' }, 503)
+  let body
+  try {
+    body = await request.json()
+  } catch {
+    return json({ error: 'bad-json' }, 400)
+  }
+  const lines = Array.isArray(body && body.lines) ? body.lines : []
+  const source = String((body && body.source) || '')
+  const target = String((body && body.target) || '')
+  if (!lines.length) return json({ error: 'lines-missing' }, 400)
+  if (lines.length > 200) return json({ error: 'too-many-lines', limit: 200 }, 413)
+  if (!LANG_NAMES[source] || !LANG_NAMES[target] || source === target) {
+    return json({ error: 'bad-languages' }, 400)
+  }
+  const out = []
+  const started = Date.now()
+  for (const line of lines) {
+    const text = String(line || '').trim()
+    if (!text) {
+      out.push('')
+      continue
+    }
+    try {
+      out.push(await translateOne(text, source, target))
+    } catch (e) {
+      return json({ error: 'model-failed', message: String((e && e.message) || e), done: out }, 502)
+    }
+  }
+  return json({ provider: 'workers-ai', model: TRANSLATE_MODEL, lines: out, ms: Date.now() - started })
+}
+
 let env = {}
 
 export default {
@@ -283,6 +341,7 @@ export default {
     if (pathname === '/api/pexels') return search(request, env)
     if (pathname === '/api/pexels/media') return media(request)
     if (pathname === '/api/transcribe') return transcribe(request, env)
+    if (pathname === '/api/translate') return translate(request, env)
     return serveAsset(request, env)
   },
 }

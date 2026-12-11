@@ -63,7 +63,7 @@ export interface EditorState {
   addText: (at?: number) => string
   addAdjustment: (at?: number) => string | null
   addCaptions: (lines: string[], patch: Partial<TextProps>, perLine: number) => string[]
-  addTimedCaptions: (items: { text: string; start: number; end: number }[], patch: Partial<TextProps>) => string[]
+  addTimedCaptions: (items: { text: string; start: number; end: number }[], patch: Partial<TextProps>, trackId?: string) => string[]
   applyTemplate: (tpl: Template, textFor: (key: any) => string) => void
   addSticker: (emoji: string, at?: number) => string
   addShape: (shape: import('../lib/shapes').ShapeId, color?: string, at?: number) => string | null
@@ -244,9 +244,10 @@ export const useEditor = create<EditorState>((set, get) => {
       return ids
     },
 
-    addTimedCaptions: (items, patch) => {
+    addTimedCaptions: (items, patch, trackId) => {
       const s = get()
-      const track = s.project.tracks.find((t) => t.kind === 'text') || s.project.tracks[0]
+      const wanted = trackId ? s.project.tracks.find((t) => t.id === trackId) : null
+      const track = wanted || s.project.tracks.find((t) => t.kind === 'text') || s.project.tracks[0]
       const ids: string[] = []
       const clips = items.map((item) => {
         const start = Math.max(0, item.start)

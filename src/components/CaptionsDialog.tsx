@@ -4,6 +4,7 @@ import { projectDuration, useEditor } from '../store'
 import { Btn, Modal, Slider } from './ui'
 import { CAPTION_STYLES, captionStyle, captionTiming, splitScript, type CaptionStyleId } from '../lib/captions'
 import { useT, type StringKey } from '../i18n'
+import TranslateCaptions from './TranslateCaptions'
 
 const SAMPLE = 'Paste your script here.\nEach line becomes a caption clip you can edit, retime or restyle.'
 
@@ -42,6 +43,7 @@ export default function CaptionsDialog({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="max-h-[70vh] overflow-y-auto p-3">
+        <TranslateCaptions />
         <textarea
           value={script}
           onChange={(e) => setScript(e.target.value)}
