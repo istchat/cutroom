@@ -284,6 +284,8 @@ export const en = {
   'ex.noteRecorder': 'This browser recorded the timeline in real time, so the file is exactly the timeline length. Keep the tab in front while it runs.',
   'ex.noteRecorderDropped': 'This browser recorded in real time and dropped {n} frames to keep the timing right. Export at 1080p if you want a smoother file.',
   'ex.noteCodec': 'Exported with {codec} as WebM instead of H.264 MP4 because this browser cannot encode H.264 at this size. YouTube, Chrome, Edge and Firefox play it; QuickTime may not.',
+  'ex.noteAudioWebm': 'This browser cannot encode AAC audio, so the file is WebM with Opus to keep the sound. YouTube, Chrome, Edge and Firefox play it; QuickTime may not.',
+  'ex.errNoAudio': 'This browser has no audio encoder at all, so a file with sound cannot be made here. Export from Chrome, or switch audio off to export a silent file on purpose.',
   'ex.noteNoAudio': 'The audio encoder is unavailable here, so this file has no sound.',
   'ex.noteFrames': '{n} frames',
   'ex.noteAudio': '{hz} Hz, {ch} channel',

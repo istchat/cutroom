@@ -71,6 +71,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
       setResult({ url, size: res.blob.size, ext: res.ext, backend: res.backend, note: res.note })
     } catch (e: any) {
       if (e?.name === 'AbortError') setMessage({ key: 'ex.cancelled' })
+      else if (e?.message === 'no-audio-encoder') setError(t('ex.errNoAudio'))
       else setError(e?.message || t('ex.failed'))
     } finally {
       setRunning(false)

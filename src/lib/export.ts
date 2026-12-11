@@ -73,14 +73,26 @@ const CANDIDATES: CodecChoice[] = [
   { codec: 'vp09.00.10.08', mux: 'vp9' },
 ]
 
-async function pickCodec(config: any): Promise<CodecChoice | null> {
-  for (const choice of CANDIDATES) {
+const VP9: CodecChoice = { codec: 'vp09.00.10.08', mux: 'vp9' }
+
+async function pickCodec(config: any, list: CodecChoice[] = CANDIDATES): Promise<CodecChoice | null> {
+  for (const choice of list) {
     try {
       const support = await VideoEncoderCtor.isConfigSupported({ ...config, codec: choice.codec })
       if (support?.supported) return choice
     } catch {
       /* try the next codec */
     }
+  }
+  return null
+}
+
+/** aac keeps the MP4 universal; opus only exists in WebM here, and sound beats the extension */
+async function pickAudioCodec(): Promise<'aac' | 'opus' | null> {
+  if (!AudioEncoderCtor) return null
+  for (const codec of ['mp4a.40.2', 'opus'] as const) {
+    const support = await AudioEncoderCtor.isConfigSupported({ codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 }).catch(() => null)
+    if (support?.supported) return codec === 'mp4a.40.2' ? 'aac' : 'opus'
   }
   return null
 }
@@ -178,26 +190,34 @@ async function exportWithWebCodecs(
   if (!ctx) throw new Error('Canvas 2D is not available in this browser.')
 
   onProgress(0.02, { key: 'ex.progEncoder' })
-  const choice = await pickCodec({ width, height, bitrate, framerate: fps })
-  if (!choice) return exportWithRecorder(project, assets, pool, settings, duration, onProgress, signal)
-  const codec = choice.codec
 
   const includeAudio = settings.audio
   const mix = includeAudio ? await renderMix(project, assets, duration) : null
+  const wantedAudio = !!mix && mix.numberOfChannels > 0
+  // A silent export is worse than a differently named one: he uploads it and finds
+  // out from the platform. The audio codec is settled before the container, and if
+  // this browser cannot encode AAC the sound is kept and the container changes.
+  const audioCodec = wantedAudio ? await pickAudioCodec() : null
+  if (wantedAudio && !audioCodec) throw new Error('no-audio-encoder')
+  const mustWebm = audioCodec === 'opus'
 
-  // VP9 does not belong in an MP4: platforms and editors refuse that pairing and
-  // it reads as a broken file. When VP9 is the encoder, write a real WebM.
+  const choice = mustWebm
+    ? await pickCodec({ width, height, bitrate, framerate: fps }, [VP9])
+    : await pickCodec({ width, height, bitrate, framerate: fps })
+  if (!choice) return exportWithRecorder(project, assets, pool, settings, duration, onProgress, signal)
+  const codec = choice.codec
   const webm = choice.mux === 'vp9'
+
   const muxer: any = webm
     ? new WebMMuxer({
         target: new WebMArrayBufferTarget(),
         video: { codec: 'V_VP9', width, height, frameRate: fps },
-        audio: mix ? { codec: 'A_OPUS', numberOfChannels: Math.min(2, mix.numberOfChannels), sampleRate: mix.sampleRate } : undefined,
+        audio: wantedAudio ? { codec: 'A_OPUS', numberOfChannels: Math.min(2, mix!.numberOfChannels), sampleRate: mix!.sampleRate } : undefined,
       })
     : new Muxer({
         target: new ArrayBufferTarget(),
         video: { codec: choice.mux as any, width, height, frameRate: fps },
-        audio: mix ? { codec: 'aac', numberOfChannels: Math.min(2, mix.numberOfChannels), sampleRate: mix.sampleRate } : undefined,
+        audio: wantedAudio ? { codec: 'aac', numberOfChannels: Math.min(2, mix!.numberOfChannels), sampleRate: mix!.sampleRate } : undefined,
         fastStart: 'in-memory',
         firstTimestampBehavior: 'offset',
       })
@@ -229,16 +249,19 @@ async function exportWithWebCodecs(
   encoder.close()
 
   let audioNote: ExportNote | undefined
-  if (mix) {
+  if (wantedAudio && mix) {
     const ok = await encodeAudioTrack(muxer, mix, webm ? 'opus' : 'mp4a.40.2', onProgress, signal)
-    if (!ok) audioNote = { key: 'ex.noteNoAudio' }
+    if (!ok) throw new Error('no-audio-encoder')
   }
   onProgress(0.95, { key: 'ex.progWrite' })
   muxer.finalize()
   const buffer = (muxer.target as any).buffer as ArrayBuffer
   onProgress(1, { key: 'ex.progDone' })
-  const codecNote: ExportNote | undefined =
-    choice.mux === 'avc' ? undefined : { key: 'ex.noteCodec', vars: { codec: choice.mux.toUpperCase() } }
+  const codecNote: ExportNote | undefined = !webm
+    ? undefined
+    : mustWebm
+      ? { key: 'ex.noteAudioWebm' }
+      : { key: 'ex.noteCodec', vars: { codec: choice.mux.toUpperCase() } }
   const ext = webm ? 'webm' : 'mp4'
   return {
     blob: new Blob([buffer], { type: webm ? 'video/webm' : 'video/mp4' }),
