@@ -1,4 +1,5 @@
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer'
+import { Muxer as WebMMuxer, ArrayBufferTarget as WebMArrayBufferTarget } from 'webm-muxer'
 import type { MediaAsset, Project } from '../types'
 import { frameSize } from '../types'
 import { projectDuration } from '../store'
@@ -20,6 +21,8 @@ export interface ExportNote {
   vars?: Record<string, string | number>
 }
 
+export type ProgressMessage = ExportNote
+
 export interface ExportResult {
   blob: Blob
   ext: string
@@ -31,7 +34,7 @@ export interface ExportArgs {
   project: Project
   assets: Record<string, MediaAsset>
   settings: ExportSettings
-  onProgress: (p: number, message: string) => void
+  onProgress: (p: number, message: ProgressMessage) => void
   signal: AbortSignal
 }
 
@@ -102,7 +105,7 @@ export async function exportVideo({ project, assets, settings, onProgress, signa
   const { width, height, fps, bitrate } = settings
   const pool = new ElementPool(false)
   try {
-    onProgress(0, 'Loading media')
+    onProgress(0, { key: 'ex.progLoad' })
     await preload(project, assets, pool)
     if (webCodecsAvailable() && !forceRecorder()) {
       return await exportWithWebCodecs(project, assets, pool, settings, duration, onProgress, signal)
@@ -116,19 +119,21 @@ export async function exportVideo({ project, assets, settings, onProgress, signa
 async function encodeAudioTrack(
   muxer: any,
   mix: AudioBuffer,
-  onProgress: (p: number, msg: string) => void,
+  audioCodec: string,
+  onProgress: (p: number, msg: ProgressMessage) => void,
   signal: AbortSignal,
 ) {
   if (!AudioEncoderCtor || !AudioDataCtor) return false
   const sampleRate = mix.sampleRate
   const channels = Math.min(2, mix.numberOfChannels)
-  const support = await AudioEncoderCtor.isConfigSupported({ codec: 'mp4a.40.2', sampleRate, numberOfChannels: channels, bitrate: 160000 }).catch(() => null)
+  const bitrate = audioCodec === 'opus' ? 128000 : 160000
+  const support = await AudioEncoderCtor.isConfigSupported({ codec: audioCodec, sampleRate, numberOfChannels: channels, bitrate }).catch(() => null)
   if (!support?.supported) return false
   const enc = new AudioEncoderCtor({
     output: (chunk: any, meta: any) => muxer.addAudioChunk(chunk, meta),
     error: () => {},
   })
-  enc.configure({ codec: 'mp4a.40.2', sampleRate, numberOfChannels: channels, bitrate: 160000 })
+  enc.configure({ codec: audioCodec, sampleRate, numberOfChannels: channels, bitrate })
   const frameSize = 1024
   const total = mix.length
   const chans: Float32Array[] = []
@@ -149,7 +154,7 @@ async function encodeAudioTrack(
     enc.encode(data)
     data.close()
     if (enc.encodeQueueSize > 60) await new Promise((r) => setTimeout(r, 5))
-    if (offset % (frameSize * 200) === 0) onProgress(0.15 + (offset / total) * 0.05, 'Encoding audio')
+    if (offset % (frameSize * 200) === 0) onProgress(0.15 + (offset / total) * 0.05, { key: 'ex.progAudio' })
   }
   await enc.flush()
   enc.close()
@@ -162,7 +167,7 @@ async function exportWithWebCodecs(
   pool: ElementPool,
   settings: ExportSettings,
   duration: number,
-  onProgress: (p: number, msg: string) => void,
+  onProgress: (p: number, msg: ProgressMessage) => void,
   signal: AbortSignal,
 ): Promise<ExportResult> {
   const { width, height, fps, bitrate } = settings
@@ -172,7 +177,7 @@ async function exportWithWebCodecs(
   const ctx = canvas.getContext('2d', { alpha: false })
   if (!ctx) throw new Error('Canvas 2D is not available in this browser.')
 
-  onProgress(0.02, 'Preparing encoder')
+  onProgress(0.02, { key: 'ex.progEncoder' })
   const choice = await pickCodec({ width, height, bitrate, framerate: fps })
   if (!choice) return exportWithRecorder(project, assets, pool, settings, duration, onProgress, signal)
   const codec = choice.codec
@@ -180,13 +185,22 @@ async function exportWithWebCodecs(
   const includeAudio = settings.audio
   const mix = includeAudio ? await renderMix(project, assets, duration) : null
 
-  const muxer = new Muxer({
-    target: new ArrayBufferTarget(),
-    video: { codec: choice.mux as any, width, height, frameRate: fps },
-    audio: mix ? { codec: 'aac', numberOfChannels: Math.min(2, mix.numberOfChannels), sampleRate: mix.sampleRate } : undefined,
-    fastStart: 'in-memory',
-    firstTimestampBehavior: 'offset',
-  })
+  // VP9 does not belong in an MP4: platforms and editors refuse that pairing and
+  // it reads as a broken file. When VP9 is the encoder, write a real WebM.
+  const webm = choice.mux === 'vp9'
+  const muxer: any = webm
+    ? new WebMMuxer({
+        target: new WebMArrayBufferTarget(),
+        video: { codec: 'V_VP9', width, height, frameRate: fps },
+        audio: mix ? { codec: 'A_OPUS', numberOfChannels: Math.min(2, mix.numberOfChannels), sampleRate: mix.sampleRate } : undefined,
+      })
+    : new Muxer({
+        target: new ArrayBufferTarget(),
+        video: { codec: choice.mux as any, width, height, frameRate: fps },
+        audio: mix ? { codec: 'aac', numberOfChannels: Math.min(2, mix.numberOfChannels), sampleRate: mix.sampleRate } : undefined,
+        fastStart: 'in-memory',
+        firstTimestampBehavior: 'offset',
+      })
 
   const encoder = new VideoEncoderCtor({
     output: (chunk: any, meta: any) => muxer.addVideoChunk(chunk, meta),
@@ -208,26 +222,27 @@ async function exportWithWebCodecs(
     encoder.encode(frame, { keyFrame: i % (fps * 2) === 0 })
     frame.close()
     if (encoder.encodeQueueSize > 12) await new Promise((r) => setTimeout(r, 4))
-    if (i % 3 === 0) onProgress(0.1 + (i / totalFrames) * 0.75, `Rendering frame ${i + 1} of ${totalFrames}`)
+    if (i % 3 === 0) onProgress(0.1 + (i / totalFrames) * 0.75, { key: 'ex.progFrame', vars: { i: i + 1, n: totalFrames } })
   }
-  onProgress(0.86, 'Finishing video')
+  onProgress(0.86, { key: 'ex.progFinish' })
   await encoder.flush()
   encoder.close()
 
   let audioNote: ExportNote | undefined
   if (mix) {
-    const ok = await encodeAudioTrack(muxer, mix, onProgress, signal)
+    const ok = await encodeAudioTrack(muxer, mix, webm ? 'opus' : 'mp4a.40.2', onProgress, signal)
     if (!ok) audioNote = { key: 'ex.noteNoAudio' }
   }
-  onProgress(0.95, 'Writing MP4')
+  onProgress(0.95, { key: 'ex.progWrite' })
   muxer.finalize()
   const buffer = (muxer.target as any).buffer as ArrayBuffer
-  onProgress(1, 'Done')
+  onProgress(1, { key: 'ex.progDone' })
   const codecNote: ExportNote | undefined =
     choice.mux === 'avc' ? undefined : { key: 'ex.noteCodec', vars: { codec: choice.mux.toUpperCase() } }
+  const ext = webm ? 'webm' : 'mp4'
   return {
-    blob: new Blob([buffer], { type: 'video/mp4' }),
-    ext: 'mp4',
+    blob: new Blob([buffer], { type: webm ? 'video/webm' : 'video/mp4' }),
+    ext,
     backend: `webcodecs:${choice.mux}`,
     note: codecNote ?? audioNote,
   }
@@ -239,7 +254,7 @@ async function exportWithRecorder(
   pool: ElementPool,
   settings: ExportSettings,
   duration: number,
-  onProgress: (p: number, msg: string) => void,
+  onProgress: (p: number, msg: ProgressMessage) => void,
   signal: AbortSignal,
 ): Promise<ExportResult> {
   const { width, height, fps, bitrate } = settings
@@ -302,11 +317,11 @@ async function exportWithRecorder(
     await prepareFrame(project, assets, pool, time, seekElement)
     drawFrame(ctx, project, assets, pool, time, width / frameSize(project).w)
     drawn++
-    if (drawn % 4 === 0) onProgress(0.05 + (elapsed / duration) * 0.9, `Recording ${time.toFixed(1)}s of ${duration.toFixed(1)}s`)
+    if (drawn % 4 === 0) onProgress(0.05 + (elapsed / duration) * 0.9, { key: 'ex.progRecord', vars: { t: time.toFixed(1), d: duration.toFixed(1) } })
   }
   recorder.stop()
   await stopped
-  onProgress(1, 'Done')
+  onProgress(1, { key: 'ex.progDone' })
   const type = mime.includes('mp4') ? 'video/mp4' : 'video/webm'
   const dropped = Math.max(0, wanted - drawn)
   return {

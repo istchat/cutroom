@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react'
 import { Download, X, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { useEditor, projectDuration } from '../store'
 import { frameSize } from '../types'
-import { exportVideo, webCodecsAvailable, type ExportNote } from '../lib/export'
+import { exportVideo, webCodecsAvailable, type ExportNote, type ProgressMessage } from '../lib/export'
 import { exportAudio } from '../lib/wavExport'
 import { exportGif, DEFAULT_GIF } from '../lib/gifExport'
 import { Btn, Modal, Row, Select, Slider, Toggle } from './ui'
@@ -24,7 +24,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
   const [gif, setGif] = useState(false)
   const [bitrateMbps, setBitrateMbps] = useState(12)
   const [progress, setProgress] = useState(0)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState<ProgressMessage | null>(null)
   const [running, setRunning] = useState(false)
   const [result, setResult] = useState<{ url: string; size: number; ext: string; backend: string; note?: ExportNote } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -52,7 +52,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
       const res = gif
         ? await (async () => {
             const out = await exportGif(project, assets, { ...DEFAULT_GIF, fps: parseInt(fps) >= 24 ? 15 : DEFAULT_GIF.fps }, (f) => setProgress(f))
-            setMessage(`${out.frames} frames · ${out.width}x${out.height}`)
+            setMessage({ key: 'ex.progGif', vars: { n: out.frames, w: out.width, h: out.height } })
             return { blob: out.blob, ext: 'gif', backend: 'gif', note: { key: 'ex.noteFrames', vars: { n: out.frames } } }
           })()
         : audioOnly
@@ -70,7 +70,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
       const url = URL.createObjectURL(res.blob)
       setResult({ url, size: res.blob.size, ext: res.ext, backend: res.backend, note: res.note })
     } catch (e: any) {
-      if (e?.name === 'AbortError') setMessage(t('ex.cancelled'))
+      if (e?.name === 'AbortError') setMessage({ key: 'ex.cancelled' })
       else setError(e?.message || t('ex.failed'))
     } finally {
       setRunning(false)
@@ -82,7 +82,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
       <div className="flex items-center justify-between border-b border-ink-800 px-4 py-3">
         <div>
           <div className="text-sm font-semibold text-white">{t('ex.title')}</div>
-          <div className="text-[11px] text-neutral-500">
+          <div dir="ltr" className="text-[11px] text-neutral-500">
             {dims.width}×{dims.height} · {fps} fps · {dur.toFixed(1)}s
           </div>
         </div>
@@ -137,7 +137,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
         {(running || progress > 0) && !result && (
           <div className="mt-3">
             <div className="mb-1 flex items-center justify-between text-[11px] text-neutral-400">
-              <span>{message}</span>
+              <span>{message ? t(message.key as any, message.vars) : ''}</span>
               <span>{Math.round(progress * 100)}%</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded bg-ink-800">

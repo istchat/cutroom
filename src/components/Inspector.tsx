@@ -100,7 +100,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
           />
           <Row label=" ">
             <span dir="ltr" className="text-[10px] text-neutral-500">
-              {ASPECTS[project.aspect].w}×{ASPECTS[project.aspect].h}
+              <span dir="ltr">{ASPECTS[project.aspect].w}×{ASPECTS[project.aspect].h}</span>
             </span>
           </Row>
           <Select

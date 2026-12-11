@@ -172,7 +172,7 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
                     </div>
                     <div className="truncate px-1.5 py-1 text-left text-[10px] text-neutral-300">{a.name}</div>
                     <div className="px-1.5 pb-1 text-left text-[9px] text-neutral-500">
-                      {a.kind === 'image' ? `${a.width}×${a.height}` : formatBytes(a.size)}
+                      {a.kind === 'image' ? <span dir="ltr">{`${a.width}×${a.height}`}</span> : formatBytes(a.size)}
                     </div>
                   </button>
                   <button

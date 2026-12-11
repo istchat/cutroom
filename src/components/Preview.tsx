@@ -190,7 +190,7 @@ export default function Preview({ compact = false }: { compact?: boolean }) {
             style={{ aspectRatio: `${w} / ${h}` }}
           />
           <div dir="ltr" className="pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-neutral-300">
-            {w}×{h}
+            <span dir="ltr">{w}×{h}</span>
           </div>
         </div>
       </div>
