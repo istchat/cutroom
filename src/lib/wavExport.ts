@@ -42,7 +42,7 @@ export interface AudioExport {
   blob: Blob
   ext: string
   backend: string
-  note?: string
+  note?: { key: string; vars?: Record<string, string | number> }
 }
 
 export async function exportAudio({ project, assets }: { project: Project; assets: Record<string, MediaAsset> }): Promise<AudioExport> {
@@ -50,5 +50,10 @@ export async function exportAudio({ project, assets }: { project: Project; asset
   if (duration <= 0) throw new Error('Nothing on the timeline to export yet.')
   const mix = await renderMix(project, assets, duration)
   if (!mix) throw new Error('This project has no audible clips.')
-  return { blob: wavFromBuffer(mix), ext: 'wav', backend: 'wav', note: `${mix.sampleRate} Hz, ${mix.numberOfChannels} channel` }
+  return {
+    blob: wavFromBuffer(mix),
+    ext: 'wav',
+    backend: 'wav',
+    note: { key: 'ex.noteAudio', vars: { hz: mix.sampleRate, ch: mix.numberOfChannels } },
+  }
 }

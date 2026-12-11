@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react'
 import { Download, X, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { useEditor, projectDuration } from '../store'
 import { frameSize } from '../types'
-import { exportVideo, webCodecsAvailable } from '../lib/export'
+import { exportVideo, webCodecsAvailable, type ExportNote } from '../lib/export'
 import { exportAudio } from '../lib/wavExport'
 import { exportGif, DEFAULT_GIF } from '../lib/gifExport'
 import { Btn, Modal, Row, Select, Slider, Toggle } from './ui'
@@ -17,7 +17,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
   const project = useEditor((s) => s.project)
   const assets = useEditor((s) => s.assets)
   const base = frameSize(project)
-  const [quality, setQuality] = useState<'1080' | '720' | '480' | 'source'>('1080')
+  const [quality, setQuality] = useState<'2160' | '1080' | '720' | '480' | 'source'>('1080')
   const [fps, setFps] = useState(String(project.fps))
   const [audio, setAudio] = useState(true)
   const [audioOnly, setAudioOnly] = useState(false)
@@ -26,7 +26,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
   const [progress, setProgress] = useState(0)
   const [message, setMessage] = useState('')
   const [running, setRunning] = useState(false)
-  const [result, setResult] = useState<{ url: string; size: number; ext: string; backend: string; note?: string } | null>(null)
+  const [result, setResult] = useState<{ url: string; size: number; ext: string; backend: string; note?: ExportNote } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const dur = projectDuration(project)
@@ -35,7 +35,8 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
     const long = Math.max(base.w, base.h)
     const short = Math.min(base.w, base.h)
     if (quality === 'source') return { width: even(base.w), height: even(base.h) }
-    const targetLong = quality === '1080' ? 1920 : quality === '720' ? 1280 : 854
+    const targetLong =
+      quality === '2160' ? 3840 : quality === '1080' ? 1920 : quality === '720' ? 1280 : 854
     const scale = targetLong / long
     return { width: even(base.w * scale), height: even(base.h * scale) }
   }, [base, quality])
@@ -52,7 +53,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
         ? await (async () => {
             const out = await exportGif(project, assets, { ...DEFAULT_GIF, fps: parseInt(fps) >= 24 ? 15 : DEFAULT_GIF.fps }, (f) => setProgress(f))
             setMessage(`${out.frames} frames · ${out.width}x${out.height}`)
-            return { blob: out.blob, ext: 'gif', backend: 'gif', note: `${out.frames} frames` }
+            return { blob: out.blob, ext: 'gif', backend: 'gif', note: { key: 'ex.noteFrames', vars: { n: out.frames } } }
           })()
         : audioOnly
         ? await exportAudio({ project, assets })
@@ -98,10 +99,11 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
               value={quality}
               onChange={(v) => setQuality(v as any)}
               options={[
-                { value: '1080', label: '1080p (1920 long edge)' },
-                { value: '720', label: '720p' },
-                { value: '480', label: '480p' },
-                { value: 'source', label: `Source (${base.w}×${base.h})` },
+                { value: '2160', label: t('ex.q2160') },
+                { value: '1080', label: t('ex.q1080') },
+                { value: '720', label: t('ex.q720') },
+                { value: '480', label: t('ex.q480') },
+                { value: 'source', label: t('ex.sourceOption', { w: base.w, h: base.h }) },
               ]}
             />
             <Select
@@ -110,7 +112,10 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
               onChange={setFps}
               options={['24', '25', '30', '50', '60'].map((f) => ({ value: f, label: `${f} fps` }))}
             />
-            <Slider label={t('ex.bitrate')} min={2} max={40} step={1} value={bitrateMbps} onChange={setBitrateMbps} format={(v) => `${v}M`} />
+            <Slider label={t('ex.bitrate')} min={2} max={80} step={1} value={bitrateMbps} onChange={setBitrateMbps} format={(v) => `${v}M`} />
+            {quality === '2160' && (
+              <p className="mt-1 text-[10px] leading-snug text-neutral-500">{t('ex.uhdNote')}</p>
+            )}
             <div className="mt-1">
               <Toggle label={t('ex.gif')} value={gif} onChange={(v) => { setGif(v); if (v) setAudioOnly(false) }} />
               <Toggle label={t('ex.audioOnly')} value={audioOnly} onChange={(v) => { setAudioOnly(v); if (v) setGif(false) }} />
@@ -154,7 +159,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
             >
               <Download size={13} /> {t('ex.download', { ext: result.ext.toUpperCase() })}
             </a>
-            {result.note && <div className="mt-2 text-[10px] text-neutral-400">{result.note}</div>}
+            {result.note && <div className="mt-2 text-[10px] text-neutral-400">{t(result.note.key as any, result.note.vars)}</div>}
           </div>
         )}
       </div>

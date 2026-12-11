@@ -15,11 +15,16 @@ export interface ExportSettings {
   audio: boolean
 }
 
+export interface ExportNote {
+  key: string
+  vars?: Record<string, string | number>
+}
+
 export interface ExportResult {
   blob: Blob
   ext: string
   backend: string
-  note?: string
+  note?: ExportNote
 }
 
 export interface ExportArgs {
@@ -39,13 +44,37 @@ export function webCodecsAvailable(): boolean {
   return !!VideoEncoderCtor && !!VideoFrameCtor
 }
 
-const CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.42001f', 'avc1.42E01E']
+/** ?rec=1 forces the real-time recorder, so the fallback path can be tested on a browser that has WebCodecs. */
+function forceRecorder(): boolean {
+  try {
+    return new URLSearchParams(location.search).get('rec') === '1'
+  } catch {
+    return false
+  }
+}
 
-async function pickCodec(config: any): Promise<string | null> {
-  for (const codec of CODECS) {
+interface CodecChoice {
+  codec: string
+  mux: 'avc' | 'hevc' | 'vp9'
+}
+
+// H.264 first because every player takes it. At 4K many browsers only expose a
+// 4K hardware encoder through HEVC or VP9, so those come next instead of
+// dropping the whole export onto the real-time recorder.
+const CANDIDATES: CodecChoice[] = [
+  { codec: 'avc1.640028', mux: 'avc' },
+  { codec: 'avc1.4d0028', mux: 'avc' },
+  { codec: 'avc1.42001f', mux: 'avc' },
+  { codec: 'avc1.42E01E', mux: 'avc' },
+  { codec: 'hvc1.1.6.L153.B0', mux: 'hevc' },
+  { codec: 'vp09.00.10.08', mux: 'vp9' },
+]
+
+async function pickCodec(config: any): Promise<CodecChoice | null> {
+  for (const choice of CANDIDATES) {
     try {
-      const support = await VideoEncoderCtor.isConfigSupported({ ...config, codec })
-      if (support?.supported) return codec
+      const support = await VideoEncoderCtor.isConfigSupported({ ...config, codec: choice.codec })
+      if (support?.supported) return choice
     } catch {
       /* try the next codec */
     }
@@ -75,7 +104,7 @@ export async function exportVideo({ project, assets, settings, onProgress, signa
   try {
     onProgress(0, 'Loading media')
     await preload(project, assets, pool)
-    if (webCodecsAvailable()) {
+    if (webCodecsAvailable() && !forceRecorder()) {
       return await exportWithWebCodecs(project, assets, pool, settings, duration, onProgress, signal)
     }
     return await exportWithRecorder(project, assets, pool, settings, duration, onProgress, signal)
@@ -144,15 +173,16 @@ async function exportWithWebCodecs(
   if (!ctx) throw new Error('Canvas 2D is not available in this browser.')
 
   onProgress(0.02, 'Preparing encoder')
-  const codec = await pickCodec({ width, height, bitrate, framerate: fps })
-  if (!codec) return exportWithRecorder(project, assets, pool, settings, duration, onProgress, signal)
+  const choice = await pickCodec({ width, height, bitrate, framerate: fps })
+  if (!choice) return exportWithRecorder(project, assets, pool, settings, duration, onProgress, signal)
+  const codec = choice.codec
 
   const includeAudio = settings.audio
   const mix = includeAudio ? await renderMix(project, assets, duration) : null
 
   const muxer = new Muxer({
     target: new ArrayBufferTarget(),
-    video: { codec: 'avc', width, height, frameRate: fps },
+    video: { codec: choice.mux as any, width, height, frameRate: fps },
     audio: mix ? { codec: 'aac', numberOfChannels: Math.min(2, mix.numberOfChannels), sampleRate: mix.sampleRate } : undefined,
     fastStart: 'in-memory',
     firstTimestampBehavior: 'offset',
@@ -184,16 +214,23 @@ async function exportWithWebCodecs(
   await encoder.flush()
   encoder.close()
 
-  let audioNote: string | undefined
+  let audioNote: ExportNote | undefined
   if (mix) {
     const ok = await encodeAudioTrack(muxer, mix, onProgress, signal)
-    if (!ok) audioNote = 'Audio encoder unavailable, exported without sound.'
+    if (!ok) audioNote = { key: 'ex.noteNoAudio' }
   }
   onProgress(0.95, 'Writing MP4')
   muxer.finalize()
   const buffer = (muxer.target as any).buffer as ArrayBuffer
   onProgress(1, 'Done')
-  return { blob: new Blob([buffer], { type: 'video/mp4' }), ext: 'mp4', backend: 'webcodecs', note: audioNote }
+  const codecNote: ExportNote | undefined =
+    choice.mux === 'avc' ? undefined : { key: 'ex.noteCodec', vars: { codec: choice.mux.toUpperCase() } }
+  return {
+    blob: new Blob([buffer], { type: 'video/mp4' }),
+    ext: 'mp4',
+    backend: `webcodecs:${choice.mux}`,
+    note: codecNote ?? audioNote,
+  }
 }
 
 async function exportWithRecorder(
@@ -215,16 +252,15 @@ async function exportWithRecorder(
 
   let ac: AudioContext | null = null
   let mix: AudioBuffer | null = null
+  let live: AudioBufferSourceNode | null = null
   if (settings.audio) {
     mix = await renderMix(project, assets, duration)
     if (mix) {
       ac = audioCtx()
       const dest = ac.createMediaStreamDestination()
-      const live = new (globalThis as any).AudioBufferSourceNode(ac) as AudioBufferSourceNode
+      live = new (globalThis as any).AudioBufferSourceNode(ac) as AudioBufferSourceNode
       live.buffer = mix
       live.connect(dest)
-      const t0 = ac.currentTime + 0.25
-      live.start(t0)
       dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t))
       ;(stream as any).__live = live
     }
@@ -236,32 +272,47 @@ async function exportWithRecorder(
   const chunks: BlobPart[] = []
   recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data) }
   const stopped = new Promise<void>((resolve) => { recorder.onstop = () => resolve() })
+  // Seek frame 0 before the recorder starts, then paint it the instant recording
+  // begins, so picture and sound both start at zero. Painting only after the
+  // first seek (the old order) cost the recording its first ~70 ms, and starting
+  // the sound late cost it a matching audio lag.
+  await prepareFrame(project, assets, pool, 0, seekElement)
   recorder.start(1000)
+  if (ac && live) {
+    if (ac.state === 'suspended') await ac.resume().catch(() => {})
+    live.start()
+  }
+  drawFrame(ctx, project, assets, pool, 0, width / frameSize(project).w)
 
-  const totalFrames = Math.max(1, Math.ceil(duration * fps))
+  // The recorder keeps wall-clock time, so the timeline has to advance with the
+  // wall clock too. Pacing by frame index (the old way) made a slow render
+  // stretch a 3 s clip into 8 s of slow motion with the audio out of step.
+  // Now a frame the device cannot draw in time is dropped, not stretched.
   const startWall = performance.now()
-  for (let i = 0; i < totalFrames; i++) {
+  const wanted = Math.max(1, Math.ceil(duration * fps))
+  let drawn = 1
+  for (;;) {
     if (signal.aborted) {
       recorder.stop()
       throw new DOMException('Export cancelled', 'AbortError')
     }
-    const time = i / fps
-    const targetWall = (time * 1000) / 1
-    const wait = targetWall - (performance.now() - startWall)
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait))
+    const elapsed = (performance.now() - startWall) / 1000
+    if (elapsed >= duration) break
+    const time = elapsed
     await prepareFrame(project, assets, pool, time, seekElement)
     drawFrame(ctx, project, assets, pool, time, width / frameSize(project).w)
-    if (i % 4 === 0) onProgress(0.05 + (i / totalFrames) * 0.9, `Recording ${i + 1} of ${totalFrames}`)
+    drawn++
+    if (drawn % 4 === 0) onProgress(0.05 + (elapsed / duration) * 0.9, `Recording ${time.toFixed(1)}s of ${duration.toFixed(1)}s`)
   }
-  await new Promise((r) => setTimeout(r, 400))
   recorder.stop()
   await stopped
   onProgress(1, 'Done')
   const type = mime.includes('mp4') ? 'video/mp4' : 'video/webm'
+  const dropped = Math.max(0, wanted - drawn)
   return {
     blob: new Blob(chunks, { type }),
     ext: type.includes('mp4') ? 'mp4' : 'webm',
     backend: 'recorder',
-    note: 'This browser has no WebCodecs encoder, so Cutroom recorded the timeline in real time. Long exports may drop frames.',
+    note: dropped > 2 ? { key: 'ex.noteRecorderDropped', vars: { n: dropped } } : { key: 'ex.noteRecorder' },
   }
 }

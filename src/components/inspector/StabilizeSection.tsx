@@ -62,6 +62,7 @@ export default function StabilizeSection({ clip, asset }: { clip: Clip; asset?: 
           {busy ? <Loader2 size={11} className="animate-spin" /> : null} {busy ? t('st.working') : t('st.run')}
         </Btn>
       </div>
+      <div className="mt-1 text-[10px] leading-snug text-neutral-500">{t('st.caveat')}</div>
       {note && (
         <div className={`mt-1.5 text-[10px] leading-snug ${note.ok ? 'text-accent' : 'text-orange-300'}`}>{note.text}</div>
       )}
