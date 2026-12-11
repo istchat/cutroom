@@ -4,6 +4,7 @@ import { useEditor, DEFAULT_FILTERS } from '../store'
 import type { Clip, Filters, TransitionType } from '../types'
 import { ANIM_PRESETS, animationKeyframes } from './inspectorAnimations'
 import FilterGrid from './inspector/FilterGrid'
+import TransitionPicker from './inspector/TransitionPicker'
 import { ASPECTS, type AspectKey } from '../types'
 import { Btn, Color, Num, Row, Section, Select, Slider, Toggle } from './ui'
 import { useT, type StringKey } from '../i18n'
@@ -30,19 +31,6 @@ const TEXT_PRESETS: { name: StringKey; patch: Partial<NonNullable<Clip['text']>>
   { name: 'tp.neon', patch: { color: '#7cf9ff', strokeColor: '#003b47', strokeWidth: 4, shadow: true, backgroundColor: 'transparent' } },
 ]
 
-const TRANSITIONS: { value: TransitionType; label: StringKey }[] = [
-  { value: 'none', label: 'tr.none' },
-  { value: 'fade', label: 'tr.fade' },
-  { value: 'dissolve', label: 'tr.dissolve' },
-  { value: 'slideLeft', label: 'tr.slideLeft' },
-  { value: 'slideRight', label: 'tr.slideRight' },
-  { value: 'slideUp', label: 'tr.slideUp' },
-  { value: 'slideDown', label: 'tr.slideDown' },
-  { value: 'wipeLeft', label: 'tr.wipeLeft' },
-  { value: 'wipeRight', label: 'tr.wipeRight' },
-  { value: 'zoomIn', label: 'tr.zoomIn' },
-  { value: 'blur', label: 'tr.blur' },
-]
 
 
 const MOTION_PRESETS: { key: StringKey; frames: (d: number) => { time: number; x: number; y: number; scale: number; rotation: number; opacity: number }[] }[] = [
@@ -390,24 +378,10 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       {isVisual && clip.type !== 'text' && clip.type !== 'sticker' && (
         <Section title={t('insp.transitions')} defaultOpen={false}>
           <div className="mb-1 text-[11px] text-neutral-400">{t('insp.in')}</div>
-          <div className="mb-1 flex flex-wrap gap-1">
-            {TRANSITIONS.map((o) => {
-              const active = (clip.transitionIn?.type || 'none') === o.value
-              return (
-                <button
-                  key={'in' + o.value}
-                  onClick={() =>
-                    setTransition(clip.id, 'in', o.value === 'none' ? null : { type: o.value, duration: clip.transitionIn?.duration || 0.5 })
-                  }
-                  className={`rounded border px-2 py-1 text-[10px] ${
-                    active ? 'border-accent bg-accent/15 text-accent' : 'border-ink-700 bg-ink-800 text-neutral-300'
-                  }`}
-                >
-                  {t(o.label)}
-                </button>
-              )
-            })}
-          </div>
+          <TransitionPicker
+            value={clip.transitionIn?.type || 'none'}
+            onPick={(id) => setTransition(clip.id, 'in', id ? { type: id, duration: clip.transitionIn?.duration || 0.5 } : null)}
+          />
           {clip.transitionIn && clip.transitionIn.type !== 'none' && (
             <Slider
               label={t('insp.inDur')}
@@ -419,27 +393,21 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
             />
           )}
           <div className="mb-1 mt-2 text-[11px] text-neutral-400">{t('insp.out')}</div>
-          <div className="mb-1 flex flex-wrap gap-1">
-            {TRANSITIONS.map((o) => {
-              const active = (clip.transitionOut?.type || 'none') === o.value
-              return (
-                <button
-                  key={'out' + o.value}
-                  onClick={() =>
-                    setTransition(clip.id, 'out', o.value === 'none' ? null : { type: o.value, duration: clip.transitionOut?.duration || 0.5 })
-                  }
-                  className={`rounded border px-2 py-1 text-[10px] ${
-                    active ? 'border-accent bg-accent/15 text-accent' : 'border-ink-700 bg-ink-800 text-neutral-300'
-                  }`}
-                >
-                  {t(o.label)}
-                </button>
-              )
-            })}
-          </div>
-          <p className="mt-1 text-[10px] text-neutral-500">
-            {t('insp.transitionNote')}
-          </p>
+          <TransitionPicker
+            value={clip.transitionOut?.type || 'none'}
+            onPick={(id) => setTransition(clip.id, 'out', id ? { type: id, duration: clip.transitionOut?.duration || 0.5 } : null)}
+          />
+          {clip.transitionOut && clip.transitionOut.type !== 'none' && (
+            <Slider
+              label={t('insp.inDur')}
+              min={0.1}
+              max={3}
+              step={0.05}
+              value={clip.transitionOut.duration}
+              onChange={(v) => setTransition(clip.id, 'out', { type: clip.transitionOut!.type, duration: v })}
+            />
+          )}
+          <p className="mt-1 text-[10px] text-neutral-500">{t('insp.transitionNote')}</p>
         </Section>
       )}
 

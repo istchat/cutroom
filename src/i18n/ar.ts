@@ -1,9 +1,11 @@
 import type { StringKey } from './en'
 import { FILTER_AR } from './filters'
+import { TRANSITION_AR } from './transitions'
 
 /** Arabic strings, one entry per English key. */
 export const ar: Record<StringKey, string> = {
   ...FILTER_AR,
+  ...TRANSITION_AR,
   'app.untitled': 'مشروع بدون اسم',
   'app.dropTitle': 'أفلت الملفات للاستيراد',
   'app.dropHint': 'الفيديو والصوت والصور تفضل على جهازك',
@@ -279,6 +281,7 @@ export const ar: Record<StringKey, string> = {
   'track.text': 'نص',
   'track.sticker': 'ملصقات',
   'track.audio': 'صوت',
+  'trans.none': 'بدون',
 
   'stock.title': 'مكتبة',
   'stock.photos': 'صور',

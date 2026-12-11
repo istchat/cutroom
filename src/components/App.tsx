@@ -51,6 +51,18 @@ export default function App() {
     }
   }, [project, assets, notify])
 
+  // ?measure=transitions runs the transition library's distinctness check
+  useEffect(() => {
+    if (!window.location.search.includes('measure=transitions')) return
+    void (async () => {
+      const { measureTransitions } = await import('../lib/transitionMeasure')
+      const report = await measureTransitions()
+      ;(window as unknown as Record<string, unknown>).__transitionReport = report
+      // eslint-disable-next-line no-console
+      console.log('TRANSITION_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=filters runs the look library's distinctness check on this build
   useEffect(() => {
     if (!window.location.search.includes('measure=filters')) return

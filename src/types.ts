@@ -33,18 +33,8 @@ export interface Filters {
   tint2Mode: GlobalCompositeOperation
 }
 
-export type TransitionType =
-  | 'none'
-  | 'fade'
-  | 'dissolve'
-  | 'slideLeft'
-  | 'slideRight'
-  | 'slideUp'
-  | 'slideDown'
-  | 'wipeLeft'
-  | 'wipeRight'
-  | 'zoomIn'
-  | 'blur'
+/** Any id from the transition library (see lib/transitions.ts). */
+export type TransitionType = string
 
 export interface Transition {
   type: TransitionType

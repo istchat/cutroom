@@ -1,8 +1,10 @@
 /** English strings. Every user-visible string in the app lives here. */
 import { FILTER_EN } from './filters'
+import { TRANSITION_EN } from './transitions'
 
 export const en = {
   ...FILTER_EN,
+  ...TRANSITION_EN,
   'app.untitled': 'Untitled project',
   'app.dropTitle': 'Drop media to import',
   'app.dropHint': 'Video, audio and images stay on this device',
@@ -278,6 +280,7 @@ export const en = {
   'track.text': 'Text',
   'track.sticker': 'Stickers',
   'track.audio': 'Audio',
+  'trans.none': 'None',
 
   'stock.title': 'Stock',
   'stock.photos': 'Photos',

@@ -1,4 +1,6 @@
 import type { Clip, Filters, Keyframe, MediaAsset, Project, Track, Transition } from '../types'
+import { transitionSpec } from './transitions'
+import { easeValue } from './transitionTypes'
 import { frameSize } from '../types'
 import { activeClipOnTrack, clipsOnTrack } from '../store'
 import { ElementPool } from './elements'
@@ -122,6 +124,12 @@ export interface DrawOpts {
   extraScale?: number
   filterExtra?: string
   clipRect?: { x: number; y: number; w: number; h: number }
+  /** extra rotation in degrees, used by spin and swing transitions */
+  rotateExtra?: number
+  scaleX?: number
+  scaleY?: number
+  /** custom clip path in frame coordinates, used by shape transitions */
+  clipFn?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
 }
 
 function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: number, t: Clip['transform'], opts: DrawOpts) {
@@ -220,6 +228,11 @@ function drawVisual(
     ctx.rect(opts.clipRect.x, opts.clipRect.y, opts.clipRect.w, opts.clipRect.h)
     ctx.clip()
   }
+  if (opts.clipFn) {
+    ctx.beginPath()
+    opts.clipFn(ctx, W, H)
+    ctx.clip()
+  }
   if (clip.type === 'sticker') {
     const emoji = clip.sticker?.emoji || '⭐'
     const size = H * 0.24 * t.scale * (opts.extraScale || 1)
@@ -256,8 +269,10 @@ function drawVisual(
 
   ctx.translate(W / 2 + t.x + (opts.dx || 0), H / 2 + t.y + (opts.dy || 0))
   ctx.rotate((t.rotation * Math.PI) / 180)
+  if (opts.rotateExtra) ctx.rotate((opts.rotateExtra * Math.PI) / 180)
   if (clip.flipH) ctx.scale(-1, 1)
   if (clip.flipV) ctx.scale(1, -1)
+  if (opts.scaleX !== undefined || opts.scaleY !== undefined) ctx.scale(opts.scaleX ?? 1, opts.scaleY ?? 1)
   ctx.globalAlpha = alpha
   ctx.globalCompositeOperation = clip.blendMode || 'source-over'
   const f = filtersCss(clip.filters)
@@ -372,6 +387,92 @@ function previousClip(project: Project, trackId: string, start: number): Clip | 
   return list.length ? list[list.length - 1] : null
 }
 
+function halfPlane(ux: number, uy: number, p: number, offset = 0) {
+  return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
+    const L = Math.abs(ux) * W + Math.abs(uy) * H
+    const k = -L / 2 + Math.max(0, Math.min(1, p + offset)) * L
+    const nx = -uy
+    const ny = ux
+    const far = L * 2
+    const cx = W / 2
+    const cy = H / 2
+    ctx.moveTo(cx + ux * k - nx * far, cy + uy * k - ny * far)
+    ctx.lineTo(cx + ux * (k + far * 2) - nx * far, cy + uy * (k + far * 2) - ny * far)
+    ctx.lineTo(cx + ux * (k + far * 2) + nx * far, cy + uy * (k + far * 2) + ny * far)
+    ctx.lineTo(cx + ux * k + nx * far, cy + uy * k + ny * far)
+    ctx.closePath()
+  }
+}
+
+function circleClip(p: number) {
+  return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
+    const r = (Math.hypot(W, H) / 2) * Math.max(0, Math.min(1, p))
+    ctx.arc(W / 2, H / 2, r, 0, Math.PI * 2)
+  }
+}
+
+function wedgeClip(startDeg: number, p: number) {
+  return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
+    const r = Math.hypot(W, H)
+    const a0 = (startDeg * Math.PI) / 180
+    ctx.moveTo(W / 2, H / 2)
+    ctx.arc(W / 2, H / 2, r, a0, a0 + Math.PI * 2 * Math.max(0, Math.min(1, p)))
+    ctx.closePath()
+  }
+}
+
+function blindsClip(axis: 'x' | 'y', count: number, p: number) {
+  return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
+    const n = Math.max(1, count)
+    const size = axis === 'x' ? H / n : W / n
+    for (let i = 0; i < n; i++) {
+      const q = Math.max(0, Math.min(1, p * n - i))
+      if (q <= 0) continue
+      if (axis === 'x') ctx.rect(0, i * size, W * q, size)
+      else ctx.rect(i * size, 0, size, H * q)
+    }
+  }
+}
+
+function splitClip(axis: 'x' | 'y', dir: 'in' | 'out', p: number) {
+  return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
+    const q = Math.max(0, Math.min(1, p))
+    if (dir === 'out') {
+      const half = (1 - q) / 2
+      if (axis === 'x') {
+        ctx.rect(0, 0, W * half, H)
+        ctx.rect(W - W * half, 0, W * half, H)
+      } else {
+        ctx.rect(0, 0, W, H * half)
+        ctx.rect(0, H - H * half, W, H * half)
+      }
+      return
+    }
+    if (axis === 'x') ctx.rect(W / 2 - (W / 2) * q, 0, W * q, H)
+    else ctx.rect(0, H / 2 - (H / 2) * q, W, H * q)
+  }
+}
+
+function checkerClip(count: number, p: number) {
+  return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
+    const n = Math.max(2, count)
+    const cw = W / n
+    const ch = H / n
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const phase = ((x + y) % 2) * 0.5
+        const q = Math.max(0, Math.min(1, (p - phase) * 2))
+        if (q <= 0) continue
+        ctx.rect(x * cw, y * ch, cw * q, ch * q)
+      }
+    }
+  }
+}
+
+/**
+ * One interpreter for the whole transition library. A transition is a primitive
+ * plus numbers, so a hundred of them share this code instead of a hundred cases.
+ */
 function drawTransition(
   ctx: CanvasRenderingContext2D,
   project: Project,
@@ -385,65 +486,130 @@ function drawTransition(
   trans: Transition,
 ) {
   const prev = previousClip(project, track.id, clip.start)
-  const p = Math.max(0, Math.min(1, (time - clip.start) / Math.max(0.001, trans.duration)))
-  const e = smooth(p)
+  const raw = Math.max(0, Math.min(1, (time - clip.start) / Math.max(0.001, trans.duration)))
+  const spec = transitionSpec(trans.type)
+  const e = easeValue(raw, spec?.ease)
+  const drawIn = (opts: DrawOpts) => drawVisual(ctx, project, clip, assets, pool, time, W, H, opts)
+
   if (!prev) {
-    drawVisual(ctx, project, clip, assets, pool, time, W, H, { alpha: e })
+    drawIn({ alpha: e })
     return
   }
-  // previous clip holds its final frame while the new one comes in
+  // the previous clip holds its final frame while the new one comes in
   const holdTime = prev.start + prev.duration - 0.001
   const drawPrev = (opts: DrawOpts) => drawVisual(ctx, project, prev, assets, pool, holdTime, W, H, opts)
 
-  switch (trans.type) {
+  if (!spec) {
+    drawPrev({ alpha: 1 - e })
+    drawIn({ alpha: e })
+    return
+  }
+
+  const rad = ((spec.angle ?? 0) * Math.PI) / 180
+  const ux = Math.cos(rad)
+  const uy = Math.sin(rad)
+  const spin = spec.dir === 'ccw' ? -1 : 1
+
+  switch (spec.kind) {
     case 'fade':
-    case 'dissolve': {
       drawPrev({ alpha: 1 - e })
-      drawVisual(ctx, project, clip, assets, pool, time, W, H, { alpha: e })
+      drawIn({ alpha: e })
       break
-    }
-    case 'slideLeft': {
-      drawPrev({ dx: -W * e })
-      drawVisual(ctx, project, clip, assets, pool, time, W, H, { dx: W * (1 - e) })
-      break
-    }
-    case 'slideRight': {
-      drawPrev({ dx: W * e })
-      drawVisual(ctx, project, clip, assets, pool, time, W, H, { dx: -W * (1 - e) })
-      break
-    }
-    case 'slideUp': {
-      drawPrev({ dy: -H * e })
-      drawVisual(ctx, project, clip, assets, pool, time, W, H, { dy: H * (1 - e) })
-      break
-    }
-    case 'slideDown': {
-      drawPrev({ dy: H * e })
-      drawVisual(ctx, project, clip, assets, pool, time, W, H, { dy: -H * (1 - e) })
-      break
-    }
-    case 'wipeLeft': {
-      drawPrev({})
-      drawVisual(ctx, project, clip, assets, pool, time, W, H, { clipRect: { x: W * (1 - e), y: 0, w: W * e, h: H }, dx: 0 })
-      break
-    }
-    case 'wipeRight': {
-      drawPrev({})
-      drawVisual(ctx, project, clip, assets, pool, time, W, H, { clipRect: { x: 0, y: 0, w: W * e, h: H } })
-      break
-    }
-    case 'zoomIn': {
-      drawPrev({ alpha: 1 - e, extraScale: 1 + e * 0.35 })
-      drawVisual(ctx, project, clip, assets, pool, time, W, H, { alpha: e, extraScale: 0.65 + e * 0.35 })
-      break
-    }
     case 'blur': {
-      drawPrev({ filterExtra: `blur(${e * 18}px)`, alpha: 1 })
-      drawVisual(ctx, project, clip, assets, pool, time, W, H, { alpha: e })
+      const b = spec.blur ?? 12
+      drawPrev({ filterExtra: `blur(${e * b}px)` })
+      drawIn({ alpha: e })
       break
     }
+    case 'slide':
+      drawPrev({})
+      drawIn({ dx: ux * W * (1 - e), dy: uy * H * (1 - e) })
+      break
+    case 'push':
+      drawPrev({ dx: -ux * W * e, dy: -uy * H * e })
+      drawIn({ dx: ux * W * (1 - e), dy: uy * H * (1 - e) })
+      break
+    case 'whip': {
+      const b = spec.blur ?? 14
+      drawPrev({ dx: -ux * W * e, dy: -uy * H * e, filterExtra: `blur(${e * b}px)` })
+      drawIn({ dx: ux * W * (1 - e), dy: uy * H * (1 - e), filterExtra: `blur(${(1 - e) * b}px)` })
+      break
+    }
+    case 'wipe':
+      drawPrev({})
+      drawIn({ clipFn: halfPlane(ux, uy, e, spec.offset ?? 0) })
+      break
+    case 'zoom': {
+      const s = spec.strength ?? 0.4
+      if (spec.dir === 'out') {
+        drawPrev({ alpha: 1 - e })
+        drawIn({ alpha: e, extraScale: 1 + s * (1 - e) })
+      } else {
+        drawPrev({ alpha: 1 - e, extraScale: 1 + s * e })
+        drawIn({ alpha: e, extraScale: 1 - s + s * e })
+      }
+      break
+    }
+    case 'rotate': {
+      const a = (spec.angle ?? 20) * spin
+      drawPrev({ alpha: 1 - e })
+      drawIn({ alpha: e, rotateExtra: a * (1 - e) })
+      break
+    }
+    case 'swing': {
+      const a = (spec.angle ?? 20) * spin
+      drawPrev({ alpha: 1 - e, rotateExtra: -a * e * 0.6 })
+      drawIn({ alpha: e, rotateExtra: a * (1 - e) })
+      break
+    }
+    case 'flip': {
+      drawPrev({ alpha: 1 - e })
+      if (spec.axis === 'y') drawIn({ scaleY: Math.max(0.001, e) })
+      else drawIn({ scaleX: Math.max(0.001, e) })
+      break
+    }
+    case 'stretch':
+      drawPrev({})
+      if (spec.axis === 'y') drawIn({ scaleY: Math.max(0.001, e) })
+      else drawIn({ scaleX: Math.max(0.001, e) })
+      break
+    case 'iris':
+      drawPrev({})
+      drawIn({ clipFn: circleClip(spec.mode === 'close' ? 1 - e : e) })
+      break
+    case 'clock':
+      drawPrev({})
+      drawIn({ clipFn: wedgeClip(spec.start ?? 0, e) })
+      break
+    case 'blinds':
+      drawPrev({})
+      drawIn({ clipFn: blindsClip(spec.axis === 'y' ? 'y' : 'x', spec.count ?? 6, e) })
+      break
+    case 'split':
+      drawPrev({})
+      drawIn({ clipFn: splitClip(spec.axis === 'y' ? 'y' : 'x', spec.dir === 'out' ? 'out' : 'in', e) })
+      break
+    case 'checker':
+      drawPrev({})
+      drawIn({ clipFn: checkerClip(spec.count ?? 6, e) })
+      break
+    case 'glitch': {
+      const n = Math.max(2, spec.slices ?? 5)
+      drawPrev({ alpha: 1 - e })
+      for (let i = 0; i < n; i++) {
+        const y = (H / n) * i
+        const jitter = Math.sin((i + 1) * 12.9898 + e * 40) * W * 0.09 * (1 - e)
+        drawIn({ clipRect: { x: 0, y, w: W, h: H / n + 1 }, dx: jitter, alpha: Math.min(1, 0.4 + e) })
+      }
+      break
+    }
+    case 'drop':
+      drawPrev({})
+      drawIn({ dx: ux * W * (1 - e), dy: uy * H * (1 - e) })
+      break
     default:
-      drawVisual(ctx, project, clip, assets, pool, time, W, H, {})
+      drawPrev({ alpha: 1 - e })
+      drawIn({ alpha: e })
   }
 }
 
