@@ -111,7 +111,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
         <span className="ml-auto rounded bg-ink-800 px-1.5 py-0.5 text-[9px] uppercase text-neutral-400">{clip.type}</span>
       </div>
 
-      <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-ink-800 px-2 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex shrink-0 flex-wrap gap-1 border-b border-ink-800 px-2 py-1.5">
         {inspectorTabs.map((tb) => (
           <button
             key={tb.id}
