@@ -11,10 +11,8 @@ import type { AnimSpec, AnimGroup } from './animationTypes'
  * it honest: it renders every preset on a clip and refuses near repeats.
  */
 export const ANIM_SPECS: AnimSpec[] = [
-  // fade: the plain ones, then the ones that travel or grow while they fade
+  // fade: the plain one, then the ones that travel or grow while they fade
   { id: 'a.fadein', group: 'ag.fade', from: { opacity: 0 }, ease: 'smooth' },
-  { id: 'a.fadeinslow', group: 'ag.fade', from: { opacity: 0 }, ease: 'linear' },
-  { id: 'a.fadeinsnap', group: 'ag.fade', from: { opacity: 0 }, ease: 'in' },
   { id: 'a.fadeup', group: 'ag.fade', from: { opacity: 0, y: 70 }, ease: 'smooth' },
   { id: 'a.fadedown', group: 'ag.fade', from: { opacity: 0, y: -70 }, ease: 'smooth' },
   { id: 'a.fadedriftleft', group: 'ag.fade', from: { opacity: 0, x: 90 }, ease: 'smooth' },
@@ -73,7 +71,6 @@ export const ANIM_SPECS: AnimSpec[] = [
   { id: 'a.shakey', group: 'ag.wobble', osc: { axis: 'y', amp: 10, cycles: 3 } },
   { id: 'a.pulse', group: 'ag.wobble', osc: { axis: 'scale', amp: 0.08, cycles: 2 } },
   { id: 'a.pendulum', group: 'ag.wobble', osc: { axis: 'rotation', amp: 22, cycles: 1.5 } },
-  { id: 'a.vibrate', group: 'ag.wobble', osc: { axis: 'x', amp: 4, cycles: 8 } },
   { id: 'a.heartbeat', group: 'ag.wobble', osc: { axis: 'scale', amp: 0.13, cycles: 3 } },
 
   // bounce: arrive and settle
