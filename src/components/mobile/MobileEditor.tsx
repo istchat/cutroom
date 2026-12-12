@@ -20,6 +20,7 @@ import { ReplacePanel, SoundFxPanel, CameraMovePanel, TranslatorPanel } from './
 import { WheelsPanel } from './panelsColor'
 import { KeyframesPanel } from './panelsKeyframes'
 import { ChromaPanel } from './panelsChroma'
+import { TextPanel } from './panelsText'
 import { useEditor, projectDuration, activeClipOnTrack } from '../../store'
 import { ASPECTS, type AspectKey } from '../../types'
 import { useT, useLang } from '../../i18n'
@@ -164,6 +165,8 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         return c ? <KeyframesPanel clip={c} /> : null
       case 'chroma':
         return c ? <ChromaPanel clip={c} /> : null
+      case 'textStyle':
+        return c ? <TextPanel clip={c} /> : null
       case 'motionBlur':
         return c ? <MotionBlurPanel clip={c} /> : null
       case 'retouch':

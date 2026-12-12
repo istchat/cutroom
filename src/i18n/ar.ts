@@ -242,6 +242,8 @@ export const ar: Record<StringKey, string> = {
   'mt.reset': 'صفّر',
   'mt.edit': 'تعديل',
   'mt.audio': 'صوت',
+  'mt.textStyle': 'النص',
+  'mt.pickText': 'اختار كليب نص عشان تعدّل شكله',
   'mt.text': 'نص',
   'mt.effects': 'مؤثرات',
   'mt.overlay': 'طبقة',

@@ -241,6 +241,8 @@ export const en = {
   'mt.reset': 'Reset',
   'mt.edit': 'Edit',
   'mt.audio': 'Audio',
+  'mt.textStyle': 'Text',
+  'mt.pickText': 'Select a text clip to style it',
   'mt.text': 'Text',
   'mt.effects': 'Effects',
   'mt.overlay': 'Overlay',

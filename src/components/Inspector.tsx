@@ -17,30 +17,7 @@ import TransitionPicker from './inspector/TransitionPicker'
 import { ASPECTS, type AspectKey } from '../types'
 import { Btn, Color, Num, Row, Section, Select, Slider, Toggle } from './ui'
 import { useT, type StringKey } from '../i18n'
-
-const FONT_OPTIONS = [
-  { value: 'Inter, system-ui, sans-serif', label: 'Inter' },
-  { value: 'Arial, Helvetica, sans-serif', label: 'Arial' },
-  { value: 'Georgia, serif', label: 'Georgia' },
-  { value: '"Times New Roman", serif', label: 'Times' },
-  { value: 'Impact, Charcoal, sans-serif', label: 'Impact' },
-  { value: '"Courier New", monospace', label: 'Courier' },
-  { value: 'Verdana, Geneva, sans-serif', label: 'Verdana' },
-  { value: '"Trebuchet MS", sans-serif', label: 'Trebuchet' },
-  { value: '"Comic Sans MS", cursive', label: 'Comic' },
-  { value: '"Brush Script MT", cursive', label: 'Script' },
-]
-
-
-const TEXT_PRESETS: { name: StringKey; patch: Partial<NonNullable<Clip['text']>> }[] = [
-  { name: 'tp.boldWhite', patch: { color: '#ffffff', fontWeight: 900, strokeWidth: 0, backgroundColor: 'transparent', shadow: true } },
-  { name: 'tp.captionBar', patch: { color: '#ffffff', fontWeight: 700, backgroundColor: '#000000', strokeWidth: 0, shadow: false } },
-  { name: 'tp.accentPop', patch: { color: '#ff6b1a', fontWeight: 900, strokeWidth: 0, backgroundColor: 'transparent', shadow: true } },
-  { name: 'tp.outline', patch: { color: '#ffffff', strokeColor: '#000000', strokeWidth: 8, backgroundColor: 'transparent', shadow: false } },
-  { name: 'tp.neon', patch: { color: '#7cf9ff', strokeColor: '#003b47', strokeWidth: 4, shadow: true, backgroundColor: 'transparent' } },
-]
-
-
+import { FONT_OPTIONS, TEXT_PRESETS } from '../lib/textStyle'
 
 const MOTION_PRESETS: { key: StringKey; frames: (d: number) => { time: number; x: number; y: number; scale: number; rotation: number; opacity: number }[] }[] = [
   { key: 'motion.kenBurns', frames: (d) => [{ time: 0, x: 0, y: 0, scale: 1.02, rotation: 0, opacity: 1 }, { time: d, x: 0, y: 0, scale: 1.18, rotation: 0, opacity: 1 }] },
