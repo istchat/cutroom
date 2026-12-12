@@ -197,7 +197,9 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   }
 
   function panelFor(id: string) {
-    if (!target && !['quality', 'soundFx', 'translator', 'canvas'].includes(id)) {
+    // beats works on the audio clip under the playhead, which the picture stack skips, so it
+    // must not be gated on a picture clip being there
+    if (!target && !['quality', 'soundFx', 'translator', 'canvas', 'beats'].includes(id)) {
       return <div className="px-3 py-6 text-[12px] text-neutral-400">{t('mt.selectClip')}</div>
     }
     const c = target
