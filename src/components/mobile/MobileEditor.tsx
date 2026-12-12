@@ -17,7 +17,6 @@ import {
 } from './panels'
 import { CropPanel, LightPanel, MotionBlurPanel, RetouchPanel, QualityPanel, MaskPanel } from './panelsLook'
 import { ReplacePanel, SoundFxPanel, CameraMovePanel, TranslatorPanel } from './panelsSource'
-import { frameSize } from '../../types'
 import { useEditor, projectDuration, activeClipOnTrack } from '../../store'
 import { useT, useLang } from '../../i18n'
 import { formatTime } from '../../lib/media'
@@ -57,31 +56,6 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   const [sheet, setSheet] = useState<'media' | 'sounds' | null>(null)
   const [dialog, setDialog] = useState<'export' | 'captions' | 'record' | 'projects' | null>(null)
   const [full, setFull] = useState(false)
-  const [cardH, setCardH] = useState(200)
-  const cardAreaRef = useRef<HTMLDivElement>(null)
-
-  // The card is exactly as tall as the frame it holds, so a 16:9 project has no
-  // black band under it. It takes the room the rest of the shell leaves: the
-  // timeline hugs its tracks, and whatever is freed comes back to the picture.
-  useEffect(() => {
-    const calc = () => {
-      const f = frameSize(project)
-      const area = cardAreaRef.current
-      const areaW = area ? area.clientWidth : Math.max(120, window.innerWidth - 16)
-      const areaH = area ? area.clientHeight : Math.round(window.innerHeight * 0.46)
-      const byWidth = Math.round(((areaW - 20) * f.h) / f.w)
-      setCardH(Math.max(120, Math.min(byWidth, Math.max(120, areaH - 8))))
-    }
-    calc()
-    const ro = new ResizeObserver(calc)
-    if (cardAreaRef.current) ro.observe(cardAreaRef.current)
-    window.addEventListener('resize', calc)
-    return () => {
-      ro.disconnect()
-      window.removeEventListener('resize', calc)
-    }
-  }, [project.aspect])
-
   // selecting a clip brings its tool row up; clearing it goes back to the main row
   useEffect(() => {
     setRow((current) => {
@@ -218,15 +192,11 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         </div>
       </header>
 
-      {/* preview card */}
-      <div
-        ref={cardAreaRef}
-        className={full ? 'fixed inset-0 z-50 flex flex-col bg-black' : 'relative mx-2 flex min-h-0 flex-1 items-start justify-center'}
-      >
-        <div
-          className={`relative min-h-0 overflow-hidden rounded-xl border-2 border-accent/70 bg-black ${full ? 'flex-1' : ''}`}
-          style={full ? undefined : { height: cardH + 20 }}
-        >
+      {/* the card is the frame: it fills the space between the top bar and the
+          transport row, and the picture is centred inside it, so a 16:9 video in a
+          tall card letterboxes inside the border instead of leaving page below it */}
+      <div className={full ? 'fixed inset-0 z-50 flex flex-col bg-black' : 'relative mx-2 flex min-h-0 flex-1'}>
+        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl border-2 border-accent/70 bg-black">
           <Preview compact bare />
           {full && (
             <button onClick={() => setFull(false)} className="absolute end-2 top-2 rounded-full bg-black/70 p-2 text-white" aria-label={t('mt.back')}>
