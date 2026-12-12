@@ -14,6 +14,7 @@ import { projectDuration, useEditor } from '../store'
 import { probeFilesDetailed } from '../lib/media'
 import { saveProject } from '../lib/db'
 import { seedStarterPhoto } from '../lib/starter'
+import { restoreLastProject, startAutosave } from '../lib/autosave'
 import { useT, useLang, isRTL, format } from '../i18n'
 
 export default function App() {
@@ -56,32 +57,27 @@ export default function App() {
 
   useMeasureHarness()
 
-  // a fresh install opens on a real photo, never on an empty or test-pattern canvas
+  // reopen what he was working on; only a genuinely empty install gets the starter photo
   useEffect(() => {
-    void seedStarterPhoto()
+    let alive = true
+    const boot = async () => {
+      if (window.location.search.includes('measure=')) return
+      const restored = await restoreLastProject()
+      if (alive && !restored) void seedStarterPhoto()
+    }
+    void boot()
+    return () => {
+      alive = false
+    }
   }, [])
+
+  // save as he edits, not only when the projects dialog is opened
+  useEffect(() => startAutosave(), [])
 
   // mark unsaved when the project changes
   useEffect(() => {
     setSaved(false)
   }, [project.updatedAt])
-
-  // autosave every 25s when there is something on the timeline
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      const st = useEditor.getState()
-      if (st.project.clips.length && st.savedAt !== st.project.updatedAt) {
-        const thumb = st.project.clips.find((c) => c.assetId && st.assets[c.assetId]?.thumbnail)?.assetId
-        saveProject(st.project, st.assets, thumb ? st.assets[thumb]?.thumbnail || null : null)
-          .then(() => {
-            useEditor.getState().markSaved()
-            setSaved(true)
-          })
-          .catch(() => {})
-      }
-    }, 25000)
-    return () => window.clearInterval(id)
-  }, [])
 
   // language drives the document direction so every panel, ruler and icon mirrors
   useEffect(() => {
