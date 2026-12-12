@@ -10,12 +10,20 @@ import { NEUTRAL_LOOK, blendLook } from './look'
 import { hslPass } from './hslGl'
 import { gradeRect, transformedBox, wheelsActive } from './grade'
 import { applyCurves, curvesActive } from './curves'
-import { cropAt, filtersAt, maskAt } from './animate'
+import { cropAt, filtersAt, maskAt, sourceOffsetAnimated } from './animate'
 import { shapePath } from './shapes'
 import { frameAt, gifSource, isGif } from './gifPlayback'
 
 export function sourceTime(clip: Clip, time: number): number {
   const local = Math.max(0, Math.min(clip.duration, time - clip.start))
+  if (clip.anim?.speed?.length) {
+    // an animated speed is an integral, so the clip keeps its length and the
+    // frames inside it move faster or slower
+    const total = sourceOffsetAnimated(clip, clip.duration)
+    const travelled = sourceOffsetAnimated(clip, local)
+    const pos = clip.reverse ? total - travelled : travelled
+    return Math.max(0, clip.inPoint + pos)
+  }
   const span = clip.duration * clip.speed
   const travelled = span * curveProgress(clip, clip.duration ? local / clip.duration : 0)
   const pos = clip.reverse ? span - travelled : travelled

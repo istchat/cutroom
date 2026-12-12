@@ -432,7 +432,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
 
       {!isLayer && clip.type !== 'text' && clip.type !== 'sticker' && clip.type !== 'image' && (
         <Section title={t('insp.speed')} open={openSection === 'speed'} onToggle={() => setOpenSection('speed')} hideWhenClosed>
-          <Slider label={t('insp.speed')} min={0.1} max={10} step={0.05} value={clip.speed} onChange={(v) => updateClip(clip.id, { speed: v })} />
+          <AnimatedSlider clip={clip} path="speed" label={t('insp.speed')} min={0.1} max={10} step={0.05} value={clip.speed} onChange={(v) => updateClip(clip.id, { speed: v })} />
           <div className="mb-1 mt-1 text-[11px] text-neutral-400">{t('mt.velocity')}</div>
           <div className="mb-2 flex flex-wrap gap-1">
             {VELOCITY_PRESETS.map((p) => (

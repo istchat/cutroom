@@ -3,7 +3,7 @@ import { transformAt } from './render'
 import { filtersAt, valueAt } from './animate'
 import { ElementPool } from './elements'
 import { warmImages } from './render'
-import { drawFrame } from './render'
+import { drawFrame, sourceTime } from './render'
 import type { MediaAsset } from '../types'
 import { mkClip, newProject } from '../store/model'
 import type { Clip, Project } from '../types'
@@ -153,8 +153,24 @@ async function run() {
   const mask = { at0: await drawAt(masked, 0), at2: await drawAt(masked, 1.99) }
   const crop = { at0: await drawAt(cropped, 0), at2: await drawAt(cropped, 1.99) }
 
+  // an animated speed: the source offset is the integral of the curve
+  const sped = mkClip({ trackId: litTrack.id, type: 'video', name: 'sped', assetId: 'kfphoto', start: 1, duration: 2 })
+  sped.inPoint = 0
+  sped.speed = 1
+  sped.anim = { speed: [{ time: 0, value: 0.5, ease: 'linear' }, { time: 2, value: 2, ease: 'linear' }] }
+  const flat = { ...sped, anim: undefined as any, speed: 1 }
+  const at = (c: Clip, t: number) => Math.round(sourceTime(c, t) * 1000) / 1000
+  // speed ramps 0.5 -> 2 over 2s, so at local t the integral is 0.5t + 0.375t^2
+  const speedSamples = [0, 0.5, 1, 1.5, 2].map((l) => ({
+    local: l,
+    animated: at(sped, 1 + l),
+    constant: at(flat as Clip, 1 + l),
+    integral: Math.round((0.5 * l + 0.375 * l * l) * 1000) / 1000,
+  }))
+
   const report = {
     brightness,
+    speedSamples,
     mask,
     crop,
     ok: drift.every((d) => Math.abs(d.dx) < 1 && Math.abs(d.ds) < 0.02 && Math.abs(d.do) < 0.02) && filtersUntouched && animField === undefined,

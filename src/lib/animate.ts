@@ -125,3 +125,26 @@ export function cropAt(clip: Clip, local: number): Crop {
 export function volumeAt(clip: Clip, local: number): number {
   return valueAt(clip, 'volume', local, clip.volume)
 }
+
+/** Speed at a clip-local time, animated or static. */
+export function speedAt(clip: Clip, local: number): number {
+  const v = valueAt(clip, 'speed', local, clip.speed)
+  return Math.max(0.05, Math.min(10, v))
+}
+
+/**
+ * How far into its source a clip is at a local time when its speed is animated.
+ * It is the integral of the speed curve, which is what keeps the clip's length
+ * fixed: a slow stretch travels less source per second and a fast one more.
+ */
+export function sourceOffsetAnimated(clip: Clip, local: number): number {
+  const end = Math.max(0, Math.min(clip.duration, local))
+  const steps = 32
+  let acc = 0
+  for (let i = 0; i < steps; i++) {
+    const t0 = (end * i) / steps
+    const t1 = (end * (i + 1)) / steps
+    acc += speedAt(clip, (t0 + t1) / 2) * (t1 - t0)
+  }
+  return acc
+}
