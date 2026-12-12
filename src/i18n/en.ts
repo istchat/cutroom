@@ -435,7 +435,7 @@ export const en = {
   'ex.webcodecsNote': 'Encoding runs on this device with WebCodecs: frames are rendered from the timeline and encoded in hardware where the browser allows it. Nothing is uploaded.',
   'ex.recorderNote': 'This browser has no WebCodecs encoder, so Cutroom records the preview in real time. Keep the tab in front and expect roughly real-time export.',
   'ex.ready': 'Export ready',
-  'ex.saveTo': 'Save to Photos',
+  'ex.saveTo': 'Open share sheet',
   'ex.download': 'Download {ext}',
   'ex.start': 'Start export',
   'ex.cancel': 'Cancel',

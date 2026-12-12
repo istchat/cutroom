@@ -16,7 +16,9 @@ export function fmtSize(bytes: number) {
 }
 
 /** iOS Safari ignores download= on blob URLs, so hand the file to the share
-    sheet when the browser says it can take files; the anchor stays as fallback */
+    sheet when the browser says it can take files; the anchor stays as fallback.
+    The label names the share sheet, not a save target: what iOS then offers
+    (Save to Photos, Save to Files, AirDrop) is the system's choice, not ours. */
 export function canShareFile(blob: Blob, name: string) {
   try {
     const f = new File([blob], name, { type: blob.type || 'video/mp4' })
