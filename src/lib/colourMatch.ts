@@ -36,8 +36,11 @@ export async function sampleClipFrame(
   const pool = new ElementPool(false)
   try {
     const t = Math.min(clip.start + clip.duration / 2, Math.max(0, clip.start + clip.duration - 0.01))
-    await warmImages(project, assets, pool, t)
-    drawFrame(ctx, project, assets, pool, t, canvas.width / w)
+    // only this clip is drawn: sampling the whole frame at its midpoint would pick up
+    // whatever sits on top of it, and the numbers would belong to another shot
+    const alone = { ...project, clips: [clip] }
+    await warmImages(alone, assets, pool, t)
+    drawFrame(ctx, alone, assets, pool, t, canvas.width / w)
     const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data
     let r = 0
     let g = 0
