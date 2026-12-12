@@ -31,8 +31,6 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
   const selectedId = useEditor((s) => s.selectedId)
   const selectedClip = project.clips.find((c) => c.id === selectedId) || null
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const stageRef = useRef<HTMLDivElement>(null)
-  const [box, setBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
   const poolRef = useRef<ElementPool | null>(null)
   const rafRef = useRef(0)
   const dur = projectDuration(project)
@@ -174,38 +172,6 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
     }
   }, [playing, draw])
 
-  // the drag handles sit on the canvas, so they follow its measured box. This
-  // re-measures on every frame change as well: a layout that settles after mount
-  // used to leave the handles missing on the desktop shell.
-  const measureBox = useCallback(() => {
-    const canvas = canvasRef.current
-    const stage = stageRef.current
-    if (!canvas || !stage) return
-    const c = canvas.getBoundingClientRect()
-    const st = stage.getBoundingClientRect()
-    if (!c.width || !c.height) return
-    setBox((prev) => {
-      const next = { left: c.left - st.left, top: c.top - st.top, width: c.width, height: c.height }
-      if (prev && Math.abs(prev.left - next.left) < 0.5 && Math.abs(prev.top - next.top) < 0.5 && Math.abs(prev.width - next.width) < 0.5 && Math.abs(prev.height - next.height) < 0.5) return prev
-      return next
-    })
-  }, [])
-  useLayoutEffect(() => {
-    measureBox()
-  })
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const stage = stageRef.current
-    if (!canvas || !stage) return
-    const ro = new ResizeObserver(() => measureBox())
-    ro.observe(canvas)
-    ro.observe(stage)
-    window.addEventListener('resize', measureBox)
-    return () => {
-      ro.disconnect()
-      window.removeEventListener('resize', measureBox)
-    }
-  }, [measureBox])
 
   const step = (frames: number) => {
     const st = useEditor.getState()
@@ -223,32 +189,27 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
             : 'relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2 md:p-3'
         }
       >
-        <div
-          ref={stageRef}
-          onPointerDown={(e) => {
-            // a tap on the picture picks the clip under it; a tap on empty frame
-            // clears the selection, which is what a person expects from a canvas
-            if ((e.target as HTMLElement).dataset?.handle) return
-            if (!box) return
-            const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-            const fx = ((e.clientX - r.left - box.left) / box.width) * w
-            const fy = ((e.clientY - r.top - box.top) / box.height) * h
-            if (fx < 0 || fy < 0 || fx > w || fy > h) {
-              setSelected(null)
-              return
-            }
-            const hit = clipAtPoint(project, fx, fy)
-            setSelected(hit ? hit.id : null)
-          }}
-          className={compact ? 'relative flex h-full min-h-0 w-full items-center justify-center' : 'relative flex h-full w-full items-center justify-center'}>
-          <canvas
-            ref={canvasRef}
-            className={`${compact ? 'max-h-full rounded-md border border-ink-800' : 'max-h-full rounded-xl border-2 border-accent/70'} max-w-full bg-black shadow-lg`}
-            style={{ aspectRatio: `${w} / ${h}` }}
-          />
-          {box && selectedClip && (
-            <TransformOverlay clip={selectedClip} rect={box} frame={{ w, h }} />
-          )}
+        <div className={compact ? 'relative flex h-full min-h-0 w-full items-center justify-center' : 'relative flex h-full w-full items-center justify-center'}>
+          <div
+            className="relative max-h-full max-w-full"
+            style={{ aspectRatio: `${w} / ${h}`, height: '100%' }}
+          >
+            <canvas
+              ref={canvasRef}
+              onPointerDown={(e) => {
+                // a tap on the picture picks the clip under it, top-most first
+                const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+                if (!r.width || !r.height) return
+                const fx = ((e.clientX - r.left) / r.width) * w
+                const fy = ((e.clientY - r.top) / r.height) * h
+                const hit = clipAtPoint(project, fx, fy)
+                setSelected(hit ? hit.id : null)
+              }}
+              className={`block h-full w-full ${compact ? 'rounded-md border border-ink-800' : 'rounded-xl border-2 border-accent/70'} bg-black shadow-lg`}
+              style={{ aspectRatio: `${w} / ${h}` }}
+            />
+            {selectedClip && <TransformOverlay clip={selectedClip} frame={{ w, h }} />}
+          </div>
           <div dir="ltr" className={bare ? 'hidden' : 'pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-neutral-300'}>
             <span dir="ltr">{w}×{h}</span>
           </div>

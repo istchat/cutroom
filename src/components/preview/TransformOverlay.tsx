@@ -8,30 +8,27 @@ import type { Clip } from '../../types'
  * size, the knob above it to turn. Geometry comes from the renderer's own
  * layout for the frame it just drew, so the box sits exactly on the pixels.
  */
-export default function TransformOverlay({
-  clip,
-  rect,
-  frame,
-}: {
-  clip: Clip
-  rect: { left: number; top: number; width: number; height: number }
-  frame: { w: number; h: number }
-}) {
+export default function TransformOverlay({ clip, frame }: { clip: Clip; frame: { w: number; h: number } }) {
   const updateClip = useEditor((s) => s.updateClip)
   const box = frameLayout.get(clip.id)
   const [drag, setDrag] = useState<null | { mode: 'move' | 'scale' | 'turn'; startX: number; startY: number; t: Clip['transform'] }>(null)
   const root = useRef<HTMLDivElement>(null)
   if (!box) return null
 
-  const k = rect.width / frame.w
-  const left = rect.left + (box.cx - box.w / 2) * k
-  const top = rect.top + (box.cy - box.h / 2) * k
-  const w = Math.max(24, box.w * k)
-  const h = Math.max(24, box.h * k)
+  // everything is in percentages of the picture, so the box follows the canvas
+  // at any size without a single measurement
+  const left = ((box.cx - box.w / 2) / frame.w) * 100
+  const top = ((box.cy - box.h / 2) / frame.h) * 100
+  const w = Math.max(2, (box.w / frame.w) * 100)
+  const h = Math.max(2, (box.h / frame.h) * 100)
 
   const point = (e: React.PointerEvent) => {
     const r = root.current!.getBoundingClientRect()
-    return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }
+    return { x: ((e.clientX - r.left) / Math.max(1, r.width)) * frame.w, y: ((e.clientY - r.top) / Math.max(1, r.height)) * frame.h }
+  }
+  const scaleOf = () => {
+    const r = root.current!.getBoundingClientRect()
+    return Math.max(1, r.width) / frame.w
   }
 
   const start = (mode: 'move' | 'scale' | 'turn') => (e: React.PointerEvent) => {
@@ -47,6 +44,7 @@ export default function TransformOverlay({
 
   const move = (e: React.PointerEvent) => {
     if (!drag) return
+    const k = scaleOf()
     const dx = (e.clientX - drag.startX) / k
     const dy = (e.clientY - drag.startY) / k
     const t = drag.t
@@ -98,10 +96,10 @@ export default function TransformOverlay({
         onPointerDown={start('move')}
         className="absolute cursor-move border-2 border-accent/90"
         style={{
-          left,
-          top,
-          width: w,
-          height: h,
+          left: `${left}%`,
+          top: `${top}%`,
+          width: `${w}%`,
+          height: `${h}%`,
           transform: `rotate(${box.rot}deg)`,
           transformOrigin: 'center',
         }}
