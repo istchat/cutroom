@@ -435,7 +435,7 @@ export const en = {
   'stock.music': 'Music',
   'stock.musicSearch': 'Search free music',
   'stock.audioEmpty': 'Nothing found. Try another word.',
-  'stock.commercial': 'Commercial-use licences only (CC BY, CC BY-SA, CC0). CC BY needs a credit line under the video.',
+  'stock.commercial': 'Only licences that keep the video yours: CC0 and CC BY. CC BY needs the credit line under the video, and the copy button gives it to you.',
   'stock.play': 'Play a preview',
   'stock.pause': 'Stop the preview',
   'stock.addAudio': 'Add',

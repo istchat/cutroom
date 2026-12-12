@@ -436,7 +436,7 @@ export const ar: Record<StringKey, string> = {
   'stock.music': 'موسيقى',
   'stock.musicSearch': 'ابحث في الموسيقى المجانية',
   'stock.audioEmpty': 'لا نتائج. جرّب كلمة أخرى.',
-  'stock.commercial': 'رخص تسمح بالاستخدام التجاري فقط (CC BY وCC BY-SA وCC0). رخصة CC BY تحتاج سطر ذكر أسفل الفيديو.',
+  'stock.commercial': 'بس الرخص اللي بتخلّي الفيديو بتاعك: CC0 وCC BY. رخصة CC BY محتاجة سطر ذكر أسفل الفيديو، وزرار النسخ بيدهولك جاهز.',
   'stock.play': 'شغّل معاينة',
   'stock.pause': 'أوقف المعاينة',
   'stock.addAudio': 'أضف',
