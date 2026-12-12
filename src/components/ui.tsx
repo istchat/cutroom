@@ -181,12 +181,35 @@ export function Btn({
   )
 }
 
-export function Section({ title, children, defaultOpen = true, alwaysOpen = false }: { title: string; children: React.ReactNode; defaultOpen?: boolean; alwaysOpen?: boolean }) {
+export function Section({
+  title,
+  children,
+  defaultOpen = true,
+  alwaysOpen = false,
+  open: openProp,
+  onToggle,
+  hideWhenClosed = false,
+}: {
+  title: string
+  children: React.ReactNode
+  defaultOpen?: boolean
+  alwaysOpen?: boolean
+  /** controlled by the caller, which is how the desktop inspector shows one tool at a time */
+  open?: boolean
+  onToggle?: () => void
+  /** render nothing at all when closed, so a tab strip can be the only control */
+  hideWhenClosed?: boolean
+}) {
   const [openState, setOpenState] = useState(defaultOpen)
   // a phone tool sheet is one panel already: a collapsed section inside it is a
   // header with nothing under it, so callers can pin it open
-  const open = alwaysOpen || openState
-  const setOpen = (v: boolean) => { if (!alwaysOpen) setOpenState(v) }
+  const open = alwaysOpen || (openProp !== undefined ? openProp : openState)
+  if (hideWhenClosed && !open) return null
+  const setOpen = (v: boolean) => {
+    if (alwaysOpen) return
+    if (onToggle) onToggle()
+    else setOpenState(v)
+  }
   return (
     <div className="border-b border-ink-800">
       <button

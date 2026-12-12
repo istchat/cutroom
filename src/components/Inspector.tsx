@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Diamond, Trash2, Type, Music2, Film, Sticker as StickerIcon, Sparkles } from 'lucide-react'
 import WatermarkPanel from './inspector/WatermarkPanel'
 import HslPanel from './inspector/HslPanel'
@@ -78,6 +78,9 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
   const setBackground = useEditor((s) => s.setBackground)
   const setFps = useEditor((s) => s.setFps)
 
+  // the desktop column shows one tool at a time, the way the phone sheet does,
+  // instead of a stack of a dozen collapsed headers to scroll through
+  const [openSection, setOpenSection] = useState<string>('transform')
   const clip = forceProject ? null : project.clips.find((c) => c.id === selectedId) || null
   const asset = clip?.assetId ? assets[clip.assetId] : undefined
   const localTime = clip ? Math.max(0, Math.min(clip.duration, time - clip.start)) : 0
@@ -136,6 +139,25 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
     )
   }
 
+  const inspectorTabs: { id: string; label: string }[] = [
+    ...(clip.type === 'text' ? [{ id: 'text', label: t('insp.text') }] : []),
+    ...(clip.type === 'sticker' ? [{ id: 'sticker', label: t('insp.sticker') }] : []),
+    ...(clip.type !== 'audio' && clip.type !== 'adjustment' ? [{ id: 'transform', label: t('insp.transform') }] : []),
+    ...(clip.type !== 'adjustment' ? [{ id: 'filters', label: t('insp.filters') }] : []),
+    ...(clip.type !== 'text' && clip.type !== 'sticker' && clip.type !== 'audio'
+      ? [
+          { id: 'wheels', label: t('insp.wheels') },
+          { id: 'mask', label: t('insp.mask') },
+          { id: 'crop', label: t('insp.cropBlend') },
+        ]
+      : []),
+    ...(clip.type === 'video' ? [{ id: 'chroma', label: t('insp.chroma') }] : []),
+    ...(clip.type !== 'text' && clip.type !== 'sticker' && clip.type !== 'image' ? [{ id: 'speed', label: t('insp.speed') }] : []),
+    ...(clip.type !== 'audio' && clip.type !== 'adjustment' && clip.type !== 'text' && clip.type !== 'sticker'
+      ? [{ id: 'transitions', label: t('insp.transitions') }]
+      : []),
+  ]
+
   const isVisual = clip.type !== 'audio'
   const isLayer = clip.type === 'adjustment'
   const Icon = clip.type === 'text' ? Type : clip.type === 'audio' ? Music2 : clip.type === 'sticker' ? StickerIcon : Film
@@ -148,8 +170,22 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
         <span className="ml-auto rounded bg-ink-800 px-1.5 py-0.5 text-[9px] uppercase text-neutral-400">{clip.type}</span>
       </div>
 
+      <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-ink-800 px-2 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {inspectorTabs.map((tb) => (
+          <button
+            key={tb.id}
+            onClick={() => setOpenSection(tb.id)}
+            className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] ${
+              openSection === tb.id ? 'bg-accent text-black' : 'bg-ink-800 text-neutral-300 hover:bg-ink-700'
+            }`}
+          >
+            {tb.label}
+          </button>
+        ))}
+      </div>
+
       {clip.type === 'text' && clip.text && (
-        <Section title={t('insp.text')}>
+        <Section title={t('insp.text')} open={openSection === 'text'} onToggle={() => setOpenSection('text')} hideWhenClosed>
           <textarea
             dir="auto"
             value={clip.text.content}
@@ -196,7 +232,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       )}
 
       {clip.type === 'sticker' && (
-        <Section title={t('insp.sticker')}>
+        <Section title={t('insp.sticker')} open={openSection === 'sticker'} onToggle={() => setOpenSection('sticker')} hideWhenClosed>
           {clip.sticker?.shape ? (
             <Row label={t('insp.shapeColour')}>
               <input
@@ -219,7 +255,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       )}
 
       {isVisual && !isLayer && (
-        <Section title={t('insp.transform')}>
+        <Section title={t('insp.transform')} open={openSection === 'transform'} onToggle={() => setOpenSection('transform')} hideWhenClosed>
           <Slider label="X" min={-1200} max={1200} step={1} value={clip.transform.x} onChange={(v) => updateTransform(clip.id, { x: v })} />
           <Slider label="Y" min={-1200} max={1200} step={1} value={clip.transform.y} onChange={(v) => updateTransform(clip.id, { y: v })} />
           <Slider label="Scale" min={0.05} max={4} step={0.01} value={clip.transform.scale} onChange={(v) => updateTransform(clip.id, { scale: v })} />
@@ -300,7 +336,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
         {!isLayer && <ReframeSection clip={clip} asset={asset} />}
         {!isLayer && clip.type === 'video' && <StabilizeSection clip={clip} asset={asset} />}
         {isLayer && <HslPanel clip={clip} />}
-        <Section title={t('insp.filters')} defaultOpen={false}>
+        <Section title={t('insp.filters')} defaultOpen={false} open={openSection === 'filters'} onToggle={() => setOpenSection('filters')} hideWhenClosed>
           {isLayer && <p className="mb-2 text-[10px] leading-relaxed text-neutral-500">{t('insp.adjustNote')}</p>}
           <FilterGrid src={asset?.thumbnail} current={clip.filters} onPick={(f) => updateFilters(clip.id, f)} />
           <Slider label={t('insp.bright')} min={0.2} max={2} step={0.01} value={clip.filters.brightness} onChange={(v) => updateFilters(clip.id, { brightness: v })} />
@@ -318,10 +354,10 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       {isVisual && clip.type !== 'text' && clip.type !== 'sticker' && (
         <>
         <EffectsSection clip={clip} onChange={(effect) => updateClip(clip.id, { effect })} />
-        <Section title={t('insp.wheels')} defaultOpen={false}>
+        <Section title={t('insp.wheels')} defaultOpen={false} open={openSection === 'wheels'} onToggle={() => setOpenSection('wheels')} hideWhenClosed>
           <ColorWheels value={clip.wheels} onChange={(wheels) => updateClip(clip.id, { wheels })} />
         </Section>
-        {!isLayer && <Section title={t('insp.mask')} defaultOpen={false}>
+        {!isLayer && <Section title={t('insp.mask')} defaultOpen={false} open={openSection === 'mask'} onToggle={() => setOpenSection('mask')} hideWhenClosed>
           <div className="mb-1 flex flex-wrap gap-1">
             {(['none', 'linear', 'rect', 'circle', 'band'] as const).map((shape) => (
               <button
@@ -347,7 +383,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
           )}
         </Section>}
 
-        {!isLayer && <Section title={t('insp.cropBlend')} defaultOpen={false}>
+        {!isLayer && <Section title={t('insp.cropBlend')} defaultOpen={false} open={openSection === 'crop'} onToggle={() => setOpenSection('crop')} hideWhenClosed>
           <Slider label={t('insp.left')} min={0} max={49} step={1} value={clip.crop.left} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, left: v } })} />
           <Slider label={t('insp.right')} min={0} max={49} step={1} value={clip.crop.right} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, right: v } })} />
           <Slider label={t('insp.top')} min={0} max={49} step={1} value={clip.crop.top} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, top: v } })} />
@@ -379,7 +415,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       )}
 
       {clip.type === 'video' && (
-        <Section title={t('insp.chroma')} defaultOpen={false}>
+        <Section title={t('insp.chroma')} defaultOpen={false} open={openSection === 'chroma'} onToggle={() => setOpenSection('chroma')} hideWhenClosed>
           <Toggle label={t('insp.removeColour')} value={clip.chroma.enabled} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, enabled: v } })} />
           {clip.chroma.enabled && (
             <>
@@ -400,7 +436,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       )}
 
       {!isLayer && clip.type !== 'text' && clip.type !== 'sticker' && clip.type !== 'image' && (
-        <Section title={t('insp.speed')}>
+        <Section title={t('insp.speed')} open={openSection === 'speed'} onToggle={() => setOpenSection('speed')} hideWhenClosed>
           <Slider label={t('insp.speed')} min={0.1} max={10} step={0.05} value={clip.speed} onChange={(v) => updateClip(clip.id, { speed: v })} />
           <div className="mb-1 mt-1 text-[11px] text-neutral-400">{t('insp.speedCurve')}</div>
           <div className="mb-2 flex flex-wrap gap-1">
@@ -444,7 +480,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       {(clip.type === 'video' || clip.type === 'audio') && <AudioSection clip={clip} asset={asset} />}
 
       {isVisual && !isLayer && clip.type !== 'text' && clip.type !== 'sticker' && (
-        <Section title={t('insp.transitions')} defaultOpen={false}>
+        <Section title={t('insp.transitions')} defaultOpen={false} open={openSection === 'transitions'} onToggle={() => setOpenSection('transitions')} hideWhenClosed>
           <div className="mb-1 text-[11px] text-neutral-400">{t('insp.in')}</div>
           <TransitionPicker
             value={clip.transitionIn?.type || 'none'}

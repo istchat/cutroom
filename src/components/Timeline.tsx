@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Scissors, Trash2, Copy, Plus, Volume2, VolumeX, Eye, EyeOff, Lock, Unlock, Magnet, Type, Sticker, Camera, Layers } from 'lucide-react'
 import { useEditor, projectDuration, clipsOnTrack, type EditorState } from '../store'
-import type { Clip, Track, TrackKind } from '../types'
+import type { Clip, MediaAsset, Track, TrackKind } from '../types'
 import { Btn } from './ui'
 import { formatTime } from '../lib/media'
 import BeatMarkers from './timeline/BeatMarkers'
 import Toolbar from './timeline/Toolbar'
 import { useT } from '../i18n'
+import { useFilmstrip } from '../lib/filmstrip'
 
 const HEADER_W = 128
 const HEADER_W_COMPACT = 88
@@ -30,6 +31,29 @@ const TRACK_LABEL: Record<TrackKind, string> = {
   text: 'track.text',
   sticker: 'track.sticker',
   audio: 'track.audio',
+}
+
+/**
+ * The strip of real frames across a clip. Videos decode a handful of frames from
+ * across their length; stills keep their single thumbnail, repeated.
+ */
+function ClipFilmstrip({ asset, cells, opacity }: { asset: MediaAsset; cells: number; opacity: number }) {
+  const frames = useFilmstrip(asset)
+  const srcs = frames.length ? frames : asset.thumbnail ? [asset.thumbnail] : []
+  if (!srcs.length) return null
+  return (
+    <div className="absolute inset-0 flex overflow-hidden" style={{ opacity }}>
+      {Array.from({ length: cells }).map((_, i) => (
+        <img
+          key={i}
+          src={srcs[i % srcs.length]}
+          alt=""
+          draggable={false}
+          className="h-full min-w-0 flex-1 object-cover"
+        />
+      ))}
+    </div>
+  )
 }
 
 const CLIP_STYLE: Record<string, string> = {
@@ -392,10 +416,11 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
                         style={{ left, width, height: h - 8 }}
                         title={clip.name}
                       >
-                        {asset?.thumbnail && clip.type !== 'audio' && (
-                          <div
-                            className={`absolute inset-0 ${compact ? 'opacity-70' : 'opacity-40'}`}
-                            style={{ backgroundImage: `url(${asset.thumbnail})`, backgroundSize: 'auto 100%', backgroundRepeat: 'repeat-x' }}
+                        {asset && asset.thumbnail && clip.type !== 'audio' && (
+                          <ClipFilmstrip
+                            asset={asset}
+                            cells={Math.max(1, Math.min(24, Math.round(width / (compact ? 56 : 48))))}
+                            opacity={compact ? 0.75 : 0.45}
                           />
                         )}
                         {clip.type === 'audio' && asset?.peaks?.length ? (
