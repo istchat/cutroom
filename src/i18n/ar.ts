@@ -100,6 +100,10 @@ export const ar: Record<StringKey, string> = {
   'preview.end': 'النهاية (End)',
   'preview.fps': 'إطار/ث',
 
+  'tl.zoomIn': 'تكبير التايم لاين',
+  'tl.zoomOut': 'تصغير التايم لاين',
+  'tl.pinchHint': 'اقرص بإصبعين للتكبير',
+  'tl.multi': 'تحديد',
   'tl.title': 'التايم لاين',
   'tl.split': 'تقسيم',
   'tl.splitTip': 'اقسم عند المؤشر (S)',

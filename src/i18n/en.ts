@@ -99,6 +99,10 @@ export const en = {
   'preview.end': 'Go to end (End)',
   'preview.fps': 'fps',
 
+  'tl.zoomIn': 'Zoom in',
+  'tl.zoomOut': 'Zoom out',
+  'tl.pinchHint': 'Pinch to zoom',
+  'tl.multi': 'Select',
   'tl.title': 'Timeline',
   'tl.split': 'Split',
   'tl.splitTip': 'Split at playhead (S)',

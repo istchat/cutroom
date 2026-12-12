@@ -102,6 +102,7 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
   const addAdjustment = useEditor((s) => s.addAdjustment)
   const deleteClips = useEditor((s) => s.deleteClips)
   const duplicateClips = useEditor((s) => s.duplicateClips)
+  const detachAudio = useEditor((s) => s.detachAudio)
   const moveSelection = useEditor((s) => s.moveSelection)
   const addTrack = useEditor((s) => s.addTrack)
   const updateTrack = useEditor((s) => s.updateTrack)
@@ -109,6 +110,7 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
   const moveClip = useEditor((s) => s.moveClip)
   const trimClip = useEditor((s) => s.trimClip)
   const [drag, setDrag] = useState<Drag | null>(null)
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const [snapping, setSnapping] = useState(true)
   const selectMode = useEditor((s) => s.selectMode)
   const setSelectMode = useEditor((s) => s.setSelectMode)
@@ -236,6 +238,50 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
     document.addEventListener('pointercancel', onUp)
   }
 
+  // two fingers zoom the timeline the way CapCut's phone timeline does: the
+  // second finger doubles as the zoom control, and the point between the two
+  // fingers stays under them while the scale changes
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    let startDist = 0
+    let startZoom = 0
+    let anchorTime = 0
+    let midX = 0
+    const spread = (touches: TouchList) =>
+      Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY)
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length !== 2) return
+      const rect = el.getBoundingClientRect()
+      startDist = spread(e.touches)
+      startZoom = useEditor.getState().zoom
+      midX = (e.touches[0].clientX + e.touches[1].clientX) / 2
+      anchorTime = (midX - rect.left + el.scrollLeft - headerW) / startZoom
+    }
+    const onMove = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || !startDist) return
+      e.preventDefault()
+      const ratio = spread(e.touches) / startDist
+      const z = Math.min(400, Math.max(8, startZoom * ratio))
+      useEditor.getState().setZoom(z)
+      const rect = el.getBoundingClientRect()
+      el.scrollLeft = Math.max(0, anchorTime * z - (midX - rect.left) + headerW)
+    }
+    const onEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) startDist = 0
+    }
+    el.addEventListener('touchstart', onStart, { passive: true })
+    el.addEventListener('touchmove', onMove, { passive: false })
+    el.addEventListener('touchend', onEnd)
+    el.addEventListener('touchcancel', onEnd)
+    return () => {
+      el.removeEventListener('touchstart', onStart)
+      el.removeEventListener('touchmove', onMove)
+      el.removeEventListener('touchend', onEnd)
+      el.removeEventListener('touchcancel', onEnd)
+    }
+  }, [headerW])
+
   // follow the playhead while playing
   useEffect(() => {
     if (!playing || !scrollRef.current) return
@@ -271,6 +317,46 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
 
   return (
     <div className={`flex min-h-0 flex-col bg-ink-900 ${compact ? '' : 'h-full'}`}>
+      {compact && (
+        <div className="flex h-6 shrink-0 items-center gap-1 px-2 text-[10px] text-neutral-500">
+          <button
+            onClick={() => setZoom(zoom / 1.4)}
+            aria-label={t('tl.zoomOut')}
+            className="flex h-5 w-6 items-center justify-center rounded bg-ink-800 text-[12px] text-neutral-300 active:bg-ink-700"
+          >
+            −
+          </button>
+          <button
+            onClick={() => setZoom(zoom * 1.4)}
+            aria-label={t('tl.zoomIn')}
+            className="flex h-5 w-6 items-center justify-center rounded bg-ink-800 text-[12px] text-neutral-300 active:bg-ink-700"
+          >
+            +
+          </button>
+          <span dir="ltr" data-timeline-zoom className="tabular-nums">
+            {Math.round(zoom)} px/s
+          </span>
+          <button
+            onClick={() => setSnapping((v) => !v)}
+            aria-label={t('tl.snap')}
+            className={`flex h-5 items-center rounded px-1.5 text-[10px] ${
+              snapping ? 'bg-accent text-black' : 'bg-ink-800 text-neutral-400'
+            }`}
+          >
+            {t('tl.snap')}
+          </button>
+          <button
+            onClick={() => setSelectMode(!selectMode)}
+            aria-label={t('tl.multi')}
+            className={`flex h-5 items-center rounded px-1.5 text-[10px] ${
+              selectMode ? 'bg-accent text-black' : 'bg-ink-800 text-neutral-400'
+            }`}
+          >
+            {t('tl.multi')}
+          </button>
+        </div>
+      )}
+
       {!bare && (
       <Toolbar
         compact={compact}
@@ -412,7 +498,24 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
                     return (
                       <div
                         key={clip.id}
-                        onPointerDown={(e) => !track.locked && onClipPointerDown(e, clip, 'move')}
+                        onPointerDown={(e) => {
+                          if (track.locked) return
+                          // hold still on a clip and its menu opens, the way a long
+                          // press does on the phone; moving the finger cancels it
+                          const timer = window.setTimeout(() => {
+                            setMenu({ id: clip.id, x: e.clientX, y: e.clientY })
+                          }, 460)
+                          const cancel = () => window.clearTimeout(timer)
+                          const onMove = (ev: PointerEvent) => {
+                            if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 8) cancel()
+                          }
+                          window.addEventListener('pointermove', onMove)
+                          window.addEventListener('pointerup', () => {
+                            cancel()
+                            window.removeEventListener('pointermove', onMove)
+                          }, { once: true })
+                          onClipPointerDown(e, clip, 'move')
+                        }}
                         className={`absolute top-1 overflow-hidden rounded border ${
                           CLIP_STYLE[clip.type] || CLIP_STYLE.video
                         } ${sel ? (primary ? 'ring-2 ring-accent border-accent/60' : 'ring-2 ring-accent/60 border-accent/40') : ''} ${isDragging ? 'opacity-80' : ''} ${
@@ -444,6 +547,15 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
                             />
                           </svg>
                         ) : null}
+                        {clip.keyframes.length > 0 &&
+                          clip.keyframes.map((k, i) => (
+                            <span
+                              key={i}
+                              data-keyframe="1"
+                              className="absolute bottom-0 h-2 w-2 -translate-x-1/2 rotate-45 rounded-[1px] bg-accent"
+                              style={{ left: k.time * zoom }}
+                            />
+                          ))}
                         <div className="relative flex h-full flex-col justify-between p-1">
                           <div className="flex items-center gap-1">
                             <span className="truncate text-[9px] font-semibold text-white/90 drop-shadow">
@@ -514,6 +626,38 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
             </div>
           )}
         </div>
+      )}
+
+      {menu && (
+        <>
+          <div className="fixed inset-0 z-[60]" onPointerDown={() => setMenu(null)} />
+          <div
+            className="fixed z-[61] w-44 overflow-y-auto rounded-lg border border-ink-700 bg-ink-900 py-1 shadow-2xl"
+            style={{ left: Math.min(menu.x, window.innerWidth - 184), top: Math.min(menu.y, window.innerHeight - 210) }}
+            data-clip-menu
+          >
+            {[
+              { key: 'split', label: t('mt.split'), run: () => splitAt(time) },
+              { key: 'dup', label: t('mt.duplicate'), run: () => duplicateClips([menu.id]) },
+              { key: 'detach', label: t('mt.unlink'), run: () => detachAudio(menu.id) },
+              { key: 'freeze', label: t('mt.freeze'), run: () => void freezeFrame(time) },
+              { key: 'del', label: t('mt.delete'), run: () => deleteClips([menu.id]) },
+            ].map((item) => (
+              <button
+                key={item.key}
+                onClick={() => {
+                  setMenu(null)
+                  item.run()
+                }}
+                className={`block w-full px-3 py-2 text-start text-[12px] active:bg-ink-800 ${
+                  item.key === 'del' ? 'text-orange-300' : 'text-neutral-200'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </>
       )}
     </div>
   )
