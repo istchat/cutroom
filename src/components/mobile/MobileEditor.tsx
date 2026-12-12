@@ -21,6 +21,7 @@ import { WheelsPanel } from './panelsColor'
 import { KeyframesPanel } from './panelsKeyframes'
 import { ChromaPanel } from './panelsChroma'
 import { TextPanel } from './panelsText'
+import CanvasPanel from './panelsCanvas'
 import { useEditor, projectDuration, activeClipOnTrack } from '../../store'
 import { ASPECTS, type AspectKey } from '../../types'
 import { useT, useLang } from '../../i18n'
@@ -117,7 +118,8 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
     if (id === 'animations' || id === 'transitions' || id === 'clipEffects' || id === 'volume' || id === 'transform' || id === 'adjust' ||
         id === 'filters' || id === 'opacity' || id === 'speed' || id === 'reframe' || id === 'stabilize' ||
         id === 'enhanceVoice' || id === 'crop' || id === 'light' || id === 'motionBlur' || id === 'retouch' ||
-        id === 'quality' || id === 'replace' || id === 'soundFx' || id === 'cameraTrack' || id === 'translator') {
+        id === 'quality' || id === 'replace' || id === 'soundFx' || id === 'cameraTrack' || id === 'translator' ||
+        id === 'canvas') {
       // these all open a sheet; nothing else to do here
       return
     }
@@ -171,6 +173,8 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         return c ? <MotionBlurPanel clip={c} /> : null
       case 'retouch':
         return c ? <RetouchPanel clip={c} /> : null
+      case 'canvas':
+        return <CanvasPanel />
       case 'quality':
         return <QualityPanel />
       case 'replace':
@@ -340,7 +344,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
       />
 
       {openTool && (
-        <ToolSheet title={t(openTool.labelKey as any)} onClose={() => setTool(null)} tall={['filters', 'adjust', 'replace', 'soundFx', 'cameraTrack', 'translator', 'animations', 'transitions', 'clipEffects', 'effects'].includes(openTool.id)}>
+        <ToolSheet title={t(openTool.labelKey as any)} onClose={() => setTool(null)} tall={['filters', 'adjust', 'replace', 'soundFx', 'cameraTrack', 'translator', 'animations', 'transitions', 'clipEffects', 'effects', 'canvas'].includes(openTool.id)}>
           {panelFor(openTool.id)}
         </ToolSheet>
       )}

@@ -3,7 +3,7 @@ import {
   Scissors, Music, Type, Sparkles, Layers, Captions, SlidersHorizontal, Volume2, Wand2, Trash2,
   Maximize2, Crop, Gauge, Copy, Repeat, EyeOff, Mic, Download, AudioLines, Disc3, Square,
   Contrast, Droplet, Sun, Palette, RotateCw, Eraser, Film, Image as ImageIcon, Users, ArrowLeftRight,
-  Snowflake, Unlink, ScanFace, Waves, SplitSquareHorizontal, ImagePlus, Wind, Blend, Diamond,
+  Snowflake, Unlink, ScanFace, Waves, SplitSquareHorizontal, ImagePlus, Wind, Blend, Diamond, Frame,
 } from 'lucide-react'
 
 /**
@@ -38,6 +38,7 @@ export const TOOLS: Tool[] = [
   { id: 'overlay', labelKey: 'mt.overlay', icon: Layers, status: 'ready', row: 'main' },
   { id: 'captions', labelKey: 'mt.captions', icon: Captions, status: 'ready', row: 'main' },
   { id: 'filters', labelKey: 'mt.filters', icon: SlidersHorizontal, status: 'ready', row: 'main' },
+  { id: 'canvas', labelKey: 'mt.canvas', icon: Frame, status: 'ready', row: 'main' },
 
   // clip selected, first row
   { id: 'split', labelKey: 'mt.split', icon: SplitSquareHorizontal, status: 'ready', row: 'clip' },
@@ -104,7 +105,7 @@ export const TOOLS: Tool[] = [
 ]
 
 export const ROWS: Record<ToolRow, string[]> = {
-  main: ['edit', 'audio', 'text', 'effects', 'overlay', 'captions', 'filters'],
+  main: ['edit', 'audio', 'text', 'effects', 'overlay', 'captions', 'filters', 'canvas'],
   clip: ['split', 'volume', 'toEdit', 'toAdjust', 'textStyle', 'keyframes', 'animations', 'transitions', 'clipEffects', 'delete'],
   edit: ['transform', 'reframe', 'stabilize', 'cameraTrack', 'extractAudio', 'enhanceVoice', 'translator', 'freeze', 'reverse', 'mask', 'chroma', 'unlink'],
   adjust: ['adjust', 'light', 'wheels', 'opacity', 'motionBlur', 'retouch', 'quality', 'speed', 'crop', 'replace', 'duplicate', 'overlayClip'],
