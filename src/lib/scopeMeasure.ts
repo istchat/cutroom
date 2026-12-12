@@ -12,6 +12,16 @@ function split(): ImageData {
   return ctx.getImageData(0, 0, 64, 64)
 }
 
+function grey(level = 128): ImageData {
+  const c = document.createElement('canvas')
+  c.width = 32
+  c.height = 32
+  const ctx = c.getContext('2d', { willReadFrequently: true })!
+  ctx.fillStyle = `rgb(${level},${level},${level})`
+  ctx.fillRect(0, 0, 32, 32)
+  return ctx.getImageData(0, 0, 32, 32)
+}
+
 function red(): ImageData {
   const c = document.createElement('canvas')
   c.width = 32
@@ -34,7 +44,8 @@ export async function measureScopes() {
   for (let i = 0; i < vec.cells.length; i++) if (vec.cells[i] > vec.cells[bestI]) bestI = i
   const vx = bestI % vec.width
   const vy = Math.floor(bestI / vec.width)
-  const par = parade(img)
+  // a single grey level: exactly one row per strip should light up
+  const par = parade(grey(128))
   const report = {
     waveform: { leftPeakRow: left, rightPeakRow: right, height: wave.height },
     vectorscope: { x: vx, y: vy, size: vec.width, centre: vec.width / 2 },
