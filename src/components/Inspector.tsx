@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Diamond, Trash2, Type, Music2, Film, Sticker as StickerIcon, Sparkles } from 'lucide-react'
-import WatermarkPanel from './inspector/WatermarkPanel'
+import ProjectPanel from './inspector/ProjectPanel'
 import HslPanel from './inspector/HslPanel'
 import { useEditor, DEFAULT_FILTERS } from '../store'
 import type { Clip, Ease, Filters, TransitionType } from '../types'
@@ -91,53 +91,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
     })
   }
 
-  if (!clip) {
-    return (
-      <div className="flex h-full flex-col overflow-y-auto bg-ink-900">
-        <div className="border-b border-ink-800 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">{t('insp.project')}</div>
-        <Section title={t('insp.canvas')}>
-          <Select
-            dir="ltr"
-            label={t('insp.aspect')}
-            value={project.aspect}
-            onChange={(v) => setAspect(v as AspectKey)}
-            options={Object.entries(ASPECTS).map(([k, v]) => ({ value: k, label: v.label }))}
-          />
-          <Row label=" ">
-            <span dir="ltr" className="text-[10px] text-neutral-500">
-              <span dir="ltr">{ASPECTS[project.aspect].w}×{ASPECTS[project.aspect].h}</span>
-            </span>
-          </Row>
-          <Select
-            dir="ltr"
-            label={t('insp.frameRate')}
-            value={String(project.fps)}
-            onChange={(v) => setFps(parseInt(v))}
-            options={[24, 25, 30, 50, 60].map((f) => ({ value: String(f), label: `${f} fps` }))}
-          />
-        </Section>
-        <Section title={t('insp.background')}>
-          <Select
-            label={t('insp.type')}
-            value={project.background.type}
-            onChange={(v) => setBackground({ type: v as 'color' | 'blur' })}
-            options={[
-              { value: 'color', label: 'Solid colour' },
-              { value: 'blur', label: 'Blurred video' },
-            ]}
-          />
-          <Color label={t('insp.colour')} value={project.background.color} onChange={(v) => setBackground({ color: v })} />
-          {project.background.type === 'blur' && (
-            <Slider label={t('insp.blur')} min={0} max={80} step={1} value={project.background.blur} onChange={(v) => setBackground({ blur: v })} />
-          )}
-        </Section>
-        <WatermarkPanel />
-        <div className="p-3 text-[11px] leading-relaxed text-neutral-500">
-          {t('insp.hint')}
-        </div>
-      </div>
-    )
-  }
+  if (!clip) return <ProjectPanel />
 
   const inspectorTabs: { id: string; label: string }[] = [
     ...(clip.type === 'text' ? [{ id: 'text', label: t('insp.text') }] : []),
