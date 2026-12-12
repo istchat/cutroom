@@ -20,6 +20,16 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=beats runs the detector on a click track at a known tempo
+  useEffect(() => {
+    if (!window.location.search.includes('measure=beats')) return
+    void (async () => {
+      const { measureBeats } = await import('./beatsMeasure')
+      const report = await measureBeats()
+      ;(window as unknown as Record<string, unknown>).__beatsReport = report
+    })()
+  }, [])
+
   // ?measure=tracks puts two clips on top of each other for the tool-sheet target test
   useEffect(() => {
     if (!window.location.search.includes('measure=tracks')) return

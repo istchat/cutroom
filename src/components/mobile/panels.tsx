@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { RotateCcw, Sun, Contrast, Droplet, Palette, Wind, Circle, Thermometer, Aperture } from 'lucide-react'
+import { RotateCcw, Sun, Contrast, Droplet, Palette, Wind, Circle, Thermometer, Aperture, Activity } from 'lucide-react'
 import { useEditor } from '../../store'
 import { useT } from '../../i18n'
 import FilterGrid from '../inspector/FilterGrid'
@@ -11,6 +11,8 @@ import StabilizeSection from '../inspector/StabilizeSection'
 import { Slider, Toggle } from '../ui'
 import type { Clip, MediaAsset } from '../../types'
 import { hslActive } from '../../lib/hsl'
+import { detectBeats } from '../../lib/beats'
+import { decodeAudio } from '../../lib/media'
 import { ANIM_BY_ID } from '../../lib/animations'
 import { animationKeyframes } from '../../lib/animationTypes'
 
@@ -54,6 +56,50 @@ export function VolumePanel({ clip }: { clip: Clip }) {
         <Slider min={0} max={Math.max(1, clip.duration)} step={0.1} value={clip.fadeOut ?? 0} onChange={(v) => updateClip(clip.id, { fadeOut: v })} />
       </Field>
       <ResetBtn onClick={() => updateClip(clip.id, { volume: 1, muted: false, fadeIn: 0, fadeOut: 0 })} />
+    </div>
+  )
+}
+
+
+/** Beat detection on the phone: the same detector the desktop runs, with the
+    count and tempo said plainly and the lines visible on the timeline ruler. */
+export function BeatsPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
+  const t = useT()
+  const beats = useEditor((s) => s.project.beats)
+  const setBeats = useEditor((s) => s.setBeats)
+  const [note, setNote] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="px-3 py-2">
+      <button
+        disabled={!asset || busy}
+        onClick={async () => {
+          if (!asset) return
+          setBusy(true)
+          setNote(null)
+          const buf = await decodeAudio(asset.blob)
+          setBusy(false)
+          if (!buf) {
+            setNote(t('insp.beatsNone'))
+            return
+          }
+          const found = detectBeats(buf)
+          setBeats(found.times.map((x) => clip.start + x))
+          setNote(found.bpm ? t('insp.beatsFound', { n: found.times.length, bpm: found.bpm }) : t('insp.beatsNone'))
+        }}
+        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-accent/60 bg-accent/10 px-3 py-2 text-[12px] font-semibold text-accent active:bg-accent/20 disabled:opacity-40"
+      >
+        <Activity size={13} /> {busy ? t('mt.working') : t('insp.detectBeats')}
+      </button>
+      {note && <p className="mt-2 text-[11px] leading-snug text-neutral-400">{note}</p>}
+      <div className="mt-3 flex items-center justify-between text-[11px] text-neutral-400">
+        <span>{t('mt.beatCount', { n: beats?.length || 0 })}</span>
+        {!!beats?.length && (
+          <button onClick={() => { setBeats([]); setNote(null) }} className="rounded-full border border-ink-700 px-2.5 py-1 text-[10px] text-neutral-300 active:bg-ink-800">
+            {t('mt.clearBeats')}
+          </button>
+        )}
+      </div>
     </div>
   )
 }

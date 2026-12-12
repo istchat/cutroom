@@ -14,7 +14,7 @@ import { toolsForRow, type ToolRow } from './tools'
 import type { Clip } from '../../types'
 import {
   VolumePanel, SpeedPanel, OpacityPanel, TransformPanel, AdjustPanel, FiltersPanel,
-  AnimationsPanel, TransitionsPanel, EffectsPanel, ReframeToolPanel, StabilizeToolPanel,
+  AnimationsPanel, TransitionsPanel, EffectsPanel, ReframeToolPanel, StabilizeToolPanel, BeatsPanel,
 } from './panels'
 import { CropPanel, LightPanel, MotionBlurPanel, RetouchPanel, QualityPanel, MaskPanel } from './panelsLook'
 import { ReplacePanel, SoundFxPanel, CameraMovePanel, TranslatorPanel } from './panelsSource'
@@ -179,7 +179,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         id === 'filters' || id === 'opacity' || id === 'speed' || id === 'reframe' || id === 'stabilize' ||
         id === 'enhanceVoice' || id === 'crop' || id === 'light' || id === 'motionBlur' || id === 'retouch' ||
         id === 'quality' || id === 'replace' || id === 'soundFx' || id === 'cameraTrack' || id === 'translator' ||
-        id === 'canvas') {
+        id === 'canvas' || id === 'beats') {
       // these all open a sheet; nothing else to do here
       return
     }
@@ -233,6 +233,8 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         return c ? <MotionBlurPanel clip={c} /> : null
       case 'retouch':
         return c ? <RetouchPanel clip={c} /> : null
+      case 'beats':
+        return <BeatsPanel clip={target!} asset={asset} />
       case 'canvas':
         return <CanvasPanel />
       case 'quality':
