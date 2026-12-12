@@ -211,7 +211,6 @@ export function AnimationsPanel({ clip, asset }: { clip: Clip; asset?: MediaAsse
     <div className="px-3 py-2">
       <div className="mb-1 text-[11px] text-neutral-400">{t('mt.animations')}</div>
       <AnimationPicker
-        src={asset?.thumbnail}
         activeId={current}
         onPick={(id) => updateClip(clip.id, { animation: { id, amount: 1 } } as any)}
       />
@@ -228,7 +227,6 @@ export function TransitionsPanel({ clip, asset }: { clip: Clip; asset?: MediaAss
       <div className="mb-1 text-[11px] text-neutral-400">{t('mt.transitions')}</div>
       <TransitionPicker
         value={current}
-        src={asset?.thumbnail}
         onPick={(id) =>
           setTransition(clip.id, 'in', id ? { type: id, duration: clip.transitionIn?.duration || 0.5 } : null)
         }
