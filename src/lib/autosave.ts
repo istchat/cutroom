@@ -1,5 +1,5 @@
 import { useEditor } from '../store'
-import { loadProject, saveProject } from './db'
+import { dropDraft, loadDraft, loadProject, saveDraft, saveProject } from './db'
 
 const LAST = 'cutroom.lastProject.v1'
 /** how long the editor waits for the typing to stop before writing */
@@ -32,7 +32,8 @@ export async function restoreLastProject(): Promise<boolean> {
   if (!id) return false
   try {
     const loaded = await loadProject(id)
-    if (!loaded || loaded.project.clips.length === 0) return false
+    // a project he emptied on purpose is still his project; only a missing record is a miss
+    if (!loaded) return false
     useEditor.getState().setProject(loaded.project, loaded.assets)
     useEditor.getState().markSaved()
     return true
@@ -61,7 +62,11 @@ async function flush(): Promise<void> {
   if (st.project.clips.length === 0) return
   writing = true
   try {
+    // the draft goes down first: if the tab dies before the project write lands,
+    // the next visit finds a draft newer than the project and offers it back
+    await saveDraft(st.project, st.assets)
     await saveProject(st.project, st.assets, thumbnailFor())
+    await dropDraft(st.project.id)
     remember(st.project.id)
     useEditor.getState().markSaved()
   } catch {
@@ -103,4 +108,20 @@ export function startAutosave(): () => void {
     document.removeEventListener('visibilitychange', onHide)
     window.removeEventListener('pagehide', onHide)
   }
+}
+
+/** The draft a crashed or interrupted session left behind, if any. */
+export async function leftoverDraft(): Promise<{ project: ReturnType<typeof useEditor.getState>['project']; assets: ReturnType<typeof useEditor.getState>['assets'] } | null> {
+  const id = lastProjectId()
+  if (!id) return null
+  try {
+    return await loadDraft(id)
+  } catch {
+    return null
+  }
+}
+
+export async function discardDraft(): Promise<void> {
+  const id = lastProjectId()
+  if (id) await dropDraft(id)
 }

@@ -56,9 +56,13 @@ interface StoredAsset {
 }
 
 export async function saveProject(project: Project, assets: Record<string, MediaAsset>, thumbnail: string | null): Promise<void> {
+  await writeProject(project.id, project, assets, thumbnail)
+}
+
+async function writeProject(key: string, project: Project, assets: Record<string, MediaAsset>, thumbnail: string | null): Promise<void> {
   const ids = Array.from(new Set(project.clips.map((c) => c.assetId).filter(Boolean) as string[]))
   const rec: StoredProject = {
-    id: project.id,
+    id: key,
     name: project.name,
     updatedAt: Date.now(),
     project,
@@ -121,9 +125,24 @@ export async function duplicateProject(id: string): Promise<StoredProject | null
   return copy
 }
 
+const DRAFT = 'draft:'
+
+/** A crash draft for a project: written before the project itself, removed once it lands. */
+export async function saveDraft(project: Project, assets: Record<string, MediaAsset>): Promise<void> {
+  await writeProject(DRAFT + project.id, project, assets, null)
+}
+
+export async function loadDraft(id: string): Promise<{ project: Project; assets: Record<string, MediaAsset> } | null> {
+  return loadProject(DRAFT + id)
+}
+
+export async function dropDraft(id: string): Promise<void> {
+  await tx(PROJECTS, 'readwrite', (s) => s.delete(DRAFT + id))
+}
+
 export async function listProjects(): Promise<StoredProject[]> {
   const all = await tx<StoredProject[]>(PROJECTS, 'readonly', (s) => s.getAll())
-  return all.sort((a, b) => b.updatedAt - a.updatedAt)
+  return all.filter((p) => !p.id.startsWith(DRAFT)).sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
 export async function loadProject(id: string): Promise<{ project: Project; assets: Record<string, MediaAsset> } | null> {

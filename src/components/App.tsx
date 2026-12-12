@@ -14,7 +14,7 @@ import { projectDuration, useEditor } from '../store'
 import { probeFilesDetailed } from '../lib/media'
 import { saveProject } from '../lib/db'
 import { seedStarterPhoto } from '../lib/starter'
-import { restoreLastProject, startAutosave } from '../lib/autosave'
+import { discardDraft, leftoverDraft, restoreLastProject, startAutosave } from '../lib/autosave'
 import { useT, useLang, isRTL, format } from '../i18n'
 
 export default function App() {
@@ -40,6 +40,8 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), 2600)
   }, [])
 
+  const [draft, setDraft] = useState<{ project: any; assets: any } | null>(null)
+
   const save = useCallback(async () => {
     setSaving(true)
     try {
@@ -64,6 +66,11 @@ export default function App() {
       if (window.location.search.includes('measure=')) return
       const restored = await restoreLastProject()
       if (alive && !restored) void seedStarterPhoto()
+      // a draft that outlived its session means the last save did not finish
+      if (alive) {
+        const left = await leftoverDraft()
+        if (left && left.project.clips.length) setDraft(left)
+      }
     }
     void boot()
     return () => {
@@ -275,6 +282,35 @@ export default function App() {
             <div className="text-sm font-semibold text-white">{t('app.dropTitle')}</div>
             <div className="mt-1 text-[11px] text-neutral-400">{t('app.dropHint')}</div>
           </div>
+        </div>
+      )}
+
+      {draft && (
+        <div className="fixed inset-x-2 bottom-2 z-50 flex items-center gap-2 rounded-lg border border-accent/60 bg-ink-850 px-3 py-2 shadow-xl sm:inset-x-auto sm:right-3 sm:w-[420px]">
+          <div className="min-w-0 flex-1">
+            <div className="text-[12px] font-medium text-white">{t('app.recoverTitle')}</div>
+            <div className="truncate text-[10px] text-neutral-400">{t('app.recoverBody', { name: draft.project.name })}</div>
+          </div>
+          <button
+            className="shrink-0 rounded bg-accent px-2 py-1 text-[11px] font-medium text-black"
+            onClick={() => {
+              const st = useEditor.getState()
+              st.setProject(draft.project, draft.assets)
+              void discardDraft()
+              setDraft(null)
+            }}
+          >
+            {t('app.recover')}
+          </button>
+          <button
+            className="shrink-0 rounded border border-ink-600 px-2 py-1 text-[11px] text-neutral-300"
+            onClick={() => {
+              void discardDraft()
+              setDraft(null)
+            }}
+          >
+            {t('app.discard')}
+          </button>
         </div>
       )}
 
