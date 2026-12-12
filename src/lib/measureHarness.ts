@@ -121,6 +121,18 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=colormatch fits a sampled grade from one clip onto another
+  useEffect(() => {
+    if (!window.location.search.includes('measure=colormatch')) return
+    void (async () => {
+      const { measureColourMatch } = await import('./colourMatchMeasure')
+      const report = await measureColourMatch()
+      ;(window as unknown as Record<string, unknown>).__colourMatchReport = report
+      // eslint-disable-next-line no-console
+      console.log('COLORMATCH_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=curves times drawFrame with and without per-channel curves
   useEffect(() => {
     if (!window.location.search.includes('measure=curves')) return
