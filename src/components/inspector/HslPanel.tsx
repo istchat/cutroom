@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { useEditor } from '../../store'
 import { useT } from '../../i18n'
 import { Section, Row, Slider, Btn } from '../ui'
+import AnimatedSlider from './AnimatedSlider'
 import { HSL_DEFAULT, HSL_RANGES, hslOf, type HslRangeKey } from '../../lib/hsl'
 import type { Clip } from '../../types'
 
