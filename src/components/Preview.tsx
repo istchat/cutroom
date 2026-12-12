@@ -191,8 +191,8 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
       >
         <div className={compact ? 'relative flex h-full min-h-0 w-full items-center justify-center' : 'relative flex h-full w-full items-center justify-center'}>
           <div
-            className="relative max-h-full max-w-full"
-            style={{ aspectRatio: `${w} / ${h}`, height: '100%' }}
+            className="relative max-w-full"
+            style={{ aspectRatio: `${w} / ${h}`, width: '100%', maxHeight: '100%' }}
           >
             <canvas
               ref={canvasRef}
