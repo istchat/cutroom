@@ -37,7 +37,11 @@ export default function TransformOverlay({
   const start = (mode: 'move' | 'scale' | 'turn') => (e: React.PointerEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    ;(e.target as HTMLElement).setPointerCapture?.(e.pointerId)
+    try {
+      ;(e.target as HTMLElement).setPointerCapture?.(e.pointerId)
+    } catch {
+      /* a pointer the browser does not know: the drag still works */
+    }
     setDrag({ mode, startX: e.clientX, startY: e.clientY, t: { ...clip.transform } })
   }
 
@@ -71,7 +75,11 @@ export default function TransformOverlay({
 
   const end = (e: React.PointerEvent) => {
     if (!drag) return
-    ;(e.target as HTMLElement).releasePointerCapture?.(e.pointerId)
+    try {
+      ;(e.target as HTMLElement).releasePointerCapture?.(e.pointerId)
+    } catch {
+      /* nothing captured */
+    }
     setDrag(null)
   }
 
