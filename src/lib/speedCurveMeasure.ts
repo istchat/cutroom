@@ -14,7 +14,7 @@ import { frameSize, type MediaAsset, type Project } from '../types'
 
 const CURVES = ['none', 'rampUp', 'rampDown', 'slowMiddle', 'fastMiddle'] as const
 const AMOUNT = 0.5
-const DURATION = 4
+const DURATION = 1
 
 export interface SpeedCurveReport {
   frames: number
@@ -86,8 +86,8 @@ export async function measureSpeedCurve(): Promise<SpeedCurveReport> {
     clip.curveAmount = AMOUNT
     project.clips = [clip]
     const assets = { [asset.id]: asset }
-    const sourceAt = [0.5, 1, 2, 3, 3.9].map((t) => Math.round(sourceTime(clip, t) * 1000) / 1000)
-    const checksums = [2, 3].map((t) => {
+    const sourceAt = [0.1, 0.25, 0.5, 0.75, 0.95].map((t) => Math.round(sourceTime(clip, t) * 1000) / 1000)
+    const checksums = [0.25, 0.5].map((t) => {
       drawFrame(ctx, project, assets, pool, t, scale)
       return checksum(ctx)
     })
