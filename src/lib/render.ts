@@ -473,9 +473,10 @@ function drawVisualInner(
     const v = el as HTMLVideoElement
     if (v.readyState >= 2) drawIt(v)
   } else if (isGif(asset)) {
-    // an animated GIF must follow the clip's own time, not wall clock time
+    // an animated GIF must follow the clip's own source time, not wall clock time,
+    // so speed, a speed curve and reverse reach it the way they reach a video
     const source = gifSource(asset.id, asset.blob)
-    const bitmap = source ? frameAt(source, (time - clip.start) * 1000) : null
+    const bitmap = source ? frameAt(source, sourceTime(clip, time) * 1000) : null
     drawIt(bitmap || el)
   } else {
     drawIt(el)
