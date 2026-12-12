@@ -215,7 +215,7 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
             className={`${compact ? 'max-h-full rounded-md border border-ink-800' : 'max-h-full rounded-xl border-2 border-accent/70'} max-w-full bg-black shadow-lg`}
             style={{ aspectRatio: `${w} / ${h}` }}
           />
-          {!bare && box && selectedClip && (
+          {box && selectedClip && (
             <TransformOverlay clip={selectedClip} rect={box} frame={{ w, h }} />
           )}
           <div dir="ltr" className={bare ? 'hidden' : 'pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-neutral-300'}>
