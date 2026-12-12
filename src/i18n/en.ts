@@ -266,6 +266,8 @@ export const en = {
   'mt.mask': 'Mask',
   'mt.unlink': 'Unlink',
   'mt.adjust': 'Adjust',
+  'mt.wheels': 'Wheels',
+  'mt.wheelsHint': 'Lift, gamma and gain: tint the shadows, midtones and highlights',
   'mt.light': 'Light',
   'mt.opacity': 'Opacity',
   'mt.motionBlur': 'Motion blur',

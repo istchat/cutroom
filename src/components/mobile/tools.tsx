@@ -69,6 +69,7 @@ export const TOOLS: Tool[] = [
   // adjust row
   { id: 'adjust', labelKey: 'mt.adjust', icon: Contrast, status: 'ready', row: 'adjust' },
   { id: 'light', labelKey: 'mt.light', icon: Sun, status: 'ready', row: 'adjust' },
+  { id: 'wheels', labelKey: 'mt.wheels', icon: Palette, status: 'ready', row: 'adjust' },
   { id: 'opacity', labelKey: 'mt.opacity', icon: Droplet, status: 'ready', row: 'adjust' },
   { id: 'motionBlur', labelKey: 'mt.motionBlur', icon: Wind, status: 'ready', row: 'adjust' },
   { id: 'retouch', labelKey: 'mt.retouch', icon: Palette, status: 'ready', row: 'adjust' },

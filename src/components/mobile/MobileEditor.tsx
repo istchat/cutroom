@@ -17,6 +17,7 @@ import {
 } from './panels'
 import { CropPanel, LightPanel, MotionBlurPanel, RetouchPanel, QualityPanel, MaskPanel } from './panelsLook'
 import { ReplacePanel, SoundFxPanel, CameraMovePanel, TranslatorPanel } from './panelsSource'
+import { WheelsPanel } from './panelsColor'
 import { useEditor, projectDuration, activeClipOnTrack } from '../../store'
 import { ASPECTS, type AspectKey } from '../../types'
 import { useT, useLang } from '../../i18n'
@@ -155,6 +156,8 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         return c ? <CropPanel clip={c} asset={asset} /> : null
       case 'light':
         return c ? <LightPanel clip={c} /> : null
+      case 'wheels':
+        return c ? <WheelsPanel clip={c} /> : null
       case 'motionBlur':
         return c ? <MotionBlurPanel clip={c} /> : null
       case 'retouch':

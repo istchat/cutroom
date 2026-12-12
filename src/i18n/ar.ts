@@ -267,6 +267,8 @@ export const ar: Record<StringKey, string> = {
   'mt.mask': 'ماسك',
   'mt.unlink': 'فصل',
   'mt.adjust': 'تعديل الألوان',
+  'mt.wheels': 'عجلات الألوان',
+  'mt.wheelsHint': 'الرفع والغاما والكسب: صبغة للظلال والدرجات الوسطى والإضاءات',
   'mt.light': 'إضاءة',
   'mt.opacity': 'شفافية',
   'mt.motionBlur': 'بلور حركة',
