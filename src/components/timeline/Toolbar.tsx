@@ -99,7 +99,7 @@ export default function Toolbar({
           <input
             type="range"
             min={8}
-            max={300}
+            max={400}
             value={zoom}
             onChange={(e) => setZoom(parseInt(e.target.value))}
             className="w-28"
