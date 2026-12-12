@@ -332,6 +332,7 @@ export const ar: Record<StringKey, string> = {
   'mt.clearBeats': 'امسح خطوط الإيقاع',
   'mt.beatCount': '{n} خط إيقاع على المسطرة',
   'mt.working': 'جارٍ…',
+  'mt.selectAudio': 'ضع المؤشر على مقطع صوتي أولاً',
   'mt.selectClip': 'اختار مقطع الأول',
   'mt.free': 'حر',
   'mt.cropTop': 'فوق',

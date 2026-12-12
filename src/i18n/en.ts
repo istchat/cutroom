@@ -331,6 +331,7 @@ export const en = {
   'mt.clearBeats': 'Clear beat lines',
   'mt.beatCount': '{n} beat lines on the ruler',
   'mt.working': 'Working…',
+  'mt.selectAudio': 'Put the playhead over an audio clip first',
   'mt.selectClip': 'Select a clip first',
   'mt.free': 'Free',
   'mt.cropTop': 'Top',

@@ -153,6 +153,17 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   // drawFrame paints the reversed track order in sequence, so the clip the eye
   // sees on top is the last one it reaches, not the first
   const underPlayhead = underStack.length ? underStack[underStack.length - 1] : null
+  // beat detection works on the audio clip under the playhead, which the picture
+  // stack above deliberately skips
+  const audioUnder = (() => {
+    for (const track of project.tracks) {
+      if (track.kind !== 'audio' || track.hidden) continue
+      const c = activeClipOnTrack(project, track.id, time)
+      if (c) return c
+    }
+    return null
+  })()
+  const beatsClip = clip && clip.type === 'audio' ? clip : audioUnder
   const topUnder = underPlayhead
   const target = clip || underPlayhead
   const asset = target?.assetId ? assets[target.assetId] : undefined
@@ -234,7 +245,11 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
       case 'retouch':
         return c ? <RetouchPanel clip={c} /> : null
       case 'beats':
-        return <BeatsPanel clip={target!} asset={asset} />
+        return beatsClip ? (
+          <BeatsPanel clip={beatsClip} asset={assets[beatsClip.assetId || '']} />
+        ) : (
+          <div className="px-3 py-6 text-[12px] text-neutral-400">{t('mt.selectAudio')}</div>
+        )
       case 'canvas':
         return <CanvasPanel />
       case 'quality':
@@ -407,9 +422,9 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
 
       {openTool && (
         <ToolSheet title={t(openTool.labelKey as any)} onClose={() => setTool(null)} tall={['filters', 'adjust', 'replace', 'soundFx', 'cameraTrack', 'translator', 'animations', 'transitions', 'clipEffects', 'effects', 'canvas'].includes(openTool.id)}>
-          {target && !['quality', 'soundFx', 'translator', 'canvas'].includes(openTool.id) && (
+          {(openTool.id === 'beats' ? beatsClip : target) && !['quality', 'soundFx', 'translator', 'canvas'].includes(openTool.id) && (
             <TargetStrip
-              clip={target}
+              clip={(openTool.id === 'beats' ? beatsClip : target)!}
               playhead={time}
               overlapCount={underStack.length}
               useLabel={topUnder ? t('mt.useNamed', { name: topUnder.name }) : null}
