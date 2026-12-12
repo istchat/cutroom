@@ -379,10 +379,10 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
         </Section>}
 
         {!isLayer && <Section title={t('insp.cropBlend')} defaultOpen={false} open={openSection === 'crop'} onToggle={() => setOpenSection('crop')} hideWhenClosed>
-          <Slider label={t('insp.left')} min={0} max={49} step={1} value={clip.crop.left} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, left: v } })} />
-          <Slider label={t('insp.right')} min={0} max={49} step={1} value={clip.crop.right} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, right: v } })} />
-          <Slider label={t('insp.top')} min={0} max={49} step={1} value={clip.crop.top} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, top: v } })} />
-          <Slider label={t('insp.bottom')} min={0} max={49} step={1} value={clip.crop.bottom} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, bottom: v } })} />
+          <AnimatedSlider clip={clip} path="crop.left" label={t('insp.left')} min={0} max={49} step={1} value={clip.crop.left} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, left: v } })} />
+          <AnimatedSlider clip={clip} path="crop.right" label={t('insp.right')} min={0} max={49} step={1} value={clip.crop.right} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, right: v } })} />
+          <AnimatedSlider clip={clip} path="crop.top" label={t('insp.top')} min={0} max={49} step={1} value={clip.crop.top} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, top: v } })} />
+          <AnimatedSlider clip={clip} path="crop.bottom" label={t('insp.bottom')} min={0} max={49} step={1} value={clip.crop.bottom} onChange={(v) => updateClip(clip.id, { crop: { ...clip.crop, bottom: v } })} />
           <div className="mt-1 grid grid-cols-2 gap-1">
             <Toggle label={t('insp.flipH')} value={clip.flipH} onChange={(v) => updateClip(clip.id, { flipH: v })} />
             <Toggle label={t('insp.flipV')} value={clip.flipV} onChange={(v) => updateClip(clip.id, { flipV: v })} />
