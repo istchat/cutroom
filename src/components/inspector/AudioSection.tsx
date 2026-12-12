@@ -4,6 +4,7 @@ import type { Clip, MediaAsset } from '../../types'
 import { useEditor } from '../../store'
 import { VOICE_PRESETS } from '../../lib/voiceFx'
 import { detectBeats } from '../../lib/beats'
+import AnimatedSlider from './AnimatedSlider'
 import { decodeAudio } from '../../lib/media'
 import { Section, Slider, Toggle, Btn } from '../ui'
 import { useT } from '../../i18n'
@@ -18,7 +19,7 @@ export default function AudioSection({ clip, asset }: { clip: Clip; asset?: Medi
 
   return (
     <Section title={t('insp.audio')}>
-      <Slider label={t('insp.volume')} min={0} max={2} step={0.01} value={clip.volume} onChange={(v) => updateClip(clip.id, { volume: v })} />
+      <AnimatedSlider clip={clip} path="volume" label={t('insp.volume')} min={0} max={2} step={0.01} value={clip.volume} onChange={(v) => updateClip(clip.id, { volume: v })} />
       <Slider label={t('insp.fadeIn')} min={0} max={5} step={0.1} value={clip.fadeIn} onChange={(v) => updateClip(clip.id, { fadeIn: v })} />
       <Slider label={t('insp.fadeOut')} min={0} max={5} step={0.1} value={clip.fadeOut} onChange={(v) => updateClip(clip.id, { fadeOut: v })} />
       <Slider

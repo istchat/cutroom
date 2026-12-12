@@ -95,6 +95,15 @@ export function scheduleMix(
         pts.push({ t: b, v: vol })
       }
     }
+    // an animated volume becomes extra envelope points, so the gain follows the
+    // keyframes in the preview and in the export alike
+    const volTrack = clip.anim?.volume
+    if (volTrack && volTrack.length) {
+      for (const k of volTrack) {
+        const v = Math.max(0, Math.min(4, k.value)) * Math.max(0, track.volume ?? 1)
+        pts.push({ t: start + Math.max(0, Math.min(dur, k.time)), v })
+      }
+    }
     const env = pts
       .filter((p) => p.t >= start - 0.001 && p.t <= start + dur + 0.001)
       .sort((x, y) => x.t - y.t)

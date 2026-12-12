@@ -142,6 +142,15 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=volanim proves an animated volume reaches the exported audio
+  useEffect(() => {
+    if (!window.location.search.includes('measure=volanim')) return
+    void (async () => {
+      const { measureVolAnim } = await import('./volAnimMeasure')
+      await measureVolAnim()
+    })()
+  }, [])
+
   // ?measure=kfcompat proves a project saved before property animation still animates
   useEffect(() => {
     if (!window.location.search.includes('measure=kfcompat')) return
