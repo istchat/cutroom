@@ -73,7 +73,7 @@ function TargetStrip({
         <span dir="ltr" className="tabular-nums text-neutral-500">
           {fmtTime(clip.start)}–{fmtTime(end)}
         </span>
-        {fromPlayhead && <span className="ms-1 text-[10px] text-accent/90">· {t('mt.underPlayhead')}</span>}
+        {fromPlayhead && <span className="text-[10px] text-accent/90">{' · '}{t('mt.underPlayhead')}</span>}
       </span>
       {overlapCount > 1 && (
         <span className="shrink-0 rounded-full bg-ink-800 px-2 py-0.5 text-[10px] text-neutral-300">
