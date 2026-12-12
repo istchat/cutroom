@@ -324,6 +324,8 @@ export const en = {
   'mt.quality': 'Quality',
   'mt.close': 'Close project',
   'mt.search': 'Search',
+  'mt.editing': 'Editing',
+  'mt.usePlayhead': 'Use clip at playhead',
   'mt.selectClip': 'Select a clip first',
   'mt.free': 'Free',
   'mt.cropTop': 'Top',

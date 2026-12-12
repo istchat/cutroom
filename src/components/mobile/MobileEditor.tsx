@@ -11,6 +11,7 @@ import MusicStockPanel from '../stock/MusicStockPanel'
 import ToolDock from './ToolDock'
 import ToolSheet from './ToolSheet'
 import { toolsForRow, type ToolRow } from './tools'
+import type { Clip } from '../../types'
 import {
   VolumePanel, SpeedPanel, OpacityPanel, TransformPanel, AdjustPanel, FiltersPanel,
   AnimationsPanel, TransitionsPanel, EffectsPanel, ReframeToolPanel, StabilizeToolPanel,
@@ -32,6 +33,45 @@ import { formatTime } from '../../lib/media'
  * it, and one scrolling tool row at the bottom. A tool opens its own sheet and
  * nothing else moves, which is the whole point of the reference screenshots.
  */
+
+/** Which clip a clip tool is editing, said plainly. A selection the user made
+    on purpose is never replaced here; when the playhead sits somewhere else the
+    strip offers the clip under it instead, so the choice stays theirs. */
+function TargetStrip({
+  clip,
+  playhead,
+  onUsePlayhead,
+}: {
+  clip: Clip
+  playhead: number
+  onUsePlayhead: (() => void) | null
+}) {
+  const t = useT()
+  const end = clip.start + clip.duration
+  const inside = playhead >= clip.start - 0.001 && playhead <= end + 0.001
+  return (
+    <div className="flex items-center gap-2 border-b border-ink-800 bg-ink-850 px-3 py-1.5">
+      <span className="min-w-0 flex-1 truncate text-[11px] text-neutral-400">
+        {t('mt.editing')} <span className="text-neutral-200">{clip.name}</span>{' '}
+        <span dir="ltr" className="tabular-nums text-neutral-500">
+          {fmtTime(clip.start)}–{fmtTime(end)}
+        </span>
+      </span>
+      {!inside && onUsePlayhead && (
+        <button onClick={onUsePlayhead} className="shrink-0 rounded-full border border-accent/60 px-2 py-1 text-[10px] font-semibold text-accent active:bg-accent/10">
+          {t('mt.usePlayhead')}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function fmtTime(s: number) {
+  const m = Math.floor(s / 60)
+  const sec = s - m * 60
+  return `${m}:${sec < 10 ? '0' : ''}${sec.toFixed(1)}`
+}
+
 export default function MobileEditor({ onSave }: { onSave: () => void }) {
   const t = useT()
   const toggleLang = useLang((s) => s.toggle)
@@ -345,6 +385,17 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
 
       {openTool && (
         <ToolSheet title={t(openTool.labelKey as any)} onClose={() => setTool(null)} tall={['filters', 'adjust', 'replace', 'soundFx', 'cameraTrack', 'translator', 'animations', 'transitions', 'clipEffects', 'effects', 'canvas'].includes(openTool.id)}>
+          {target && !['quality', 'soundFx', 'translator', 'canvas'].includes(openTool.id) && (
+            <TargetStrip
+              clip={target}
+              playhead={time}
+              onUsePlayhead={
+                clip && underPlayhead && clip.id !== underPlayhead.id
+                  ? () => setSelected(underPlayhead.id)
+                  : null
+              }
+            />
+          )}
           {panelFor(openTool.id)}
         </ToolSheet>
       )}
