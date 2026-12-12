@@ -122,6 +122,7 @@ export default function Timeline({
   const updateTrack = useEditor((s) => s.updateTrack)
   const removeTrack = useEditor((s) => s.removeTrack)
   const moveClip = useEditor((s) => s.moveClip)
+  const rippleMove = useEditor((s) => s.rippleMove)
   const trimClip = useEditor((s) => s.trimClip)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
@@ -249,7 +250,11 @@ export default function Timeline({
         if (ids.length > 1 && ids.includes(d.id)) {
           moveSelection(ids, d.start - d.origStart, d.id, d.trackId)
         } else {
-          moveClip(d.id, d.trackId, d.start)
+          // a clip dropped on top of another pushes it along instead of hiding it
+          const others = clipsOnTrack(useEditor.getState().project, d.trackId).filter((c) => c.id !== d.id)
+          const landsOn = others.some((c) => d.start < c.start + c.duration - 0.01 && d.start + d.duration > c.start + 0.01)
+          if (landsOn) rippleMove(d.id, d.trackId, d.start)
+          else moveClip(d.id, d.trackId, d.start)
         }
       } else {
         const delta = d.mode === 'trim-left' ? d.start - d.origStart : d.duration - d.origDuration
@@ -360,6 +365,19 @@ export default function Timeline({
           <span dir="ltr" data-timeline-zoom className="tabular-nums">
             {Math.round(zoom)} px/s
           </span>
+          <button
+            onClick={() => {
+              const el = scrollRef.current
+              const span = Math.max(1, dur)
+              const room = Math.max(120, (el?.clientWidth || 360) - 24)
+              setZoom(room / span)
+              if (el) el.scrollLeft = 0
+            }}
+            aria-label={t('tl.fit')}
+            className="flex h-5 items-center rounded bg-ink-800 px-1.5 text-[10px] text-neutral-300"
+          >
+            {t('tl.fit')}
+          </button>
           <button
             onClick={() => setSnapping((v) => !v)}
             aria-label={t('tl.snap')}

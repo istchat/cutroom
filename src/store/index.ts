@@ -78,6 +78,8 @@ export interface EditorState {
   updateFilters: (id: string, patch: Partial<Filters>) => void
   updateTransform: (id: string, patch: Partial<Clip['transform']>) => void
   moveClip: (id: string, trackId: string, start: number) => void
+  /** drop a clip and push whatever it lands on along, the way a magnetic timeline does */
+  rippleMove: (id: string, trackId: string, start: number) => void
   trimClip: (id: string, edge: 'left' | 'right', delta: number) => void
   splitAt: (time: number) => void
   splitClip: (id: string, time: number) => void
@@ -390,6 +392,27 @@ export const useEditor = create<EditorState>((set, get) => {
       }, `transform:${id}:${Object.keys(patch).join(',')}`)
     },
 
+    rippleMove: (id, trackId, start) => {
+      commit((p) => {
+        const c = findClip(p, id)
+        if (!c) return
+        c.trackId = trackId
+        c.start = Math.max(0, start)
+        const end = c.start + c.duration
+        // everything the dropped clip now covers moves to its right edge, in order,
+        // so nothing overlaps and nothing is lost
+        const later = p.clips
+          .filter((x) => x.trackId === trackId && x.id !== id && x.start >= c.start - 0.001 && x.start < end - 0.001)
+          .sort((a, b) => a.start - b.start)
+        let cursor = end
+        for (const x of later) {
+          if (x.start < cursor) {
+            x.start = cursor
+            cursor = x.start + x.duration
+          }
+        }
+      })
+    },
     moveClip: (id, trackId, start) => {
       commit((p) => {
         const c = findClip(p, id)
