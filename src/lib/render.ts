@@ -295,6 +295,18 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: n
   ctx.translate(cx, cy)
   ctx.rotate((t.rotation * Math.PI) / 180)
   const totalScale = t.scale * (opts.extraScale || 1) * fitScale
+  let widest = 0
+  for (const line of lines) {
+    ctx.direction = textDirection(line)
+    widest = Math.max(widest, ctx.measureText(line).width)
+  }
+  frameLayout.set(clip.id, {
+    cx,
+    cy,
+    w: Math.max(8, widest * totalScale),
+    h: Math.max(8, totalH * totalScale),
+    rot: t.rotation,
+  })
   ctx.scale(totalScale, totalScale)
   ctx.globalAlpha *= (t.opacity ?? 1) * (opts.alpha ?? 1)
   let y = -totalH / 2 + lh / 2
@@ -420,6 +432,7 @@ function drawVisualInner(
   const s = fit * t.scale * (opts.extraScale || 1)
   const dw = cropW * s
   const dh = cropH * s
+  frameLayout.set(clip.id, { cx: W / 2 + t.x + (opts.dx || 0), cy: H / 2 + t.y + (opts.dy || 0), w: dw, h: dh, rot: t.rotation })
 
   ctx.translate(W / 2 + t.x + (opts.dx || 0), H / 2 + t.y + (opts.dy || 0))
   ctx.rotate((t.rotation * Math.PI) / 180)
@@ -900,6 +913,7 @@ export function drawFrame(
   scale = 1,
 ) {
   const { w: W, h: H } = frameSize(project)
+  frameLayout.clear()
   ctx.save()
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
   ctx.clearRect(0, 0, W, H)
@@ -1048,6 +1062,18 @@ function grainTile(seed: number): HTMLCanvasElement {
   grainCache = { seed, tile }
   return tile
 }
+
+/** Where each clip landed in frame space on the last draw. The preview's drag
+    handles read this instead of re-deriving the geometry, so a handle can never
+    disagree with the pixels under it. */
+export interface ClipBox {
+  cx: number
+  cy: number
+  w: number
+  h: number
+  rot: number
+}
+export const frameLayout = new Map<string, ClipBox>()
 
 export function applyClipEffect(
   ctx: CanvasRenderingContext2D,

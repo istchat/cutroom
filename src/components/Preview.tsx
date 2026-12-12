@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useRef } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Play, Pause, SkipBack, SkipForward, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react'
 import { useEditor, projectDuration, activeClipOnTrack } from '../store'
 import type { Clip } from '../types'
 import { frameSize } from '../types'
 import { ElementPool } from '../lib/elements'
 import { drawFrame, sourceTime } from '../lib/render'
+import TransformOverlay from './preview/TransformOverlay'
 import { formatTime } from '../lib/media'
 import { useT } from '../i18n'
 
@@ -25,7 +26,11 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
   const playing = useEditor((s) => s.playing)
   const setTime = useEditor((s) => s.setTime)
   const setPlaying = useEditor((s) => s.setPlaying)
+  const selectedId = useEditor((s) => s.selectedId)
+  const selectedClip = project.clips.find((c) => c.id === selectedId) || null
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
   const poolRef = useRef<ElementPool | null>(null)
   const rafRef = useRef(0)
   const dur = projectDuration(project)
@@ -167,6 +172,27 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
     }
   }, [playing, draw])
 
+  // the drag handles sit on the canvas, so they follow its measured box
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const stage = stageRef.current
+    if (!canvas || !stage) return
+    const measure = () => {
+      const c = canvas.getBoundingClientRect()
+      const s = stage.getBoundingClientRect()
+      setBox({ left: c.left - s.left, top: c.top - s.top, width: c.width, height: c.height })
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(canvas)
+    ro.observe(stage)
+    window.addEventListener('resize', measure)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+
   const step = (frames: number) => {
     const st = useEditor.getState()
     st.setTime(Math.max(0, Math.min(projectDuration(st.project), st.time + frames / st.project.fps)))
@@ -183,12 +209,15 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
             : 'relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2 md:p-3'
         }
       >
-        <div className={compact ? 'relative flex h-full min-h-0 w-full items-center justify-center' : 'relative flex h-full w-full items-center justify-center'}>
+        <div ref={stageRef} className={compact ? 'relative flex h-full min-h-0 w-full items-center justify-center' : 'relative flex h-full w-full items-center justify-center'}>
           <canvas
             ref={canvasRef}
             className={`${compact ? 'max-h-full rounded-md border border-ink-800' : 'max-h-full rounded-xl border-2 border-accent/70'} max-w-full bg-black shadow-lg`}
             style={{ aspectRatio: `${w} / ${h}` }}
           />
+          {!bare && box && selectedClip && (
+            <TransformOverlay clip={selectedClip} rect={box} frame={{ w, h }} />
+          )}
           <div dir="ltr" className={bare ? 'hidden' : 'pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-neutral-300'}>
             <span dir="ltr">{w}×{h}</span>
           </div>
