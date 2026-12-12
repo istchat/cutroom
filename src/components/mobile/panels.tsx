@@ -11,6 +11,8 @@ import StabilizeSection from '../inspector/StabilizeSection'
 import { Slider, Toggle } from '../ui'
 import type { Clip, MediaAsset } from '../../types'
 import { hslActive } from '../../lib/hsl'
+import { ANIM_BY_ID } from '../../lib/animations'
+import { animationKeyframes } from '../../lib/animationTypes'
 
 /** Shared shell for a phone tool panel: a label above, the control under it, nothing else. */
 export function Field({ label, value, children }: { label: string; value?: string; children: React.ReactNode }) {
@@ -206,13 +208,20 @@ export function FiltersPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }
 export function AnimationsPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
   const t = useT()
   const updateClip = useEditor((s) => s.updateClip)
-  const current = (clip as any).animation?.id as string | undefined
+  // the pick writes real keyframes on the clip, the same ones the desktop
+  // inspector writes, so the card that was tapped is the move the clip performs
+  const [picked, setPicked] = useState<string | null>(null)
   return (
     <div className="px-3 py-2">
       <div className="mb-1 text-[11px] text-neutral-400">{t('mt.animations')}</div>
       <AnimationPicker
-        activeId={current}
-        onPick={(id) => updateClip(clip.id, { animation: { id, amount: 1 } } as any)}
+        activeId={picked}
+        onPick={(id) => {
+          const spec = ANIM_BY_ID.get(id)
+          if (!spec) return
+          updateClip(clip.id, { keyframes: animationKeyframes(clip, spec, 'in') })
+          setPicked(id)
+        }}
       />
     </div>
   )
