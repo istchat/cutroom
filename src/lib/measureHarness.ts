@@ -133,6 +133,18 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=previewcost times the preview draw path at the normal cap and the graded cap
+  useEffect(() => {
+    if (!window.location.search.includes('measure=previewcost')) return
+    void (async () => {
+      const { measurePreviewCost } = await import('./previewCostMeasure')
+      const report = await measurePreviewCost()
+      ;(window as unknown as Record<string, unknown>).__previewCostReport = report
+      // eslint-disable-next-line no-console
+      console.log('PREVIEW_COST ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=glparity proves the GL present path matches the 2D path frame for frame
   useEffect(() => {
     if (!window.location.search.includes('measure=glparity')) return
