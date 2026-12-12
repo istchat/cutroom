@@ -1,5 +1,6 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { VELOCITY_PRESETS } from '../lib/velocity'
+import { fitGrade, sampleClipFrame, type ColourStats } from '../lib/colourMatch'
 import { Diamond, Trash2, Type, Music2, Film, Sticker as StickerIcon, Sparkles } from 'lucide-react'
 import ProjectPanel from './inspector/ProjectPanel'
 import HslPanel from './inspector/HslPanel'
@@ -52,6 +53,8 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
   const copyGrade = useEditor((s) => s.copyGrade)
   const pasteGrade = useEditor((s) => s.pasteGrade)
   const hasGrade = useEditor((s) => !!s.gradeClipboard)
+  const [colourNote, setColourNote] = useState<string | null>(null)
+  const colourSample = useRef<ColourStats | null>(null)
   const addKeyframe = useEditor((s) => s.addKeyframe)
   const removeKeyframe = useEditor((s) => s.removeKeyframe)
   const clearKeyframes = useEditor((s) => s.clearKeyframes)
@@ -281,6 +284,49 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
               {t('mt.pasteGrade')}
             </Btn>
           </div>
+          <div className="mb-2 flex gap-1">
+            <Btn
+              size="sm"
+              className="flex-1"
+              onClick={async () => {
+                const stats = await sampleClipFrame(project, assets, clip)
+                if (!stats) return
+                colourSample.current = stats
+                setColourNote(
+                  t('match.sampled', {
+                    r: Math.round(stats.mean[0]),
+                    g: Math.round(stats.mean[1]),
+                    b: Math.round(stats.mean[2]),
+                  }),
+                )
+              }}
+            >
+              {t('match.sample')}
+            </Btn>
+            <Btn
+              size="sm"
+              className="flex-1"
+              disabled={!colourSample.current}
+              onClick={async () => {
+                const source = colourSample.current
+                if (!source) return
+                const here = await sampleClipFrame(project, assets, clip)
+                if (!here) return
+                const fit = fitGrade(source, here)
+                updateClip(clip.id, { filters: { ...clip.filters, ...fit } })
+                setColourNote(
+                  t('match.applied', {
+                    b: (fit.brightness ?? 1).toFixed(2),
+                    c: (fit.contrast ?? 1).toFixed(2),
+                    s: (fit.saturation ?? 1).toFixed(2),
+                  }),
+                )
+              }}
+            >
+              {t('match.apply')}
+            </Btn>
+          </div>
+          {colourNote && <div className="mb-2 px-1 text-[10px] text-neutral-500">{colourNote}</div>}
           {isLayer && <p className="mb-2 text-[10px] leading-relaxed text-neutral-500">{t('insp.adjustNote')}</p>}
           <FilterGrid src={asset?.thumbnail} current={clip.filters} onPick={(f) => updateFilters(clip.id, f)} />
           <Slider label={t('insp.bright')} min={0.2} max={2} step={0.01} value={clip.filters.brightness} onChange={(v) => updateFilters(clip.id, { brightness: v })} />
