@@ -158,6 +158,8 @@ export interface Track {
   id: string
   kind: TrackKind
   name: string
+  /** added by hand with the track button, rather than one of the tracks a new project starts with */
+  custom?: boolean
   muted: boolean
   hidden: boolean
   locked: boolean

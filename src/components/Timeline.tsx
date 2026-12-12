@@ -270,7 +270,7 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
   const activeTrackObj = compact && selected ? project.tracks.find((tr) => tr.id === selected.trackId) : undefined
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-ink-900">
+    <div className={`flex min-h-0 flex-col bg-ink-900 ${compact ? '' : 'h-full'}`}>
       {!bare && (
       <Toolbar
         compact={compact}
@@ -328,10 +328,14 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
           {/* tracks */}
           {project.tracks.map((track) => {
             const clips = clipsOnTrack(project, track.id)
-            // an empty track is a whole row of nothing on a phone screen
-            if (compact && !clips.length) return null
+            // an empty track keeps a slim row of its own only when it was added by
+            // hand: a chip that appears to do nothing is worse than a thin line
+            // saying here is where it goes. The tracks a new project starts with
+            // stay out of the way until something lands on them.
+            if (compact && !clips.length && !track.custom) return null
+            const emptyRow = compact && !clips.length
             const activeTrack = compact && selIds.some((id) => clips.some((c) => c.id === id))
-            const h = trackHeight(track.kind, compact, clips.length > 0)
+            const h = emptyRow ? 22 : trackHeight(track.kind, compact, clips.length > 0)
             return (
               <div key={track.id} className="flex border-b border-ink-850" style={{ height: h }}>
                 {headerW > 0 && (
@@ -383,9 +387,10 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
                 )}
 
                 <div
-                  className="relative flex-1 select-none"
+                  className={`relative flex-1 select-none ${emptyRow ? 'border-y border-dashed border-ink-800/70' : ''}`}
                   data-track-id={track.id}
                   data-track-kind={track.kind}
+                  data-track-empty={emptyRow ? '1' : undefined}
                   onPointerDown={(e) => {
                     if (e.target === e.currentTarget) {
                       setSelected(null)

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { X, Search, Download, Maximize2, Play, Pause, Undo2, Redo2, Plus, Globe } from 'lucide-react'
 import Preview from '../Preview'
 import Timeline from '../Timeline'
@@ -58,19 +58,28 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   const [dialog, setDialog] = useState<'export' | 'captions' | 'record' | 'projects' | null>(null)
   const [full, setFull] = useState(false)
   const [cardH, setCardH] = useState(200)
+  const cardAreaRef = useRef<HTMLDivElement>(null)
 
-  // the card is exactly as tall as the frame it holds, so a 16:9 project has no
-  // black band under it and a 9:16 one is as tall as the screen allows
+  // The card is exactly as tall as the frame it holds, so a 16:9 project has no
+  // black band under it. It takes the room the rest of the shell leaves: the
+  // timeline hugs its tracks, and whatever is freed comes back to the picture.
   useEffect(() => {
     const calc = () => {
       const f = frameSize(project)
-      const avail = Math.max(120, window.innerWidth - 36)
-      const cap = Math.round(window.innerHeight * 0.46) - 20
-      setCardH(Math.min(Math.round((avail * f.h) / f.w), Math.max(120, cap)))
+      const area = cardAreaRef.current
+      const areaW = area ? area.clientWidth : Math.max(120, window.innerWidth - 16)
+      const areaH = area ? area.clientHeight : Math.round(window.innerHeight * 0.46)
+      const byWidth = Math.round(((areaW - 20) * f.h) / f.w)
+      setCardH(Math.max(120, Math.min(byWidth, Math.max(120, areaH - 8))))
     }
     calc()
+    const ro = new ResizeObserver(calc)
+    if (cardAreaRef.current) ro.observe(cardAreaRef.current)
     window.addEventListener('resize', calc)
-    return () => window.removeEventListener('resize', calc)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', calc)
+    }
   }, [project.aspect])
 
   // selecting a clip brings its tool row up; clearing it goes back to the main row
@@ -210,7 +219,10 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
       </header>
 
       {/* preview card */}
-      <div className={full ? 'fixed inset-0 z-50 flex flex-col bg-black' : 'relative mx-2 min-h-0 flex-none'}>
+      <div
+        ref={cardAreaRef}
+        className={full ? 'fixed inset-0 z-50 flex flex-col bg-black' : 'relative mx-2 flex min-h-0 flex-1 items-start justify-center'}
+      >
         <div
           className={`relative min-h-0 overflow-hidden rounded-xl border-2 border-accent/70 bg-black ${full ? 'flex-1' : ''}`}
           style={full ? undefined : { height: cardH + 20 }}
@@ -263,8 +275,8 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         />
       </div>
 
-      {/* timeline */}
-      <div className="min-h-0 flex-1 overflow-hidden" dir="ltr">
+      {/* timeline: hugs its tracks, so two tracks leave no dead band above the add rows */}
+      <div className="shrink-0 overflow-hidden" dir="ltr">
         <Timeline compact bare sheetOpen={!!tool || !!sheet} />
       </div>
 

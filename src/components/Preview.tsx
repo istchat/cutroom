@@ -175,18 +175,18 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
   const { w, h } = frameSize(project)
 
   return (
-    <div className={compact ? 'flex min-h-0 flex-col bg-ink-950' : 'flex h-full min-h-0 flex-col bg-ink-950'}>
+    <div className="flex h-full min-h-0 flex-col bg-ink-950">
       <div
         className={
           compact
-            ? 'relative flex min-h-0 max-h-[46vh] flex-1 items-center justify-center overflow-hidden p-2'
+            ? 'relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2'
             : 'relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2 md:p-3'
         }
       >
-        <div className={compact ? 'relative flex w-full items-center justify-center' : 'relative flex h-full w-full items-center justify-center'}>
+        <div className={compact ? 'relative flex h-full min-h-0 w-full items-center justify-center' : 'relative flex h-full w-full items-center justify-center'}>
           <canvas
             ref={canvasRef}
-            className={`${compact ? 'max-h-[46vh] rounded-md border border-ink-800' : 'max-h-full rounded-xl border-2 border-accent/70'} max-w-full bg-black shadow-lg`}
+            className={`${compact ? 'max-h-full rounded-md border border-ink-800' : 'max-h-full rounded-xl border-2 border-accent/70'} max-w-full bg-black shadow-lg`}
             style={{ aspectRatio: `${w} / ${h}` }}
           />
           <div dir="ltr" className={bare ? 'hidden' : 'pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-neutral-300'}>

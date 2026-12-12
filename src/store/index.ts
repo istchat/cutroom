@@ -596,7 +596,7 @@ export const useEditor = create<EditorState>((set, get) => {
 
     addTrack: (kind) => {
       const same = get().project.tracks.filter((t) => t.kind === kind).length
-      const track = mkTrack(kind, `${kind[0].toUpperCase()}${kind.slice(1)} ${same + 1}`)
+      const track = { ...mkTrack(kind, `${kind[0].toUpperCase()}${kind.slice(1)} ${same + 1}`), custom: true }
       commit((p) => {
         const idx = p.tracks.findIndex((t) => t.kind === kind)
         p.tracks.splice(idx < 0 ? 0 : idx, 0, track)
