@@ -210,8 +210,26 @@ export function AdjustPanel({ clip }: { clip: Clip }) {
   const [active, setActive] = useState<(typeof ADJUST_KEYS)[number]['key']>('brightness')
   const item = ADJUST_KEYS.find((k) => k.key === active) || ADJUST_KEYS[0]
   const value = Number(clip.filters[item.key] ?? 1)
+  const copyGrade = useEditor((s) => s.copyGrade)
+  const pasteGrade = useEditor((s) => s.pasteGrade)
+  const hasGrade = useEditor((s) => !!s.gradeClipboard)
   return (
     <div className="pb-2">
+      <div className="flex gap-2 px-3 pt-3">
+        <button
+          onClick={() => copyGrade(clip.id)}
+          className="flex-1 rounded-lg border border-ink-700 py-2 text-[12px] text-neutral-200 active:bg-ink-800"
+        >
+          {t('mt.copyGrade')}
+        </button>
+        <button
+          onClick={() => pasteGrade(clip.id)}
+          disabled={!hasGrade}
+          className="flex-1 rounded-lg border border-ink-700 py-2 text-[12px] text-neutral-200 active:bg-ink-800 disabled:opacity-40"
+        >
+          {t('mt.pasteGrade')}
+        </button>
+      </div>
       <div className="flex gap-2 overflow-x-auto px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {ADJUST_KEYS.map((k) => {
           const on = k.key === active

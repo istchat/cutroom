@@ -272,6 +272,8 @@ export const en = {
   'mt.look': 'Look',
   'mt.adjustLayer': 'Adjustment layer',
   'mt.adjustLayerTip': 'An adjustment layer grades only the clips beneath it, for its own length',
+  'mt.copyGrade': 'Copy grade',
+  'mt.pasteGrade': 'Paste grade',
   'mt.applyAll': 'Apply to all',
   'mt.appliedToAll': 'Applied to {n} clips',
   'mt.canvas': 'Canvas',

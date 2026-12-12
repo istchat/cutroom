@@ -37,6 +37,8 @@ export {
 } from './model'
 
 export interface EditorState {
+  /** the last grade copied with colour match, kept out of the project so it does not dirty the file */
+  gradeClipboard?: { filters: Filters; wheels?: Clip['wheels']; hsl?: Clip['hsl'] }
   project: Project
   assets: Record<string, MediaAsset>
   selectedId: string | null
@@ -56,6 +58,9 @@ export interface EditorState {
   setAspect: (a: AspectKey) => void
   setBackground: (patch: Partial<Project['background']>) => void
   setLook: (patch: Partial<ProjectLook>) => void
+  /** colour match: keep one clip's grade and drop it on another */
+  copyGrade: (id: string) => void
+  pasteGrade: (id: string) => boolean
   setWatermark: (patch: Partial<import('../lib/watermark').Watermark>) => void
   setFps: (fps: number) => void
   setExportQuality: (patch: Partial<NonNullable<Project['exportQuality']>>) => void
@@ -151,6 +156,23 @@ export const useEditor = create<EditorState>((set, get) => {
     renameProject: (name) => commit((p) => { p.name = name }, 'rename'),
     setAspect: (a) => commit((p) => { p.aspect = a }),
     setBackground: (patch) => commit((p) => { p.background = { ...p.background, ...patch } }, 'bg'),
+    copyGrade: (id) => {
+      const c = get().project.clips.find((x) => x.id === id)
+      if (!c) return
+      set({ gradeClipboard: { filters: { ...c.filters }, wheels: c.wheels ? { ...c.wheels } : undefined, hsl: c.hsl ? { ...c.hsl } : undefined } })
+    },
+    pasteGrade: (id) => {
+      const g = get().gradeClipboard
+      if (!g) return false
+      commit((p) => {
+        const c = findClip(p, id)
+        if (!c) return
+        c.filters = { ...g.filters }
+        if (g.wheels) c.wheels = { ...g.wheels }
+        if (g.hsl) c.hsl = { ...g.hsl }
+      }, 'pasteGrade')
+      return true
+    },
     setLook: (patch) =>
       commit((p) => {
         p.look = { preset: 'none', amount: 1, filters: { ...NEUTRAL_LOOK }, ...(p.look || {}), ...patch }
