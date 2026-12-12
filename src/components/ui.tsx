@@ -31,7 +31,7 @@ export function Slider({
     <Row label={label}>
       <input
         type="range"
-        className="flex-1 min-w-0"
+        className="h-6 flex-1 min-w-0"
         min={min}
         max={max}
         step={step}

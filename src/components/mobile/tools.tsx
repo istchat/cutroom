@@ -65,6 +65,7 @@ export const TOOLS: Tool[] = [
   { id: 'freeze', labelKey: 'mt.freeze', icon: Snowflake, status: 'ready', row: 'edit' },
   { id: 'reverse', labelKey: 'mt.reverse', icon: RotateCw, status: 'ready', row: 'edit' },
   { id: 'mask', labelKey: 'mt.mask', icon: Square, status: 'ready', row: 'edit' },
+  { id: 'chroma', labelKey: 'mt.chroma', icon: Eraser, status: 'ready', row: 'edit' },
   { id: 'unlink', labelKey: 'mt.unlink', icon: Unlink, status: 'ready', row: 'edit' },
 
   // adjust row
@@ -104,7 +105,7 @@ export const TOOLS: Tool[] = [
 export const ROWS: Record<ToolRow, string[]> = {
   main: ['edit', 'audio', 'text', 'effects', 'overlay', 'captions', 'filters'],
   clip: ['split', 'volume', 'toEdit', 'toAdjust', 'keyframes', 'animations', 'transitions', 'clipEffects', 'delete'],
-  edit: ['transform', 'reframe', 'stabilize', 'cameraTrack', 'extractAudio', 'enhanceVoice', 'translator', 'freeze', 'reverse', 'mask', 'unlink'],
+  edit: ['transform', 'reframe', 'stabilize', 'cameraTrack', 'extractAudio', 'enhanceVoice', 'translator', 'freeze', 'reverse', 'mask', 'chroma', 'unlink'],
   adjust: ['adjust', 'light', 'wheels', 'opacity', 'motionBlur', 'retouch', 'quality', 'speed', 'crop', 'replace', 'duplicate', 'overlayClip'],
   ai: [],
   audio: ['sounds', 'soundFx', 'record'],

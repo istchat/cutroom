@@ -71,6 +71,30 @@ export function CropPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
           <Slider min={0} max={45} step={0.5} value={c[e.key]} onChange={(v) => set({ [e.key]: v } as Partial<Crop>)} />
         </Field>
       ))}
+      <div className="flex gap-2 px-3 pb-2">
+        <div className="flex-1">
+          <Toggle label={t('insp.flipH')} value={clip.flipH} onChange={(v) => updateClip(clip.id, { flipH: v })} />
+        </div>
+        <div className="flex-1">
+          <Toggle label={t('insp.flipV')} value={clip.flipV} onChange={(v) => updateClip(clip.id, { flipV: v })} />
+        </div>
+      </div>
+      <div className="px-3 pb-1 pt-1 text-[11px] text-neutral-400">{t('insp.blend')}</div>
+      <div className="flex gap-1.5 overflow-x-auto px-3 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {['source-over', 'lighten', 'screen', 'overlay', 'darken', 'multiply', 'soft-light', 'difference'].map((m) => (
+          <button
+            key={m}
+            data-blend={m}
+            onClick={() => updateClip(clip.id, { blendMode: m as GlobalCompositeOperation })}
+            dir="ltr"
+            className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] ${
+              clip.blendMode === m ? 'bg-accent text-black' : 'bg-ink-800 text-neutral-300'
+            }`}
+          >
+            {m === 'source-over' ? t('mt.normal') : m}
+          </button>
+        ))}
+      </div>
       <ResetBtn onClick={() => set({ top: 0, right: 0, bottom: 0, left: 0 })} />
     </div>
   )
