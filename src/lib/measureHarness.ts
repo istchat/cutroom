@@ -56,6 +56,16 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=fadeaudio puts a tone on the audio track and exposes a decoder, so a fade
+  // dragged on the clip is measured in the exported WAV rather than in the DOM
+  useEffect(() => {
+    if (!window.location.search.includes('measure=fadeaudio')) return
+    void (async () => {
+      const { seedFadeAudio } = await import('./fadeAudioMeasure')
+      seedFadeAudio()
+    })()
+  }, [])
+
   // ?measure=hsl proves the HSL shader shifts the colour it claims and costs what it costs at 4K
   useEffect(() => {
     if (!window.location.search.includes('measure=hsl')) return

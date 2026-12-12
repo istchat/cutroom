@@ -84,6 +84,27 @@ export function SpeedPanel({ clip }: { clip: Clip }) {
       <div className="px-3 pb-2">
         <Toggle label={t('mt.keepPitch')} value={!!clip.preservePitch} onChange={(v) => updateClip(clip.id, { preservePitch: v })} />
       </div>
+      {/* the speed curve used to live only in the desktop inspector */}
+      <div className="px-3 pb-1 text-[11px] text-neutral-400">{t('insp.speedCurve')}</div>
+      <div className="flex gap-1.5 overflow-x-auto px-3 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {(['none', 'rampUp', 'rampDown', 'slowMiddle', 'fastMiddle'] as const).map((c) => (
+          <button
+            key={c}
+            data-curve={c}
+            onClick={() => updateClip(clip.id, { speedCurve: c })}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] ${
+              (clip.speedCurve || 'none') === c ? 'bg-accent text-black' : 'bg-ink-800 text-neutral-300'
+            }`}
+          >
+            {t(`curve.${c}` as any)}
+          </button>
+        ))}
+      </div>
+      {clip.speedCurve && clip.speedCurve !== 'none' && (
+        <Field label={t('insp.curveAmount')} value={`${(clip.curveAmount ?? 0.5).toFixed(2)}`}>
+          <Slider min={0.1} max={0.9} step={0.05} value={clip.curveAmount ?? 0.5} onChange={(v) => updateClip(clip.id, { curveAmount: v })} />
+        </Field>
+      )}
       <ResetBtn onClick={() => updateClip(clip.id, { speed: 1, preservePitch: false, speedCurve: 'none' })} />
     </div>
   )
