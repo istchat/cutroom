@@ -394,6 +394,13 @@ function drawVisual(
   const el: CanvasImageSource | null =
     asset.kind === 'image' ? pool.image(asset) : asset.kind === 'video' ? pool.video(asset) : null
   if (!el) { ctx.restore(); return }
+  if (asset.kind === 'image') {
+    // a picture can be present and still undecodable: its bytes are gone after a
+    // restore, or it failed to load. drawImage throws on that, and the throw used
+    // to unmount the whole editor, so a broken asset now draws nothing instead.
+    const img = el as HTMLImageElement
+    if (img.complete && img.naturalWidth === 0) { ctx.restore(); return }
+  }
 
   const srcW = asset.kind === 'image' ? (el as HTMLImageElement).naturalWidth || asset.width : (el as HTMLVideoElement).videoWidth || asset.width
   const srcH = asset.kind === 'image' ? (el as HTMLImageElement).naturalHeight || asset.height : (el as HTMLVideoElement).videoHeight || asset.height
