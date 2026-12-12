@@ -269,6 +269,8 @@ export const en = {
   'look.punch': 'Punch',
   'look.film': 'Film',
   'mt.look': 'Look',
+  'mt.adjustLayer': 'Adjustment layer',
+  'mt.adjustLayerTip': 'An adjustment layer grades only the clips beneath it, for its own length',
   'mt.canvas': 'Canvas',
   'mt.transform': 'Transform',
   'mt.autoReframe': 'Auto reframe',

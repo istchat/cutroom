@@ -80,6 +80,7 @@ export const TOOLS: Tool[] = [
   { id: 'quality', labelKey: 'mt.videoQuality', icon: Film, status: 'ready', row: 'adjust' },
   { id: 'speed', labelKey: 'mt.speed', icon: Gauge, status: 'ready', row: 'adjust' },
   { id: 'look', labelKey: 'mt.look', icon: Aperture, status: 'ready', row: 'adjust' },
+  { id: 'adjustLayer', labelKey: 'mt.adjustLayer', icon: SlidersHorizontal, status: 'ready', row: 'main' },
   { id: 'beats', labelKey: 'mt.beats', icon: Disc3, status: 'ready', row: 'adjust' },
   { id: 'crop', labelKey: 'mt.crop', icon: Crop, status: 'ready', row: 'adjust' },
   { id: 'duplicate', labelKey: 'mt.duplicate', icon: Copy, status: 'ready', row: 'adjust' },
@@ -106,7 +107,7 @@ export const TOOLS: Tool[] = [
 ]
 
 export const ROWS: Record<ToolRow, string[]> = {
-  main: ['edit', 'audio', 'text', 'effects', 'overlay', 'captions', 'filters', 'canvas'],
+  main: ['edit', 'audio', 'text', 'adjustLayer', 'effects', 'overlay', 'captions', 'filters', 'canvas'],
   clip: ['split', 'volume', 'toEdit', 'toAdjust', 'textStyle', 'keyframes', 'animations', 'transitions', 'clipEffects', 'delete'],
   edit: ['transform', 'reframe', 'stabilize', 'cameraTrack', 'extractAudio', 'enhanceVoice', 'translator', 'freeze', 'reverse', 'mask', 'chroma', 'unlink'],
   adjust: ['adjust', 'light', 'wheels', 'look', 'opacity', 'motionBlur', 'retouch', 'quality', 'speed', 'crop', 'replace', 'duplicate', 'overlayClip'],

@@ -270,6 +270,8 @@ export const ar: Record<StringKey, string> = {
   'look.punch': 'حاد',
   'look.film': 'فيلم',
   'mt.look': 'لوك',
+  'mt.adjustLayer': 'طبقة تعديل',
+  'mt.adjustLayerTip': 'طبقة تعديل بتظبط الألوان للمقاطع اللي تحتها بس، في مدتها هي',
   'mt.canvas': 'اللوحة',
   'mt.transform': 'تحويل',
   'mt.autoReframe': 'ريفريم تلقائي',

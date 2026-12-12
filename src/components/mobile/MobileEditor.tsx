@@ -106,6 +106,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   const past = useEditor((s) => s.past.length)
   const future = useEditor((s) => s.future.length)
   const addText = useEditor((s) => s.addText)
+  const addAdjustment = useEditor((s) => s.addAdjustment)
   const splitAt = useEditor((s) => s.splitAt)
   const deleteClips = useEditor((s) => s.deleteClips)
   const duplicateClip = useEditor((s) => s.duplicateClip)
@@ -184,6 +185,9 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
     if (id === 'unlink') { if (clip) detachAudio(clip.id); setTool(null); return }
     if (id === 'extractAudio') { if (clip) detachAudio(clip.id); setTool(null); return }
     if (id === 'freeze') { void freezeFrame(time); setTool(null); return }
+    // an adjustment layer is a clip, not a sheet: it lands on the timeline and is selected,
+    // so the clip row is where the user grades it, same as the desktop Adjustment button
+    if (id === 'adjustLayer') { addAdjustment(time); setTool(null); return }
     if (id === 'reverse') { if (clip) updateClip(clip.id, { reverse: !clip.reverse }); setTool(null); return }
     if (id === 'sounds') { setSheet('sounds'); setTool(null); return }
     if (id === 'record') { setDialog('record'); setTool(null); return }
