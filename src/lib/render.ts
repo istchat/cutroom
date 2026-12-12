@@ -10,6 +10,7 @@ import { NEUTRAL_LOOK, blendLook } from './look'
 import { hslPass } from './hslGl'
 import { gradeRect, transformedBox, wheelsActive } from './grade'
 import { applyCurves, curvesActive } from './curves'
+import { filtersAt } from './animate'
 import { shapePath } from './shapes'
 import { frameAt, gifSource, isGif } from './gifPlayback'
 
@@ -448,6 +449,8 @@ function drawVisualInner(
     return
   }
 
+  // colour and filters can be animated, so every use below reads this frame's values
+  const filters = filtersAt(clip, time - clip.start)
   const asset = clip.assetId ? assets[clip.assetId] : undefined
   if (!asset) { ctx.restore(); return }
   const el: CanvasImageSource | null =
@@ -484,7 +487,7 @@ function drawVisualInner(
   if (opts.scaleX !== undefined || opts.scaleY !== undefined) ctx.scale(opts.scaleX ?? 1, opts.scaleY ?? 1)
   ctx.globalAlpha = alpha
   ctx.globalCompositeOperation = clip.blendMode || 'source-over'
-  const f = filtersCss(clip.filters)
+  const f = filtersCss(filters)
   ctx.filter = opts.filterExtra ? `${opts.filterExtra} ${f === 'none' ? '' : f}`.trim() : f
 
   const mb = clip.motionBlur
@@ -551,7 +554,7 @@ function drawVisualInner(
     applyClipEffect(ctx, clip.effect, dw, dh, time, { el, sx: cropX, sy: cropY, sw: cropW, sh: cropH })
     ctx.restore()
   }
-  applyGrade(ctx, clip.filters, dw, dh, alpha, {
+  applyGrade(ctx, filters, dw, dh, alpha, {
     el,
     sx: cropX,
     sy: cropY,
@@ -567,9 +570,9 @@ function drawVisualInner(
   if (curvesActive(clip.curves)) applyCurves(ctx, transformedBox(ctx, dw, dh), clip.curves!)
   ctx.restore()
 
-  if (clip.filters.vignette > 0) {
+  if (filters.vignette > 0) {
     ctx.save()
-    ctx.globalAlpha = clip.filters.vignette * 0.85 * alpha
+    ctx.globalAlpha = filters.vignette * 0.85 * alpha
     const grad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.72)
     grad.addColorStop(0, 'rgba(0,0,0,0)')
     grad.addColorStop(1, 'rgba(0,0,0,1)')
@@ -1096,14 +1099,15 @@ function applyAdjustmentLayer(
   ctx.globalAlpha = 1
   ctx.globalCompositeOperation = 'source-over'
   ctx.clearRect(0, 0, cw, ch)
-  const css = filtersCss(clip.filters)
+  const frameFilters = filtersAt(clip, time - clip.start)
+  const css = filtersCss(frameFilters)
   ctx.filter = css
   ctx.drawImage(tmp, 0, 0)
   ctx.filter = 'none'
   if (clip.effect && clip.effect.kind !== 'none') {
     applyClipEffect(ctx, clip.effect, cw, ch, time, { el: tmp as CanvasImageSource, sx: 0, sy: 0, sw: cw, sh: ch })
   }
-  applyGrade(ctx, clip.filters, cw, ch, 1, source)
+  applyGrade(ctx, frameFilters, cw, ch, 1, source)
   if (clip.wheels && wheelsActive(clip.wheels)) gradeRect(ctx, { x: 0, y: 0, w: cw, h: ch }, clip.wheels)
   const hsl = hslOf(clip)
   if (hslActive(hsl)) {

@@ -1,6 +1,9 @@
 import { loadProject, saveProject } from './db'
 import { transformAt } from './render'
 import { filtersAt, valueAt } from './animate'
+import { ElementPool } from './elements'
+import { drawFrame } from './render'
+import type { MediaAsset } from '../types'
 import { mkClip, newProject } from '../store/model'
 import type { Clip, Project } from '../types'
 
@@ -31,7 +34,8 @@ export async function measureKfCompat() {
   try {
     return await run()
   } catch (e: any) {
-    const report = { ok: false, error: String(e && e.message ? e.message : e) }
+    const report = {
+      ok: false, error: String(e && e.message ? e.message : e) }
     ;(window as unknown as Record<string, unknown>).__kfCompatReport = report
     // eslint-disable-next-line no-console
     console.log('KF_COMPAT ' + JSON.stringify(report))
@@ -86,7 +90,38 @@ async function run() {
   withCurve.anim!['filters.brightness'][0].c2 = [0.58, 1]
   const eased = [0, 0.5, 1, 1.5, 2].map((t) => +valueAt(withCurve, 'filters.brightness', t, 1).toFixed(3))
 
+  // the render path itself: one clip whose brightness is animated, drawn at three times
+  const photo = (() => {
+    const cv = document.createElement('canvas')
+    cv.width = 160
+    cv.height = 90
+    const cx = cv.getContext('2d')!
+    cx.fillStyle = '#3366aa'
+    cx.fillRect(0, 0, 160, 90)
+    const url = cv.toDataURL('image/png')
+    return { id: 'kfphoto', name: 'kfphoto', kind: 'image', mime: 'image/png', duration: 5, width: 160, height: 90, thumbnail: url, peaks: [], blob: new Blob(), url, size: 0 } as MediaAsset
+  })()
+  const lit = mkClip({ trackId: c.trackId, type: 'image', name: 'lit', assetId: 'kfphoto', start: 0, duration: 2 })
+  lit.filters = { ...lit.filters, brightness: 1 }
+  lit.anim = { 'filters.brightness': [{ time: 0, value: 1, ease: 'linear' }, { time: 2, value: 2.2, ease: 'linear' }] }
+  const renderProject: Project = { ...newProject('lit'), clips: [lit] }
+  const canvas = document.createElement('canvas')
+  canvas.width = 320
+  canvas.height = 180
+  const rctx = canvas.getContext('2d')!
+  const pool = new ElementPool(false)
+  const meanAt = async (t: number) => {
+    await drawFrame(rctx, renderProject, { kfphoto: photo }, pool, t, 320 / 1920)
+    const d = rctx.getImageData(0, 0, canvas.width, canvas.height).data
+    let sum = 0
+    let n = 0
+    for (let i = 0; i < d.length; i += 400) { sum += (d[i] + d[i + 1] + d[i + 2]) / 3; n++ }
+    return Math.round(sum / n)
+  }
+  const brightness = { at0: await meanAt(0), at1: await meanAt(1), at2: await meanAt(1.99) }
+
   const report = {
+    brightness,
     ok: drift.every((d) => Math.abs(d.dx) < 1 && Math.abs(d.ds) < 0.02 && Math.abs(d.do) < 0.02) && filtersUntouched && animField === undefined,
     loadedFrom: id,
     samples,
