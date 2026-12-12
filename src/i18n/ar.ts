@@ -326,6 +326,7 @@ export const ar: Record<StringKey, string> = {
   'mt.close': 'اقفل المشروع',
   'mt.search': 'بحث',
   'mt.editing': 'تعديل',
+  'mt.useNamed': 'عدّل {name}',
   'mt.usePlayhead': 'استخدم المقطع عند المؤشر',
   'mt.selectClip': 'اختار مقطع الأول',
   'mt.free': 'حر',

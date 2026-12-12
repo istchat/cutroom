@@ -41,10 +41,12 @@ function TargetStrip({
   clip,
   playhead,
   onUsePlayhead,
+  useLabel,
 }: {
   clip: Clip
   playhead: number
   onUsePlayhead: (() => void) | null
+  useLabel?: string | null
 }) {
   const t = useT()
   const end = clip.start + clip.duration
@@ -64,7 +66,7 @@ function TargetStrip({
       </span>
       {!inside && onUsePlayhead && (
         <button onClick={onUsePlayhead} className="shrink-0 rounded-full border border-accent/60 px-2 py-1 text-[10px] font-semibold text-accent active:bg-accent/10">
-          {t('mt.usePlayhead')}
+          {useLabel || t('mt.usePlayhead')}
         </button>
       )}
     </div>
@@ -394,6 +396,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
             <TargetStrip
               clip={target}
               playhead={time}
+              useLabel={underPlayhead ? t('mt.useNamed', { name: underPlayhead.name }) : null}
               onUsePlayhead={() => {
                 // resolve the clip under the playhead when it is pressed, not when
                 // the sheet opened, so a playhead that moved still lands right

@@ -20,6 +20,16 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=tracks puts two clips on top of each other for the tool-sheet target test
+  useEffect(() => {
+    if (!window.location.search.includes('measure=tracks')) return
+    void (async () => {
+      const { measureTracks } = await import('./tracksMeasure')
+      const report = await measureTracks()
+      ;(window as unknown as Record<string, unknown>).__tracksReport = report
+    })()
+  }, [])
+
   // ?measure=voiceover proves a recorded take reaches the audio track and the export mix
   useEffect(() => {
     if (!window.location.search.includes('measure=voiceover')) return
