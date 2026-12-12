@@ -4,7 +4,7 @@ import { useEditor, projectDuration, activeClipOnTrack } from '../store'
 import type { Clip } from '../types'
 import { frameSize } from '../types'
 import { ElementPool } from '../lib/elements'
-import { drawFrame, sourceTime } from '../lib/render'
+import { drawFrame, sourceTime, frameLayout } from '../lib/render'
 import TransformOverlay from './preview/TransformOverlay'
 import { clipAtPoint } from '../lib/hitTest'
 import { formatTime } from '../lib/media'
@@ -34,6 +34,20 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
   const poolRef = useRef<ElementPool | null>(null)
   const rafRef = useRef(0)
   const dur = projectDuration(project)
+  // the overlay reads the renderer's own layout, which a draw fills in after the
+  // render that asked for it: a change that only repaints (undo, a reset) needs
+  // one more render or the handles keep the geometry of the frame before it
+  const [geomTick, setGeomTick] = useState(0)
+  const geomRef = useRef('')
+  const syncGeom = useCallback(() => {
+    const st = useEditor.getState()
+    const b = st.selectedId ? frameLayout.get(st.selectedId) : undefined
+    const sig = b ? `${Math.round(b.cx)}:${Math.round(b.cy)}:${Math.round(b.w)}:${Math.round(b.h)}:${Math.round(b.rot)}` : ''
+    if (sig !== geomRef.current) {
+      geomRef.current = sig
+      setGeomTick((n) => n + 1)
+    }
+  }, [])
 
   if (!poolRef.current) poolRef.current = new ElementPool(true)
   useEffect(() => () => poolRef.current?.dispose(), [])
@@ -63,11 +77,12 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
     let raf = 0
     const tick = () => {
       draw(useEditor.getState().time)
+      syncGeom()
       if (++n < 60) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [playing, project, assets, draw])
+  }, [playing, project, assets, draw, syncGeom])
 
   // static sync + draw whenever paused state changes
   useEffect(() => {
@@ -99,8 +114,9 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
       }
     }
     draw(time)
+    syncGeom()
     return undefined
-  }, [time, project, assets, playing, draw])
+  }, [time, project, assets, playing, draw, syncGeom])
 
   // playback loop
   useEffect(() => {
@@ -217,7 +233,7 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
               className={`block h-full w-full ${compact ? 'rounded-md border border-ink-800' : 'rounded-xl border-2 border-accent/70'} bg-black shadow-lg`}
               style={{ aspectRatio: `${w} / ${h}` }}
             />
-            {selectedClip && <TransformOverlay clip={selectedClip} frame={{ w, h }} />}
+            {selectedClip && <TransformOverlay clip={selectedClip} frame={{ w, h }} tick={geomTick} />}
           </div>
           <div dir="ltr" className={bare ? 'hidden' : 'pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-neutral-300'}>
             <span dir="ltr">{w}×{h}</span>

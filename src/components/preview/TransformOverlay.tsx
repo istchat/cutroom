@@ -8,8 +8,10 @@ import type { Clip } from '../../types'
  * size, the knob above it to turn. Geometry comes from the renderer's own
  * layout for the frame it just drew, so the box sits exactly on the pixels.
  */
-export default function TransformOverlay({ clip, frame }: { clip: Clip; frame: { w: number; h: number } }) {
+export default function TransformOverlay({ clip, frame, tick }: { clip: Clip; frame: { w: number; h: number }; tick?: number }) {
   const updateClip = useEditor((s) => s.updateClip)
+  // tick changes whenever a draw moved this clip, which re-reads the layout
+  void tick
   const box = frameLayout.get(clip.id)
   const [drag, setDrag] = useState<null | { mode: 'move' | 'scale' | 'turn'; startX: number; startY: number; t: Clip['transform'] }>(null)
   const root = useRef<HTMLDivElement>(null)
