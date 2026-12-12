@@ -42,11 +42,13 @@ function TargetStrip({
   playhead,
   onUsePlayhead,
   useLabel,
+  overlapCount = 1,
 }: {
   clip: Clip
   playhead: number
   onUsePlayhead: (() => void) | null
   useLabel?: string | null
+  overlapCount?: number
 }) {
   const t = useT()
   const end = clip.start + clip.duration
@@ -56,6 +58,7 @@ function TargetStrip({
       data-editing-clip={clip.id}
       data-playhead={playhead.toFixed(3)}
       data-inside={inside ? '1' : '0'}
+      data-overlap={overlapCount}
       className="flex items-center gap-2 border-b border-ink-800 bg-ink-850 px-3 py-1.5"
     >
       <span className="min-w-0 flex-1 truncate text-[11px] text-neutral-400">
@@ -64,7 +67,12 @@ function TargetStrip({
           {fmtTime(clip.start)}–{fmtTime(end)}
         </span>
       </span>
-      {!inside && onUsePlayhead && (
+      {overlapCount > 1 && (
+        <span className="shrink-0 rounded-full bg-ink-800 px-2 py-0.5 text-[10px] text-neutral-300">
+          {t('mt.overlapN', { n: overlapCount })}
+        </span>
+      )}
+      {onUsePlayhead && (
         <button onClick={onUsePlayhead} className="shrink-0 rounded-full border border-accent/60 px-2 py-1 text-[10px] font-semibold text-accent active:bg-accent/10">
           {useLabel || t('mt.usePlayhead')}
         </button>
@@ -141,6 +149,16 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
     }
     return null
   })()
+  const underStack = (() => {
+    const found: typeof project.clips = []
+    for (const track of [...project.tracks].reverse()) {
+      if (track.kind === 'audio' || track.hidden) continue
+      const c = activeClipOnTrack(project, track.id, time)
+      if (c) found.push(c)
+    }
+    return found
+  })()
+  const topUnder = underStack[0] || null
   const target = clip || underPlayhead
   const asset = target?.assetId ? assets[target.assetId] : undefined
   const dur = projectDuration(project)
@@ -396,24 +414,13 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
             <TargetStrip
               clip={target}
               playhead={time}
-              useLabel={underPlayhead ? t('mt.useNamed', { name: underPlayhead.name }) : null}
-              onUsePlayhead={() => {
-                // resolve the clip under the playhead when it is pressed, not when
-                // the sheet opened, so a playhead that moved still lands right
-                const under = (() => {
-                  for (const track of [...project.tracks].reverse()) {
-                    if (track.kind === 'audio' || track.hidden) continue
-                    const c = activeClipOnTrack(project, track.id, time)
-                    if (c) return c
-                  }
-                  return null
-                })()
-                if (under) {
-                  // switching the target must not close the tool the user is in
-                  pendingTool.current = openTool.id
-                  setSelected(under.id)
-                }
-              }}
+              overlapCount={underStack.length}
+              useLabel={topUnder ? t('mt.useNamed', { name: topUnder.name }) : null}
+              onUsePlayhead={topUnder && topUnder.id !== target?.id ? () => {
+                // switching the target must not close the tool the user is in
+                pendingTool.current = openTool.id
+                setSelected(topUnder.id)
+              } : null}
             />
           )}
           {panelFor(openTool.id)}
