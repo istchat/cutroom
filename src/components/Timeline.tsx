@@ -138,6 +138,7 @@ export default function Timeline({
   // filmstrip, and a label column only costs width the clips need
   const headerW = compact ? 0 : HEADER_W
   const [scrollLeft, setScrollLeft] = useState(0)
+  const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
   const dragRef = useRef<Drag | null>(null)
   const dur = projectDuration(project)
   // the strip is exactly as wide as it needs to be: the project plus a short tail
@@ -189,6 +190,69 @@ export default function Timeline({
     },
     [snapping, zoom],
   )
+
+  /** Drags a box across the tracks in select mode and takes every clip it touches. */
+  const startMarquee = (e: React.PointerEvent) => {
+    const host = scrollRef.current
+    if (!host) return
+    const box = host.getBoundingClientRect()
+    const at = (cx: number, cy: number) => ({ x: cx - box.left + host.scrollLeft, y: cy - box.top + host.scrollTop })
+    const a = at(e.clientX, e.clientY)
+    setMarquee({ x0: a.x, y0: a.y, x1: a.x, y1: a.y })
+    const move = (ev: PointerEvent) => {
+      const b = at(ev.clientX, ev.clientY)
+      setMarquee({ x0: a.x, y0: a.y, x1: b.x, y1: b.y })
+    }
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      const b = at(ev.clientX, ev.clientY)
+      const l = Math.min(a.x, b.x)
+      const r = Math.max(a.x, b.x)
+      const t = Math.min(a.y, b.y)
+      const bt = Math.max(a.y, b.y)
+      setMarquee(null)
+      if (r - l < 6 && bt - t < 6) return
+      const hit: string[] = []
+      host.querySelectorAll('[data-clip-id]').forEach((el) => {
+        const cr = el.getBoundingClientRect()
+        const cl = cr.left - box.left + host.scrollLeft
+        const ct = cr.top - box.top + host.scrollTop
+        if (cl + cr.width >= l && cl <= r && ct + cr.height >= t && ct <= bt) hit.push((el as HTMLElement).dataset.clipId!)
+      })
+      if (!hit.length) return
+      setSelected(null)
+      hit.forEach((id) => setSelected(id, true))
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+  }
+
+  /** Drags a clip's fade handle: left handle fades in, right handle fades out, and the
+   *  two can never add up to more than the clip itself. */
+  const onFadePointerDown = (e: React.PointerEvent, clip: Clip, side: 'in' | 'out') => {
+    e.stopPropagation()
+    e.preventDefault()
+    const startX = e.clientX
+    const orig = (side === 'in' ? clip.fadeIn : clip.fadeOut) || 0
+    const other = (side === 'in' ? clip.fadeOut : clip.fadeIn) || 0
+    const max = Math.max(0, clip.duration - other)
+    const move = (ev: PointerEvent) => {
+      const dx = (side === 'in' ? ev.clientX - startX : startX - ev.clientX) / zoom
+      const v = Math.max(0, Math.min(max, orig + dx))
+      updateClip(clip.id, side === 'in' ? { fadeIn: v } : { fadeOut: v }, { history: false })
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+  }
 
   /** Starts a drag and wires the move/up listeners immediately, so a fast tap-drag never misses events. */
   const onClipPointerDown = (e: React.PointerEvent, clip: Clip, mode: Drag['mode']) => {
@@ -540,6 +604,10 @@ export default function Timeline({
                   data-track-empty={emptyRow ? '1' : undefined}
                   onPointerDown={(e) => {
                     if (e.target === e.currentTarget) {
+                      if (selectMode && !track.locked) {
+                        startMarquee(e)
+                        return
+                      }
                       setSelected(null)
                       seekFromEvent(e.clientX, e.currentTarget)
                     }
@@ -584,7 +652,47 @@ export default function Timeline({
                         }`}
                         style={{ left, width, height: h - 8 }}
                         title={clip.name}
+                        data-clip-id={clip.id}
                       >
+                        {/* fade ramps, drawn the way the phone app shows them */}
+                        {clip.fadeIn > 0 && (
+                          <span
+                            data-fade-wedge="in"
+                            className="pointer-events-none absolute inset-y-0 left-0 z-10"
+                            style={{
+                              width: Math.max(1, clip.fadeIn * zoom),
+                              background: 'linear-gradient(to right, rgba(0,0,0,0.65), rgba(0,0,0,0))',
+                            }}
+                          />
+                        )}
+                        {clip.fadeOut > 0 && (
+                          <span
+                            data-fade-wedge="out"
+                            className="pointer-events-none absolute inset-y-0 right-0 z-10"
+                            style={{
+                              width: Math.max(1, clip.fadeOut * zoom),
+                              background: 'linear-gradient(to left, rgba(0,0,0,0.65), rgba(0,0,0,0))',
+                            }}
+                          />
+                        )}
+                        {sel &&
+                          !track.locked &&
+                          (['in', 'out'] as const).map((side) => {
+                            const v = side === 'in' ? clip.fadeIn || 0 : clip.fadeOut || 0
+                            return (
+                              <span
+                                key={side}
+                                data-fade={side}
+                                onPointerDown={(e) => onFadePointerDown(e, clip, side)}
+                                className="absolute z-30 h-2.5 w-2.5 cursor-ew-resize rounded-full border border-black/70 bg-white/95"
+                                style={
+                                  side === 'in'
+                                    ? { left: Math.max(0, v * zoom - 5), top: 2 }
+                                    : { right: Math.max(0, v * zoom - 5), top: 2 }
+                                }
+                              />
+                            )
+                          })}
                         {asset && asset.thumbnail && clip.type !== 'audio' && (
                           <ClipFilmstrip
                             asset={asset}
@@ -714,6 +822,19 @@ export default function Timeline({
               </div>
             )
           })}
+
+          {marquee && (
+            <div
+              data-marquee
+              className="pointer-events-none absolute z-50 rounded-sm border border-accent bg-accent/20"
+              style={{
+                left: Math.min(marquee.x0, marquee.x1),
+                top: Math.min(marquee.y0, marquee.y1),
+                width: Math.abs(marquee.x1 - marquee.x0),
+                height: Math.abs(marquee.y1 - marquee.y0),
+              }}
+            />
+          )}
 
           {/* playhead */}
           <div className="pointer-events-none absolute top-0 z-40" style={{ left: headerW + time * zoom, height: '100%' }}>
