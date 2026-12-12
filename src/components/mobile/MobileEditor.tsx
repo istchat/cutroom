@@ -57,6 +57,8 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   const [sheet, setSheet] = useState<'media' | 'sounds' | null>(null)
   const [dialog, setDialog] = useState<'export' | 'captions' | 'record' | 'projects' | null>(null)
   const [full, setFull] = useState(false)
+  // a tool opened from the timeline must survive the selection change that opens it
+  const pendingTool = useRef<string | null>(null)
   const [ratio, setRatio] = useState(false)
   const setAspect = useEditor((s) => s.setAspect)
   // selecting a clip brings its tool row up; clearing it goes back to the main row
@@ -68,7 +70,12 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
       if (!selectedId && (current === 'clip' || current === 'edit' || current === 'adjust')) return 'main'
       return current
     })
-    setTool(null)
+    if (pendingTool.current) {
+      setTool(pendingTool.current)
+      pendingTool.current = null
+    } else {
+      setTool(null)
+    }
   }, [selectedId])
 
   const clip = project.clips.find((c) => c.id === selectedId) || null
@@ -288,8 +295,11 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
           bare
           sheetOpen={!!tool || !!sheet}
           onOpenTransition={(id) => {
-            setSelected(id)
-            setTool('transitions')
+            if (id === selectedId) setTool('transitions')
+            else {
+              pendingTool.current = 'transitions'
+              setSelected(id)
+            }
           }}
           onAddMedia={() => setSheet('media')}
         />
