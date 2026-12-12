@@ -20,9 +20,9 @@ export default function HslPanel({ clip }: { clip: Clip }) {
   return (
     <Section title={t('hsl.title')}>
       <div className="mb-1 text-[10px] uppercase tracking-wide text-neutral-500">{t('hsl.master')}</div>
-      <Slider label={t('hsl.hue')} min={-100} max={100} step={1} value={hsl.master.h} onChange={(v) => setMaster({ h: v })} />
-      <Slider label={t('hsl.sat')} min={-100} max={100} step={1} value={hsl.master.s} onChange={(v) => setMaster({ s: v })} />
-      <Slider label={t('hsl.light')} min={-100} max={100} step={1} value={hsl.master.l} onChange={(v) => setMaster({ l: v })} />
+      <AnimatedSlider clip={clip} path={`hsl.master.h`} label={t('hsl.hue')} min={-100} max={100} step={1} value={hsl.master.h} onChange={(v) => setMaster({ h: v })} />
+      <AnimatedSlider clip={clip} path={`hsl.master.s`} label={t('hsl.sat')} min={-100} max={100} step={1} value={hsl.master.s} onChange={(v) => setMaster({ s: v })} />
+      <AnimatedSlider clip={clip} path={`hsl.master.l`} label={t('hsl.light')} min={-100} max={100} step={1} value={hsl.master.l} onChange={(v) => setMaster({ l: v })} />
 
       <div className="mb-1 mt-2 text-[10px] uppercase tracking-wide text-neutral-500">{t('hsl.ranges')}</div>
       <Row label=" ">
@@ -43,9 +43,9 @@ export default function HslPanel({ clip }: { clip: Clip }) {
           })}
         </div>
       </Row>
-      <Slider label={t('hsl.hue')} min={-100} max={100} step={1} value={hsl.ranges[range].h} onChange={(v) => setRangeValues({ h: v })} />
-      <Slider label={t('hsl.sat')} min={-100} max={100} step={1} value={hsl.ranges[range].s} onChange={(v) => setRangeValues({ s: v })} />
-      <Slider label={t('hsl.light')} min={-100} max={100} step={1} value={hsl.ranges[range].l} onChange={(v) => setRangeValues({ l: v })} />
+      <AnimatedSlider clip={clip} path={`hsl.ranges.${range}.h`} label={t('hsl.hue')} min={-100} max={100} step={1} value={hsl.ranges[range].h} onChange={(v) => setRangeValues({ h: v })} />
+      <AnimatedSlider clip={clip} path={`hsl.ranges.${range}.s`} label={t('hsl.sat')} min={-100} max={100} step={1} value={hsl.ranges[range].s} onChange={(v) => setRangeValues({ s: v })} />
+      <AnimatedSlider clip={clip} path={`hsl.ranges.${range}.l`} label={t('hsl.light')} min={-100} max={100} step={1} value={hsl.ranges[range].l} onChange={(v) => setRangeValues({ l: v })} />
       <Btn size="sm" onClick={() => updateClip(clip.id, { hsl: HSL_DEFAULT })} className="mt-1">
         {t('hsl.reset')}
       </Btn>

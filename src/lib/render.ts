@@ -10,7 +10,7 @@ import { NEUTRAL_LOOK, blendLook } from './look'
 import { hslPass } from './hslGl'
 import { gradeRect, transformedBox, wheelsActive } from './grade'
 import { applyCurves, curvesActive } from './curves'
-import { chromaAt, cropAt, filtersAt, maskAt, sourceOffsetAnimated, textAt } from './animate'
+import { chromaAt, cropAt, filtersAt, hslAt, maskAt, sourceOffsetAnimated, textAt } from './animate'
 import { shapePath } from './shapes'
 import { frameAt, gifSource, isGif } from './gifPlayback'
 
@@ -1120,7 +1120,7 @@ function applyAdjustmentLayer(
   }
   applyGrade(ctx, frameFilters, cw, ch, 1, source)
   if (clip.wheels && wheelsActive(clip.wheels)) gradeRect(ctx, { x: 0, y: 0, w: cw, h: ch }, clip.wheels)
-  const hsl = hslOf(clip)
+  const hsl = hslAt(clip, time - clip.start) || hslOf(clip)
   if (hslActive(hsl)) {
     // GPU first, and the same shader runs in the exporter; the CPU pass is the fallback
     if (hslPass(ctx, hsl) === null) applyHsl(ctx, hsl)

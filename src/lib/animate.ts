@@ -1,4 +1,5 @@
 import type { ChromaKey, Clip, Crop, Ease, Filters, Mask, PropKeyframe, TextProps } from '../types'
+import type { HslSettings } from './hsl'
 
 /**
  * Property animation outside the transform. A clip stores a sparse map from a
@@ -171,5 +172,27 @@ export function chromaAt(clip: Clip, local: number): ChromaKey {
     const path = `chroma.${key}`
     if (clip.anim[path]) out[key] = valueAt(clip, path, local, c[key])
   }
+  return out
+}
+
+/** HSL ranges resolved for this frame, keyed as hsl.<range>.<hue|sat|light>. */
+export function hslAt(clip: Clip, local: number): HslSettings | undefined {
+  const hsl = clip.hsl
+  if (!hsl || !clip.anim) return hsl
+  const out: HslSettings = { master: { ...hsl.master }, ranges: { ...hsl.ranges } }
+  const walk = (target: Record<string, any>, prefix: string) => {
+    for (const key of Object.keys(target)) {
+      const cur = target[key]
+      if (typeof cur === 'number') {
+        const path = `${prefix}.${key}`
+        if (clip.anim![path]) target[key] = valueAt(clip, path, local, cur)
+      } else if (cur && typeof cur === 'object') {
+        const copy = { ...cur }
+        target[key] = copy
+        walk(copy, `${prefix}.${key}`)
+      }
+    }
+  }
+  walk(out as any, 'hsl')
   return out
 }
