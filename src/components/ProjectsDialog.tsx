@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { X, FolderOpen, Trash2, Save } from 'lucide-react'
+import { X, FolderOpen, Trash2, Save, Plus, Copy, Pencil } from 'lucide-react'
 import { useEditor } from '../store'
-import { deleteProject, listProjects, loadProject, saveProject, type StoredProject } from '../lib/db'
+import { deleteProject, duplicateProject, listProjects, loadProject, renameProject, saveProject, type StoredProject } from '../lib/db'
 import { Btn, Modal } from './ui'
 import { useT } from '../i18n'
 
@@ -13,6 +13,9 @@ export default function ProjectsDialog({ onClose }: { onClose: () => void }) {
   const markSaved = useEditor((s) => s.markSaved)
   const [items, setItems] = useState<StoredProject[]>([])
   const [busy, setBusy] = useState(false)
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const [draftName, setDraftName] = useState('')
+  const newProject = useEditor((s) => s.newProject)
 
   const refresh = async () => setItems(await listProjects())
   useEffect(() => {
@@ -41,13 +44,36 @@ export default function ProjectsDialog({ onClose }: { onClose: () => void }) {
     }
   }
 
+  async function rename(id: string) {
+    const name = draftName.trim()
+    setRenaming(null)
+    if (!name) return
+    await renameProject(id, name)
+    await refresh()
+  }
+
+  async function copy(id: string) {
+    setBusy(true)
+    try {
+      await duplicateProject(id)
+      await refresh()
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <Modal onClose={onClose} width="max-w-2xl">
       <div className="flex items-center justify-between border-b border-ink-800 px-4 py-3">
         <div className="text-sm font-semibold text-white">{t('pr.title')}</div>
-        <button onClick={onClose} className="text-neutral-500 hover:text-white" aria-label={t('ui.close')}>
-          <X size={16} />
-        </button>
+        <div className="flex items-center gap-2">
+          <Btn size="sm" onClick={() => { newProject(); onClose() }}>
+            <Plus size={12} /> {t('pr.new')}
+          </Btn>
+          <button onClick={onClose} className="text-neutral-500 hover:text-white" aria-label={t('ui.close')}>
+            <X size={16} />
+          </button>
+        </div>
       </div>
       <div className="max-h-[60vh] overflow-y-auto p-3">
         <div className="mb-3 flex items-center gap-2 rounded-lg border border-ink-700 bg-ink-850 p-2">
@@ -67,7 +93,18 @@ export default function ProjectsDialog({ onClose }: { onClose: () => void }) {
                 {p.thumbnail ? <img src={p.thumbnail} alt="" className="h-full w-full object-cover" /> : <span className="text-[9px] text-neutral-600">{t('pr.noPreview')}</span>}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[12px] text-neutral-200">{p.name}</div>
+                {renaming === p.id ? (
+                  <input
+                    autoFocus
+                    value={draftName}
+                    onChange={(e) => setDraftName(e.target.value)}
+                    onBlur={() => rename(p.id)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') rename(p.id); if (e.key === 'Escape') setRenaming(null) }}
+                    className="w-full rounded border border-ink-600 bg-ink-900 px-1.5 py-0.5 text-[12px] text-white outline-none"
+                  />
+                ) : (
+                  <div className="truncate text-[12px] text-neutral-200">{p.name}</div>
+                )}
                 <div className="text-[10px] text-neutral-500">
                   {t('pr.item', { n: p.assetIds.length, date: new Date(p.updatedAt).toLocaleString() })}
                 </div>
@@ -75,6 +112,16 @@ export default function ProjectsDialog({ onClose }: { onClose: () => void }) {
               <Btn size="sm" onClick={() => open(p.id)} disabled={busy}>
                 <FolderOpen size={12} /> {t('pr.open')}
               </Btn>
+              <button
+                className="rounded p-1 text-neutral-500 hover:text-white"
+                onClick={() => { setRenaming(p.id); setDraftName(p.name) }}
+                aria-label={t('pr.rename')}
+              >
+                <Pencil size={13} />
+              </button>
+              <button className="rounded p-1 text-neutral-500 hover:text-white" onClick={() => copy(p.id)} disabled={busy} aria-label={t('pr.duplicate')}>
+                <Copy size={13} />
+              </button>
               <button
                 className="rounded p-1 text-neutral-500 hover:text-red-400"
                 onClick={async () => {

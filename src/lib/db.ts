@@ -1,3 +1,4 @@
+import { uid } from './media'
 import type { MediaAsset, Project } from '../types'
 
 const DB_NAME = 'cutroom'
@@ -85,6 +86,31 @@ export async function saveProject(project: Project, assets: Record<string, Media
     }
     await tx(ASSETS, 'readwrite', (s) => s.put(stored))
   }
+}
+
+export async function renameProject(id: string, name: string): Promise<void> {
+  const rec = await tx<StoredProject | undefined>(PROJECTS, 'readonly', (s) => s.get(id))
+  if (!rec) return
+  rec.name = name
+  rec.project = { ...rec.project, name }
+  rec.updatedAt = Date.now()
+  await tx(PROJECTS, 'readwrite', (s) => s.put(rec))
+}
+
+/** Copies a project, its settings and the clips' asset links, under a new id. */
+export async function duplicateProject(id: string): Promise<StoredProject | null> {
+  const rec = await tx<StoredProject | undefined>(PROJECTS, 'readonly', (s) => s.get(id))
+  if (!rec) return null
+  const nid = uid('proj')
+  const copy: StoredProject = {
+    ...rec,
+    id: nid,
+    name: `${rec.name} copy`,
+    updatedAt: Date.now(),
+    project: { ...rec.project, id: nid, name: `${rec.name} copy` },
+  }
+  await tx(PROJECTS, 'readwrite', (s) => s.put(copy))
+  return copy
 }
 
 export async function listProjects(): Promise<StoredProject[]> {

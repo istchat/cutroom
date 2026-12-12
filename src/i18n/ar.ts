@@ -506,6 +506,9 @@ export const ar: Record<StringKey, string> = {
   'ex.failed': 'التصدير فشل',
   'ex.sourceOption': 'المصدر ({w}×{h})',
 
+  'pr.new': 'مشروع جديد',
+  'pr.rename': 'غيّر الاسم',
+  'pr.duplicate': 'انسخة',
   'pr.title': 'المشاريع',
   'pr.current': 'الحالي: {name}',
   'pr.meta': '{n} مقطع · محفوظ في المتصفح ده',

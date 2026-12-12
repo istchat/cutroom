@@ -505,6 +505,9 @@ export const en = {
   'ex.failed': 'Export failed',
   'ex.sourceOption': 'Source ({w}×{h})',
 
+  'pr.new': 'New project',
+  'pr.rename': 'Rename',
+  'pr.duplicate': 'Duplicate',
   'pr.title': 'Projects',
   'pr.current': 'Current: {name}',
   'pr.meta': '{n} clips · saved in this browser',
