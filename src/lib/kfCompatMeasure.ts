@@ -1,0 +1,92 @@
+import { loadProject, saveProject } from './db'
+import { transformAt } from './render'
+import { filtersAt, valueAt } from './animate'
+import { mkClip, newProject } from '../store/model'
+import type { Clip, Project } from '../types'
+
+/**
+ * ?measure=kfcompat proves the property-animation change did not disturb stored
+ * projects: a project written in the old shape (transform keyframes only, no
+ * anim map) must load and animate exactly as before.
+ */
+
+function oldShapeProject(): Project {
+  const p = newProject('compat')
+  const track = p.tracks.find((t) => t.kind === 'video')!
+  const clip = mkClip({ trackId: track.id, type: 'image', name: 'old', assetId: 'old', start: 1, duration: 4 })
+  // the shape a project saved before today would have: no anim field at all
+  delete (clip as Partial<Clip>).anim
+  clip.transform = { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }
+  clip.keyframes = [
+    { time: 0, x: -100, y: 0, scale: 1, rotation: 0, opacity: 1, ease: 'linear' },
+    { time: 2, x: 100, y: 0, scale: 2, rotation: 0, opacity: 0.5, ease: 'linear' },
+    { time: 4, x: 0, y: 0, scale: 1, rotation: 90, opacity: 1, ease: 'linear' },
+  ]
+  clip.filters = { ...clip.filters, brightness: 1.3, contrast: 1.1 }
+  p.clips = [clip]
+  return p
+}
+
+export async function measureKfCompat() {
+  const id = 'proj-compat-fixture'
+  const old = oldShapeProject()
+  old.id = id
+  await saveProject(old, {}, null)
+  const loaded = await loadProject(id)
+  if (!loaded) return { ok: false, reason: 'fixture did not load' }
+  const c = loaded.project.clips[0]
+  // sample the clip's own timeline: start 1, so local time is t - 1
+  const sample = (t: number) => {
+    const tr = transformAt(c, t)
+    return { t, x: +tr.x.toFixed(2), scale: +tr.scale.toFixed(2), opacity: +tr.opacity.toFixed(2), rotation: +tr.rotation.toFixed(1) }
+  }
+  const samples = [1, 1.5, 2, 3, 5].map(sample)
+  const expected = [
+    { t: 1, x: -100, scale: 1, opacity: 1, rotation: 0 },
+    { t: 1.5, x: -50, scale: 1.25, opacity: 0.88, rotation: 0 },
+    { t: 2, x: 0, scale: 1.5, opacity: 0.75, rotation: 0 },
+    { t: 3, x: 50, scale: 1.75, opacity: 0.63, rotation: 0 },
+    { t: 5, x: 0, scale: 1, opacity: 1, rotation: 90 },
+  ]
+  const drift = samples.map((s, i) => ({
+    t: s.t,
+    dx: +(s.x - expected[i].x).toFixed(2),
+    ds: +(s.scale - expected[i].scale).toFixed(3),
+    do: +(s.opacity - expected[i].opacity).toFixed(2),
+  }))
+  const animField = (c as Clip).anim
+  const filters = filtersAt(c, 2)
+  const filtersUntouched = filters.brightness === c.filters.brightness && filters.contrast === c.filters.contrast
+
+  // a new-shape clip: two keyframes on brightness, linear, sampled across the move
+  const fresh = mkClip({ trackId: c.trackId, type: 'image', name: 'new', assetId: 'new', start: 0, duration: 2 })
+  fresh.filters = { ...fresh.filters, brightness: 1 }
+  fresh.anim = {
+    'filters.brightness': [
+      { time: 0, value: 1, ease: 'linear' },
+      { time: 2, value: 2, ease: 'linear' },
+    ],
+  }
+  const ramp = [0, 0.5, 1, 1.5, 2].map((t) => +valueAt(fresh, 'filters.brightness', t, 1).toFixed(3))
+  const withCurve: Clip = JSON.parse(JSON.stringify(fresh))
+  withCurve.anim!['filters.brightness'][0].c1 = [0.42, 0]
+  withCurve.anim!['filters.brightness'][0].c2 = [0.58, 1]
+  const eased = [0, 0.5, 1, 1.5, 2].map((t) => +valueAt(withCurve, 'filters.brightness', t, 1).toFixed(3))
+
+  const report = {
+    ok: drift.every((d) => Math.abs(d.dx) < 1 && Math.abs(d.ds) < 0.02 && Math.abs(d.do) < 0.02) && filtersUntouched && animField === undefined,
+    loadedFrom: id,
+    samples,
+    expected,
+    drift,
+    oldClipHasAnimField: animField !== undefined,
+    filtersUntouched,
+    newRampLinear: ramp,
+    newRampEased: eased,
+    easeMovesMidpointLater: eased[1] < ramp[1],
+  }
+  ;(window as unknown as Record<string, unknown>).__kfCompatReport = report
+  // eslint-disable-next-line no-console
+  console.log('KF_COMPAT ' + JSON.stringify(report))
+  return report
+}

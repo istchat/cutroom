@@ -142,6 +142,15 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=kfcompat proves a project saved before property animation still animates
+  useEffect(() => {
+    if (!window.location.search.includes('measure=kfcompat')) return
+    void (async () => {
+      const { measureKfCompat } = await import('./kfCompatMeasure')
+      await measureKfCompat()
+    })()
+  }, [])
+
   // ?measure=previewcost times the preview draw path at the normal cap and the graded cap
   useEffect(() => {
     if (!window.location.search.includes('measure=previewcost')) return

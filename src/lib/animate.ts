@@ -1,0 +1,98 @@
+import type { Clip, Ease, Filters, PropKeyframe } from '../types'
+
+/**
+ * Property animation outside the transform. A clip stores a sparse map from a
+ * path such as "filters.brightness" to its keyframes; anything without a track
+ * keeps the static value it was saved with, which is why projects made before
+ * this existed open and behave exactly as they did.
+ */
+
+const EASE: Record<string, [number, number]> = {
+  linear: [0, 0],
+  in: [0.42, 0],
+  out: [0, 0.58],
+  inOut: [0.42, 0.58],
+  hold: [0, 0],
+}
+
+/** Cubic bezier solved for y at a given x, the same shape CSS uses. */
+export function bezierY(x: number, c1: [number, number], c2: [number, number]): number {
+  const cx = 3 * c1[0]
+  const bx = 3 * (c2[0] - c1[0]) - cx
+  const ax = 1 - cx - bx
+  const cy = 3 * c1[1]
+  const by = 3 * (c2[1] - c1[1]) - cy
+  const ay = 1 - cy - by
+  const sampleX = (t: number) => ((ax * t + bx) * t + cx) * t
+  const sampleY = (t: number) => ((ay * t + by) * t + cy) * t
+  let lo = 0
+  let hi = 1
+  let t = x
+  for (let i = 0; i < 24; i++) {
+    const sx = sampleX(t)
+    if (Math.abs(sx - x) < 1e-5) break
+    if (sx < x) lo = t
+    else hi = t
+    t = (lo + hi) / 2
+  }
+  return sampleY(t)
+}
+
+/** The eased progress out of one keyframe into the next. */
+export function segmentProgress(k: PropKeyframe, f: number): number {
+  const x = Math.max(0, Math.min(1, f))
+  if (k.ease === 'hold') return 0
+  const preset = EASE[k.ease || 'inOut'] || EASE.inOut
+  const c1 = k.c1 || preset
+  const c2 = k.c2 || preset
+  if (c1[0] === 0 && c1[1] === 0 && c2[0] === 0 && c2[1] === 0) return x
+  return bezierY(x, c1, c2)
+}
+
+/** Value of one animated path at a clip-local time, or the static fallback. */
+export function valueAt(clip: Clip, path: string, local: number, fallback: number): number {
+  const track = clip.anim?.[path]
+  if (!track || !track.length) return fallback
+  const sorted = [...track].sort((a, b) => a.time - b.time)
+  if (sorted.length === 1) return sorted[0].value
+  if (local <= sorted[0].time) return sorted[0].value
+  const last = sorted[sorted.length - 1]
+  if (local >= last.time) return last.value
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const a = sorted[i]
+    const b = sorted[i + 1]
+    if (local >= a.time && local <= b.time) {
+      const span = b.time - a.time
+      const f = span <= 0 ? 1 : (local - a.time) / span
+      return a.value + (b.value - a.value) * segmentProgress(a, f)
+    }
+  }
+  return last.value
+}
+
+export function isAnimated(clip: Clip, path: string): boolean {
+  return !!clip.anim?.[path]?.length
+}
+
+/** The clip's filters with every animated one resolved for this frame. */
+export function filtersAt(clip: Clip, local: number): Filters {
+  if (!clip.anim) return clip.filters
+  const f = { ...clip.filters }
+  for (const path of Object.keys(clip.anim)) {
+    if (!path.startsWith('filters.')) continue
+    const key = path.slice('filters.'.length) as keyof Filters
+    if (typeof f[key] === 'number') (f[key] as number) = valueAt(clip, path, local, f[key] as number)
+  }
+  return f
+}
+
+/** Set a keyframe on a path, keeping the track ordered. */
+export function putKeyframe(clip: Clip, path: string, kf: PropKeyframe): Record<string, PropKeyframe[]> {
+  const anim = { ...(clip.anim || {}) }
+  const list = [...(anim[path] || []).filter((k) => Math.abs(k.time - kf.time) > 1e-4), kf]
+  list.sort((a, b) => a.time - b.time)
+  anim[path] = list
+  return anim
+}
+
+export const EASE_OPTIONS: Ease[] = ['linear', 'in', 'out', 'inOut', 'hold']

@@ -108,6 +108,18 @@ export interface ChromaKey {
   spill?: number
 }
 
+/** A keyframe on a property that is not part of the transform. Additive: a clip
+    saved before this existed simply has no anim map, and reads its static value. */
+export interface PropKeyframe {
+  /** seconds from the clip start */
+  time: number
+  value: number
+  ease?: Ease
+  /** bezier control points for the segment leaving this keyframe, both 0..1 */
+  c1?: [number, number]
+  c2?: [number, number]
+}
+
 export interface Clip {
   id: string
   trackId: string
@@ -145,6 +157,8 @@ export interface Clip {
   hsl?: import('./lib/hsl').HslSettings
   transform: { x: number; y: number; scale: number; rotation: number; opacity: number }
   keyframes: Keyframe[]
+  /** animated properties outside the transform, keyed by path such as "filters.brightness" */
+  anim?: Record<string, PropKeyframe[]>
   filters: Filters
   crop: Crop
   mask: Mask
