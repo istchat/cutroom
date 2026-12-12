@@ -61,7 +61,7 @@ interface Drag {
   moved: boolean
 }
 
-export default function Timeline({ compact = false }: { compact?: boolean }) {
+export default function Timeline({ compact = false, bare = false }: { compact?: boolean; bare?: boolean }) {
   const t = useT()
   const project = useEditor((s) => s.project)
   const zoom = useEditor((s) => s.zoom)
@@ -243,6 +243,7 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-ink-900">
+      {!bare && (
       <Toolbar
         compact={compact}
         selIds={selIds}
@@ -254,6 +255,7 @@ export default function Timeline({ compact = false }: { compact?: boolean }) {
         zoom={zoom}
         setZoom={setZoom}
       />
+      )}
 
       <div
         ref={scrollRef}

@@ -17,7 +17,7 @@ function fadeFactor(clip: Clip, t: number): number {
   return f
 }
 
-export default function Preview({ compact = false }: { compact?: boolean }) {
+export default function Preview({ compact = false, bare = false }: { compact?: boolean; bare?: boolean }) {
   const t = useT()
   const project = useEditor((s) => s.project)
   const assets = useEditor((s) => s.assets)
@@ -189,12 +189,12 @@ export default function Preview({ compact = false }: { compact?: boolean }) {
             className={`${compact ? 'max-h-[46vh]' : 'max-h-full'} max-w-full rounded-md border border-ink-800 bg-black shadow-lg`}
             style={{ aspectRatio: `${w} / ${h}` }}
           />
-          <div dir="ltr" className="pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-neutral-300">
+          <div dir="ltr" className={bare ? 'hidden' : 'pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-neutral-300'}>
             <span dir="ltr">{w}×{h}</span>
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-1 border-t border-ink-800 bg-ink-900 px-2 py-1.5 md:px-3 md:py-2">
+      <div className={bare ? 'hidden' : 'flex flex-wrap items-center gap-1 border-t border-ink-800 bg-ink-900 px-2 py-1.5 md:px-3 md:py-2'}>
         <button onClick={() => setTime(0)} className="rounded p-1.5 text-neutral-400 hover:bg-ink-800 hover:text-white" title={t('preview.start')}>
           <SkipBack size={15} />
         </button>

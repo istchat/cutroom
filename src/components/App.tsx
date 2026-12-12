@@ -7,7 +7,7 @@ import Inspector from './Inspector'
 import ExportDialog from './ExportDialog'
 import ProjectsDialog from './ProjectsDialog'
 import SyncDialog from './SyncDialog'
-import MobileShell from './layout/MobileShell'
+import MobileEditor from './mobile/MobileEditor'
 import { useIsMobile } from './layout/useBreakpoint'
 import { projectDuration, useEditor } from '../store'
 import { probeFilesDetailed } from '../lib/media'
@@ -529,14 +529,7 @@ export default function App() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-ink-950 text-neutral-200">
       {isMobile ? (
-        <MobileShell
-          onSave={save}
-          onOpenProjects={() => setShowProjects(true)}
-          onExport={() => setShowExport(true)}
-          onSync={() => setShowSync(true)}
-          saving={saving}
-          saved={saved}
-        />
+        <MobileEditor onSave={save} />
       ) : (
         <>
         <TopBar

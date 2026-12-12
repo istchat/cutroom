@@ -1,0 +1,245 @@
+import React, { useState } from 'react'
+import { RotateCcw } from 'lucide-react'
+import { useEditor } from '../../store'
+import { useT } from '../../i18n'
+import FilterGrid from '../inspector/FilterGrid'
+import AnimationPicker from '../inspector/AnimationPicker'
+import EffectsSection from '../inspector/EffectsSection'
+import ReframeSection from '../inspector/ReframeSection'
+import StabilizeSection from '../inspector/StabilizeSection'
+import { Slider, Toggle } from '../ui'
+import type { Clip, MediaAsset } from '../../types'
+import { hslActive } from '../../lib/hsl'
+
+/** Shared shell for a phone tool panel: a label above, the control under it, nothing else. */
+function Field({ label, value, children }: { label: string; value?: string; children: React.ReactNode }) {
+  return (
+    <div className="px-3 py-2">
+      <div className="mb-1 flex items-center justify-between text-[11px] text-neutral-400">
+        <span>{label}</span>
+        {value && <span dir="ltr" className="tabular-nums text-neutral-300">{value}</span>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function ResetBtn({ onClick }: { onClick: () => void }) {
+  const t = useT()
+  return (
+    <button onClick={onClick} className="mx-3 my-3 flex items-center gap-1.5 rounded-lg border border-ink-700 px-3 py-2 text-[11px] text-neutral-300 active:bg-ink-800">
+      <RotateCcw size={13} /> {t('mt.reset')}
+    </button>
+  )
+}
+
+export function VolumePanel({ clip }: { clip: Clip }) {
+  const t = useT()
+  const updateClip = useEditor((s) => s.updateClip)
+  return (
+    <div>
+      <Field label={t('mt.volume')} value={`${Math.round((clip.volume ?? 1) * 100)}%`}>
+        <Slider min={0} max={2} step={0.01} value={clip.volume ?? 1} onChange={(v) => updateClip(clip.id, { volume: v })} />
+      </Field>
+      <div className="px-3 pb-2">
+        <Toggle label={t('mt.mute')} value={!!clip.muted} onChange={(v) => updateClip(clip.id, { muted: v })} />
+      </div>
+      <Field label={t('mt.fadeIn')} value={`${(clip.fadeIn ?? 0).toFixed(1)}s`}>
+        <Slider min={0} max={Math.max(1, clip.duration)} step={0.1} value={clip.fadeIn ?? 0} onChange={(v) => updateClip(clip.id, { fadeIn: v })} />
+      </Field>
+      <Field label={t('mt.fadeOut')} value={`${(clip.fadeOut ?? 0).toFixed(1)}s`}>
+        <Slider min={0} max={Math.max(1, clip.duration)} step={0.1} value={clip.fadeOut ?? 0} onChange={(v) => updateClip(clip.id, { fadeOut: v })} />
+      </Field>
+      <ResetBtn onClick={() => updateClip(clip.id, { volume: 1, muted: false, fadeIn: 0, fadeOut: 0 })} />
+    </div>
+  )
+}
+
+export function SpeedPanel({ clip }: { clip: Clip }) {
+  const t = useT()
+  const updateClip = useEditor((s) => s.updateClip)
+  const presets = [0.25, 0.5, 1, 1.5, 2, 4]
+  return (
+    <div>
+      <div className="flex gap-1.5 overflow-x-auto px-3 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {presets.map((p) => (
+          <button
+            key={p}
+            onClick={() => updateClip(clip.id, { speed: p })}
+            dir="ltr"
+            className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] ${
+              Math.abs((clip.speed ?? 1) - p) < 0.001 ? 'bg-accent text-black' : 'bg-ink-800 text-neutral-300'
+            }`}
+          >
+            {p}×
+          </button>
+        ))}
+      </div>
+      <Field label={t('mt.speed')} value={`${(clip.speed ?? 1).toFixed(2)}×`}>
+        <Slider min={0.25} max={4} step={0.05} value={clip.speed ?? 1} onChange={(v) => updateClip(clip.id, { speed: v })} />
+      </Field>
+      <div className="px-3 pb-2">
+        <Toggle label={t('mt.keepPitch')} value={!!clip.preservePitch} onChange={(v) => updateClip(clip.id, { preservePitch: v })} />
+      </div>
+      <ResetBtn onClick={() => updateClip(clip.id, { speed: 1, preservePitch: false, speedCurve: 'none' })} />
+    </div>
+  )
+}
+
+export function OpacityPanel({ clip }: { clip: Clip }) {
+  const t = useT()
+  const updateTransform = useEditor((s) => s.updateTransform)
+  return (
+    <div>
+      <Field label={t('mt.opacity')} value={`${Math.round((clip.transform.opacity ?? 1) * 100)}%`}>
+        <Slider min={0} max={1} step={0.01} value={clip.transform.opacity ?? 1} onChange={(v) => updateTransform(clip.id, { opacity: v })} />
+      </Field>
+      <ResetBtn onClick={() => updateTransform(clip.id, { opacity: 1 })} />
+    </div>
+  )
+}
+
+export function TransformPanel({ clip }: { clip: Clip }) {
+  const t = useT()
+  const updateTransform = useEditor((s) => s.updateTransform)
+  const tr = clip.transform
+  return (
+    <div>
+      <Field label="X" value={`${Math.round(tr.x)}`}>
+        <Slider min={-960} max={960} step={1} value={tr.x} onChange={(v) => updateTransform(clip.id, { x: v })} />
+      </Field>
+      <Field label="Y" value={`${Math.round(tr.y)}`}>
+        <Slider min={-540} max={540} step={1} value={tr.y} onChange={(v) => updateTransform(clip.id, { y: v })} />
+      </Field>
+      <Field label={t('mt.scale')} value={`${Math.round(tr.scale * 100)}%`}>
+        <Slider min={0.1} max={4} step={0.01} value={tr.scale} onChange={(v) => updateTransform(clip.id, { scale: v })} />
+      </Field>
+      <Field label={t('mt.rotate')} value={`${Math.round(tr.rotation)}°`}>
+        <Slider min={-180} max={180} step={1} value={tr.rotation} onChange={(v) => updateTransform(clip.id, { rotation: v })} />
+      </Field>
+      <ResetBtn onClick={() => updateTransform(clip.id, { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 })} />
+    </div>
+  )
+}
+
+const ADJUST_KEYS = [
+  { key: 'brightness', min: 0.2, max: 2, label: 'mt.brightness' },
+  { key: 'contrast', min: 0.2, max: 2.5, label: 'mt.contrast' },
+  { key: 'saturation', min: 0, max: 2.5, label: 'mt.saturation' },
+  { key: 'hue', min: -180, max: 180, label: 'mt.hue' },
+  { key: 'blur', min: 0, max: 20, label: 'mt.blur' },
+  { key: 'grayscale', min: 0, max: 1, label: 'mt.gray' },
+  { key: 'sepia', min: 0, max: 1, label: 'mt.sepia' },
+  { key: 'vignette', min: 0, max: 1, label: 'mt.vignette' },
+] as const
+
+/** Adjust the way the phone app does it: a row of round icons, one slider, one reset. */
+export function AdjustPanel({ clip }: { clip: Clip }) {
+  const t = useT()
+  const updateFilters = useEditor((s) => s.updateFilters)
+  const [active, setActive] = useState<(typeof ADJUST_KEYS)[number]['key']>('brightness')
+  const item = ADJUST_KEYS.find((k) => k.key === active) || ADJUST_KEYS[0]
+  const value = Number(clip.filters[item.key] ?? 1)
+  return (
+    <div className="pb-2">
+      <div className="flex gap-2 overflow-x-auto px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {ADJUST_KEYS.map((k) => {
+          const on = k.key === active
+          return (
+            <button
+              key={k.key}
+              onClick={() => setActive(k.key)}
+              className="flex w-[64px] shrink-0 flex-col items-center gap-1"
+            >
+              <span className={`flex h-11 w-11 items-center justify-center rounded-full text-[11px] font-semibold ${on ? 'bg-accent text-black' : 'bg-ink-800 text-neutral-300'}`}>
+                {t(k.label as any).slice(0, 2)}
+              </span>
+              <span className={`w-full truncate text-center text-[9.5px] ${on ? 'text-accent' : 'text-neutral-400'}`}>{t(k.label as any)}</span>
+            </button>
+          )
+        })}
+      </div>
+      <Field label={t(item.label as any)} value={String(Math.round(value * 100) / 100)}>
+        <Slider
+          min={item.min}
+          max={item.max}
+          step={0.01}
+          value={value}
+          onChange={(v) => updateFilters(clip.id, { [item.key]: v } as any)}
+        />
+      </Field>
+      <ResetBtn onClick={() => updateFilters(clip.id, { brightness: 1, contrast: 1, saturation: 1, hue: 0, blur: 0, grayscale: 0, sepia: 0, vignette: 0 })} />
+    </div>
+  )
+}
+
+export function FiltersPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
+  const t = useT()
+  const updateFilters = useEditor((s) => s.updateFilters)
+  const [tab, setTab] = useState<'filters' | 'adjust'>('filters')
+  return (
+    <div>
+      <div className="flex gap-2 border-b border-ink-800 px-3 py-2">
+        {(['filters', 'adjust'] as const).map((k) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            className={`rounded-full px-3 py-1 text-[11px] ${tab === k ? 'bg-accent text-black' : 'bg-ink-800 text-neutral-300'}`}
+          >
+            {t(k === 'filters' ? 'mt.filters' : 'mt.adjust')}
+          </button>
+        ))}
+      </div>
+      {tab === 'filters' ? (
+        <div className="px-3 py-2">
+          <FilterGrid src={asset?.thumbnail} current={clip.filters} onPick={(f) => updateFilters(clip.id, f)} />
+        </div>
+      ) : (
+        <AdjustPanel clip={clip} />
+      )}
+    </div>
+  )
+}
+
+export function AnimationsPanel({ clip }: { clip: Clip }) {
+  const t = useT()
+  const updateClip = useEditor((s) => s.updateClip)
+  return (
+    <div className="px-3 py-2">
+      <div className="mb-1 text-[11px] text-neutral-400">{t('mt.animations')}</div>
+      <AnimationPicker onPick={(id) => updateClip(clip.id, { animation: { id, amount: 1 } } as any)} />
+    </div>
+  )
+}
+
+export function EffectsPanel({ clip }: { clip: Clip }) {
+  const updateClip = useEditor((s) => s.updateClip)
+  return (
+    <div className="px-3 py-2">
+      <EffectsSection clip={clip} onChange={(effect) => updateClip(clip.id, { effect })} />
+    </div>
+  )
+}
+
+export function ReframeToolPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
+  return (
+    <div className="px-3 py-2">
+      <ReframeSection clip={clip} asset={asset} />
+    </div>
+  )
+}
+
+export function StabilizeToolPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
+  return (
+    <div className="px-3 py-2">
+      <StabilizeSection clip={clip} asset={asset} />
+    </div>
+  )
+}
+
+export function HslHint() {
+  const t = useT()
+  return <div className="px-3 py-4 text-[11px] text-neutral-500">{t('mt.hslHint')}</div>
+}
+
+export { hslActive }
