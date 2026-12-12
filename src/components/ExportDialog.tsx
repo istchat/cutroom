@@ -92,8 +92,22 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
   // what the size is usually worth spending on a bitrate: below this the picture softens
   const recommendedMbps = quality === '2160' ? 35 : quality === '1080' ? 12 : quality === '720' ? 6 : quality === '480' ? 3 : 0
   const lowBitrate = !gif && !audioOnly && recommendedMbps > 0 && bitrateMbps < recommendedMbps
-  // a project smaller than the chosen size is being stretched, which softens the picture
-  const upscaling = quality !== 'source' && !audioOnly && !gif && dims.width > base.w + 1
+  // what the media itself is made of: a 1080p canvas holding 180p pictures is
+  // already being stretched before the export size is even chosen
+  const sourceDims = useMemo(() => {
+    let w = 0
+    let h = 0
+    for (const c of project.clips) {
+      const a = c.assetId ? assets[c.assetId] : undefined
+      if (a?.width && a.width > w) {
+        w = a.width
+        h = a.height
+      }
+    }
+    return w ? { w, h } : null
+  }, [project.clips, assets])
+  // stretching the picture softens it, so say so against the media, not the canvas
+  const upscaling = quality !== 'source' && !audioOnly && !gif && !!sourceDims && dims.width > sourceDims.w + 1
 
   async function start() {
     setError(null)
@@ -183,7 +197,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
             )}
             {upscaling && (
               <p className="mt-1 text-[10px] leading-snug text-amber-400/80">
-                {t('ex.upscale', { w: base.w, h: base.h })}
+                {t('ex.upscale', { w: sourceDims!.w, h: sourceDims!.h })}
               </p>
             )}
             {quality === '2160' && (
