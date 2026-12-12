@@ -19,8 +19,19 @@ const AUDIO_HOSTS = new Set(['ccmixter.org'])
 const AUDIO_HOST_SUFFIX = '.ccmixter.org'
 const UA = 'CutroomEditor/1.0 (https://cutroom-6u0.pages.dev)'
 
-const COMMERCIAL_OK = /^(cc0|pdm|public domain|cc by(-sa)?( \d|$))/i
-const NON_COMMERCIAL = /(-nc|nc-|noncommercial|non-commercial|-nd|nd-|noderiv|no derivative)/i
+// Only licences that keep his video his. ShareAlike is deliberately excluded:
+// synching music with a video makes an adaptation of the music in every CC
+// version (https://wiki.creativecommons.org/License_Versions), so BY-SA would
+// attach its conditions to the finished video. Anything unrecognised is out.
+const VIDEO_SAFE = /^(cc0|cc-0|pdm|public domain|attribution( \(|$)|cc by( \(|$)|by( \(|$))/
+const VIDEO_UNSAFE = /(share-?alike|\bsa\b|non-?commercial|\bnc\b|sampling|no-?deriv|\bnd\b)/i
+
+export function licenceAllowsVideo(name) {
+  const n = String(name || '').toLowerCase().replace(/\s+/g, ' ').trim()
+  if (!n) return false
+  if (VIDEO_UNSAFE.test(n)) return false
+  return VIDEO_SAFE.test(n)
+}
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -124,7 +135,8 @@ function audioHostOk(host) {
 async function ccmixterMusic(q, page) {
   const api = new URL('https://ccmixter.org/api/query')
   api.searchParams.set('f', 'json')
-  // "open" is ccMixter's own word for the licences that allow commercial use
+  // "open" is ccMixter's word for the licences that allow commercial use; it still
+  // includes ShareAlike, so every item is checked against the allowlist below
   api.searchParams.set('lic', 'open')
   api.searchParams.set('limit', '24')
   api.searchParams.set('offset', String((page - 1) * 24))
@@ -140,6 +152,7 @@ async function ccmixterMusic(q, page) {
     const ps = String((file.file_format_info && file.file_format_info.ps) || '')
     const parts = ps.split(':').map((n) => Number(n))
     const seconds = parts.length === 2 ? parts[0] * 60 + parts[1] : parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : 0
+    if (!licenceAllowsVideo(it.license_name)) continue
     const author = it.user_real_name || it.user_name || ''
     out.push({
       id: String(it.upload_id),
@@ -168,7 +181,7 @@ async function stockAudio(request) {
       kind,
       page,
       items,
-      credit: 'Music from ccMixter, commercial licences only',
+      credit: 'Music from ccMixter, CC0 and CC BY only',
     })
   } catch (e) {
     return json({ error: 'stock_error', detail: String(e && e.message || e) }, 502)
