@@ -235,6 +235,7 @@ export const en = {
   'mt.split': 'Split',
   'mt.volume': 'Volume',
   'mt.animations': 'Animations',
+  'mt.aspect': 'Aspect ratio',
   'mt.transitions': 'Transitions',
   'mt.delete': 'Delete',
   'mt.aiVideo': 'AI video',

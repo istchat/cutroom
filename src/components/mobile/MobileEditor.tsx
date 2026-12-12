@@ -18,6 +18,7 @@ import {
 import { CropPanel, LightPanel, MotionBlurPanel, RetouchPanel, QualityPanel, MaskPanel } from './panelsLook'
 import { ReplacePanel, SoundFxPanel, CameraMovePanel, TranslatorPanel } from './panelsSource'
 import { useEditor, projectDuration, activeClipOnTrack } from '../../store'
+import { ASPECTS, type AspectKey } from '../../types'
 import { useT, useLang } from '../../i18n'
 import { formatTime } from '../../lib/media'
 
@@ -56,6 +57,8 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   const [sheet, setSheet] = useState<'media' | 'sounds' | null>(null)
   const [dialog, setDialog] = useState<'export' | 'captions' | 'record' | 'projects' | null>(null)
   const [full, setFull] = useState(false)
+  const [ratio, setRatio] = useState(false)
+  const setAspect = useEditor((s) => s.setAspect)
   // selecting a clip brings its tool row up; clearing it goes back to the main row
   useEffect(() => {
     setRow((current) => {
@@ -185,9 +188,40 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
             <Globe size={13} />
             {lang === 'en' ? 'AR' : 'EN'}
           </button>
-          <button onClick={() => setDialog('export')} dir="ltr" className="rounded-full bg-ink-800 px-3 py-1.5 text-[11px] text-neutral-200">
-            {project.aspect === '9:16' ? '1080×1920' : '1920×1080'}
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => setRatio((v) => !v)}
+              dir="ltr"
+              aria-label={t('mt.aspect')}
+              className="rounded-full bg-ink-800 px-3 py-1.5 text-[11px] text-neutral-200 active:bg-ink-700"
+            >
+              {ASPECTS[project.aspect].w}×{ASPECTS[project.aspect].h}
+            </button>
+            {ratio && (
+              <>
+                <div className="fixed inset-0 z-40" onPointerDown={() => setRatio(false)} />
+                <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-ink-700 bg-ink-900 shadow-2xl">
+                  {(Object.keys(ASPECTS) as AspectKey[]).map((key) => (
+                    <button
+                      key={key}
+                      onClick={() => {
+                        setAspect(key)
+                        setRatio(false)
+                      }}
+                      className={`flex w-full items-center justify-between px-3 py-2 text-[12px] ${
+                        project.aspect === key ? 'text-accent' : 'text-neutral-300'
+                      } active:bg-ink-800`}
+                    >
+                      <span dir="ltr">{key}</span>
+                      <span dir="ltr" className="text-[10px] text-neutral-500">
+                        {ASPECTS[key].w}×{ASPECTS[key].h}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
           <button onClick={() => setDialog('export')} className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-[12px] font-semibold text-black active:bg-accent-400">
             <Download size={14} /> {t('top.export')}
           </button>

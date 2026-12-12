@@ -236,6 +236,7 @@ export const ar: Record<StringKey, string> = {
   'mt.split': 'قص',
   'mt.volume': 'الصوت',
   'mt.animations': 'أنيميشن',
+  'mt.aspect': 'مقاس الفيديو',
   'mt.transitions': 'انتقالات',
   'mt.delete': 'حذف',
   'mt.aiVideo': 'فيديو AI',
