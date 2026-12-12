@@ -486,6 +486,7 @@ export const en = {
   'ex.noteNoAudio': 'The audio encoder is unavailable here, so this file has no sound.',
   'ex.noteFrames': '{n} frames',
   'ex.noteAudio': '{hz} Hz, {ch} channel',
+  'ex.upscale': 'Upscaling: this project is {w}×{h}, so the picture will be stretched.',
   'ex.quality': 'Quality',
   'ex.frameRate': 'Frame rate',
   'ex.bitrate': 'Bitrate',

@@ -83,6 +83,15 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
     return { width: even(base.w * scale), height: even(base.h * scale) }
   }, [base, quality])
 
+  // rough file size from the bitrate the user picked: video plus 128 kbps of audio
+  const estimateMb = useMemo(() => {
+    const audioMbps = audio && !gif && !audioOnly ? 0.128 : 0
+    const total = (bitrateMbps + audioMbps) * dur
+    return Math.max(1, Math.round(total / 8))
+  }, [bitrateMbps, dur, audio, gif, audioOnly])
+  // a project smaller than the chosen size is being stretched, which softens the picture
+  const upscaling = quality !== 'source' && !audioOnly && !gif && dims.width > base.w + 1
+
   async function start() {
     setError(null)
     setResult(null)
@@ -128,7 +137,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
         <div>
           <div className="text-sm font-semibold text-white">{t('ex.title')}</div>
           <div dir="ltr" className="text-[11px] text-neutral-500">
-            {dims.width}×{dims.height} · {fps} fps · {dur.toFixed(1)}s
+            {dims.width}×{dims.height} · {fps} fps · {dur.toFixed(1)}s · ~{estimateMb} MB
           </div>
         </div>
         <button onClick={onClose} disabled={running} className="text-neutral-500 hover:text-white disabled:opacity-30" aria-label={t('ui.close')}>
@@ -158,6 +167,11 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
               options={['24', '25', '30', '50', '60'].map((f) => ({ value: f, label: `${f} fps` }))}
             />
             <Slider label={t('ex.bitrate')} min={2} max={80} step={1} value={bitrateMbps} onChange={setBitrateMbps} format={(v) => `${v}M`} />
+            {upscaling && (
+              <p className="mt-1 text-[10px] leading-snug text-amber-400/80">
+                {t('ex.upscale', { w: base.w, h: base.h })}
+              </p>
+            )}
             {quality === '2160' && (
               <p className="mt-1 text-[10px] leading-snug text-neutral-500">{t('ex.uhdNote')}</p>
             )}

@@ -487,6 +487,7 @@ export const ar: Record<StringKey, string> = {
   'ex.noteNoAudio': 'مفيش مُرمِّز صوت هنا، فالملف ده من غير صوت.',
   'ex.noteFrames': '{n} فريم',
   'ex.noteAudio': '{hz} هرتز، {ch} قناة',
+  'ex.upscale': 'تكبير: المشروع بدقة {w}×{h}، فالصورة هتتمدّد.',
   'ex.quality': 'الجودة',
   'ex.frameRate': 'معدل الإطارات',
   'ex.bitrate': 'البِتريت',
