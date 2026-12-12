@@ -123,20 +123,25 @@ function scratchCanvas(w: number, h: number): HTMLCanvasElement {
  * key out; then spill suppression pulls the key colour off whatever is left.
  */
 function applyChromaKey(
-  ctx: CanvasRenderingContext2D,
   el: CanvasImageSource,
+  sx: number,
+  sy: number,
+  sw: number,
+  sh: number,
   w: number,
   h: number,
   color: string,
   similarity: number,
   smoothness: number,
   spill = 0,
-) {
+): HTMLCanvasElement | null {
   const c = scratchCanvas(Math.max(2, Math.round(w)), Math.max(2, Math.round(h)))
   const g = c.getContext('2d', { willReadFrequently: true })
-  if (!g) return
+  if (!g) return null
   g.clearRect(0, 0, c.width, c.height)
-  g.drawImage(el, 0, 0, c.width, c.height)
+  // the clip's own crop rect, at the clip's own size: keying the whole element and
+  // stretching it would move the picture, not just cut the key colour out of it
+  g.drawImage(el, sx, sy, sw, sh, 0, 0, c.width, c.height)
   const data = g.getImageData(0, 0, c.width, c.height)
   const px = data.data
   const kr = parseInt(color.slice(1, 3), 16)
@@ -177,7 +182,7 @@ function applyChromaKey(
     }
   }
   g.putImageData(data, 0, 0)
-  ctx.drawImage(c, 0, 0, w, h)
+  return c
 }
 
 /** Mask path in frame coordinates, honouring rotation and inversion. */
@@ -431,9 +436,12 @@ function drawVisualInner(
   const mbOn = !!mb && mb.amount > 0.001 && !clip.chroma.enabled
   const drawIt = (source: CanvasImageSource) => {
     if (clip.chroma.enabled) {
-      applyChromaKey(
-        ctx,
+      const keyed = applyChromaKey(
         source,
+        cropX,
+        cropY,
+        cropW,
+        cropH,
         dw,
         dh,
         clip.chroma.color,
@@ -441,6 +449,7 @@ function drawVisualInner(
         clip.chroma.smoothness,
         clip.chroma.spill || 0,
       )
+      if (keyed) ctx.drawImage(keyed, -dw / 2, -dh / 2, dw, dh)
     } else if (mbOn && mb) {
       // a short trail of offset copies along the angle: the frame is drawn six
       // times at a sixth of the alpha, which reads as movement rather than fog
