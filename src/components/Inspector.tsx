@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { VELOCITY_PRESETS } from '../lib/velocity'
 import { Diamond, Trash2, Type, Music2, Film, Sticker as StickerIcon, Sparkles } from 'lucide-react'
 import ProjectPanel from './inspector/ProjectPanel'
 import HslPanel from './inspector/HslPanel'
@@ -47,6 +48,10 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
   const updateFilters = useEditor((s) => s.updateFilters)
   const updateTransform = useEditor((s) => s.updateTransform)
   const setTransition = useEditor((s) => s.setTransition)
+  const applyVelocity = useEditor((s) => s.applyVelocity)
+  const copyGrade = useEditor((s) => s.copyGrade)
+  const pasteGrade = useEditor((s) => s.pasteGrade)
+  const hasGrade = useEditor((s) => !!s.gradeClipboard)
   const addKeyframe = useEditor((s) => s.addKeyframe)
   const removeKeyframe = useEditor((s) => s.removeKeyframe)
   const clearKeyframes = useEditor((s) => s.clearKeyframes)
@@ -268,6 +273,14 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
         {!isLayer && clip.type === 'video' && <StabilizeSection clip={clip} asset={asset} />}
         {isLayer && <HslPanel clip={clip} />}
         <Section title={t('insp.filters')} defaultOpen={false} open={openSection === 'filters'} onToggle={() => setOpenSection('filters')} hideWhenClosed>
+          <div className="mb-2 flex gap-1">
+            <Btn size="sm" className="flex-1" onClick={() => copyGrade(clip.id)}>
+              {t('mt.copyGrade')}
+            </Btn>
+            <Btn size="sm" className="flex-1" disabled={!hasGrade} onClick={() => pasteGrade(clip.id)}>
+              {t('mt.pasteGrade')}
+            </Btn>
+          </div>
           {isLayer && <p className="mb-2 text-[10px] leading-relaxed text-neutral-500">{t('insp.adjustNote')}</p>}
           <FilterGrid src={asset?.thumbnail} current={clip.filters} onPick={(f) => updateFilters(clip.id, f)} />
           <Slider label={t('insp.bright')} min={0.2} max={2} step={0.01} value={clip.filters.brightness} onChange={(v) => updateFilters(clip.id, { brightness: v })} />
@@ -370,6 +383,14 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
       {!isLayer && clip.type !== 'text' && clip.type !== 'sticker' && clip.type !== 'image' && (
         <Section title={t('insp.speed')} open={openSection === 'speed'} onToggle={() => setOpenSection('speed')} hideWhenClosed>
           <Slider label={t('insp.speed')} min={0.1} max={10} step={0.05} value={clip.speed} onChange={(v) => updateClip(clip.id, { speed: v })} />
+          <div className="mb-1 mt-1 text-[11px] text-neutral-400">{t('mt.velocity')}</div>
+          <div className="mb-2 flex flex-wrap gap-1">
+            {VELOCITY_PRESETS.map((p) => (
+              <Btn key={p.id} size="sm" onClick={() => applyVelocity(clip.id, p.id)}>
+                {t(p.labelKey as any)}
+              </Btn>
+            ))}
+          </div>
           <div className="mb-1 mt-1 text-[11px] text-neutral-400">{t('insp.speedCurve')}</div>
           <div className="mb-2 flex flex-wrap gap-1">
             {(['none', 'rampUp', 'rampDown', 'slowMiddle', 'fastMiddle'] as const).map((c) => (

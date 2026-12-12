@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Activity, Music2 } from 'lucide-react'
 import type { Clip, MediaAsset } from '../../types'
 import { useEditor } from '../../store'
+import { VOICE_PRESETS } from '../../lib/voiceFx'
 import { detectBeats } from '../../lib/beats'
 import { decodeAudio } from '../../lib/media'
 import { Section, Slider, Toggle, Btn } from '../ui'
@@ -36,6 +37,29 @@ export default function AudioSection({ clip, asset }: { clip: Clip; asset?: Medi
         value={clip.enhance || 0}
         onChange={(v) => updateClip(clip.id, { enhance: v })}
       />
+      <div className="mb-1 mt-2 text-[11px] text-neutral-400">{t('mt.voiceFx')}</div>
+      <div className="mb-2 flex flex-wrap gap-1">
+        {VOICE_PRESETS.map((p) => (
+          <Btn
+            key={p.id}
+            size="sm"
+            active={(clip.voiceFx?.preset || 'none') === p.id}
+            onClick={() => updateClip(clip.id, { voiceFx: { preset: p.id, amount: clip.voiceFx?.amount ?? 1 } })}
+          >
+            {t(p.labelKey as any)}
+          </Btn>
+        ))}
+      </div>
+      {(clip.voiceFx?.preset || 'none') !== 'none' && (
+        <Slider
+          label={t('voice.amount')}
+          min={0}
+          max={1}
+          step={0.05}
+          value={clip.voiceFx?.amount ?? 1}
+          onChange={(v) => updateClip(clip.id, { voiceFx: { preset: clip.voiceFx!.preset, amount: v } })}
+        />
+      )}
       <Toggle label={t('insp.muteClip')} value={clip.muted} onChange={(v) => updateClip(clip.id, { muted: v })} />
       <Toggle label={t('insp.voiceTrack')} value={!!clip.voice} onChange={(v) => updateClip(clip.id, { voice: v })} />
       {!clip.voice && (
