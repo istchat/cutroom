@@ -67,10 +67,15 @@ export async function measureMasks(): Promise<MaskReport> {
     drawFrame(ctx, project, assets, pool, 0.5, scale)
     const row = Math.floor(H / 2)
     const d = ctx.getImageData(0, row, W, 1).data
+    // count the pixels that are part way between the frame and the clip, measured
+    // against the brightest pixel in the row so a dim asset cannot skew it
+    let top = 0
+    for (let x = 0; x < W; x++) top = Math.max(top, d[x * 4] + d[x * 4 + 1] + d[x * 4 + 2])
+    if (top <= 0) return 0
     let edge = 0
     for (let x = 0; x < W; x++) {
-      const v = d[x * 4] + d[x * 4 + 1] + d[x * 4 + 2]
-      if (v > 20 && v < 700) edge++
+      const v = (d[x * 4] + d[x * 4 + 1] + d[x * 4 + 2]) / top
+      if (v > 0.1 && v < 0.9) edge++
     }
     return edge
   }

@@ -25,11 +25,8 @@ export interface SpeedCurveReport {
   error?: string
 }
 
-const W = 160
-const H = 90
-
-function checksum(ctx: CanvasRenderingContext2D): number {
-  const d = ctx.getImageData(0, 0, W, H).data
+function checksum(ctx: CanvasRenderingContext2D, w: number, h: number): number {
+  const d = ctx.getImageData(Math.round(w * 0.25), Math.round(h * 0.25), Math.round(w * 0.5), Math.round(h * 0.5)).data
   let sum = 0
   for (let i = 0; i < d.length; i += 4) sum = (sum + d[i] * 3 + d[i + 1] * 5 + d[i + 2] * 7) % 1000003
   return sum
@@ -69,14 +66,14 @@ export async function measureSpeedCurve(): Promise<SpeedCurveReport> {
 
   const base = newProject('speed-curve')
   const track = base.tracks.find((t) => t.kind === 'video')!
+  const seed = mkClip({ trackId: track.id, type: 'image', name: 'gif', assetId: asset.id, start: 0, duration: DURATION })
+  const { w: FW, h: FH } = frameSize({ ...base, clips: [seed] })
   const canvas = document.createElement('canvas')
-  canvas.width = W
-  canvas.height = H
+  canvas.width = FW
+  canvas.height = FH
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   const pool = new ElementPool(false)
-  const img = pool.image(asset)
-  if (!img.complete) await new Promise<void>((r) => img.addEventListener('load', () => r(), { once: true }))
-  const scale = W / frameSize(base).w
+  const scale = 1
 
   const curves: SpeedCurveReport['curves'] = []
   for (const curve of CURVES) {
@@ -89,7 +86,7 @@ export async function measureSpeedCurve(): Promise<SpeedCurveReport> {
     const sourceAt = [0.1, 0.25, 0.5, 0.75, 0.95].map((t) => Math.round(sourceTime(clip, t) * 1000) / 1000)
     const checksums = [0.25, 0.5].map((t) => {
       drawFrame(ctx, project, assets, pool, t, scale)
-      return checksum(ctx)
+      return checksum(ctx, FW, FH)
     })
     curves.push({ curve, sourceAt, checksums })
   }
