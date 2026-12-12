@@ -28,6 +28,18 @@ function oldShapeProject(): Project {
 }
 
 export async function measureKfCompat() {
+  try {
+    return await run()
+  } catch (e: any) {
+    const report = { ok: false, error: String(e && e.message ? e.message : e) }
+    ;(window as unknown as Record<string, unknown>).__kfCompatReport = report
+    // eslint-disable-next-line no-console
+    console.log('KF_COMPAT ' + JSON.stringify(report))
+    return report
+  }
+}
+
+async function run() {
   const id = 'proj-compat-fixture'
   const old = oldShapeProject()
   old.id = id
