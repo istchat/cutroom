@@ -249,6 +249,8 @@ export const ar: Record<StringKey, string> = {
   'mt.filters': 'فلاتر',
   'mt.split': 'قص',
   'mt.volume': 'الصوت',
+  'mt.keyframes': 'الكي فريمات',
+  'mt.noKeyframes': 'لا توجد كي فريمات بعد. حرّك المؤشر وأضف واحد.',
   'mt.animations': 'أنيميشن',
   'mt.aspect': 'مقاس الفيديو',
   'mt.transitions': 'انتقالات',

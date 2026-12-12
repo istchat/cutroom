@@ -248,6 +248,8 @@ export const en = {
   'mt.filters': 'Filters',
   'mt.split': 'Split',
   'mt.volume': 'Volume',
+  'mt.keyframes': 'Keyframes',
+  'mt.noKeyframes': 'No keyframes yet. Park the playhead and add one.',
   'mt.animations': 'Animations',
   'mt.aspect': 'Aspect ratio',
   'mt.transitions': 'Transitions',
