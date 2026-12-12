@@ -265,7 +265,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
 
       {/* timeline */}
       <div className="min-h-0 flex-1 overflow-hidden" dir="ltr">
-        <Timeline compact bare />
+        <Timeline compact bare sheetOpen={!!tool || !!sheet} />
       </div>
 
       {/* inline add rows */}

@@ -62,7 +62,7 @@ interface Drag {
   moved: boolean
 }
 
-export default function Timeline({ compact = false, bare = false }: { compact?: boolean; bare?: boolean }) {
+export default function Timeline({ compact = false, bare = false, sheetOpen = false }: { compact?: boolean; bare?: boolean; sheetOpen?: boolean }) {
   const t = useT()
   const project = useEditor((s) => s.project)
   const zoom = useEditor((s) => s.zoom)
@@ -394,7 +394,7 @@ export default function Timeline({ compact = false, bare = false }: { compact?: 
                       >
                         {asset?.thumbnail && clip.type !== 'audio' && (
                           <div
-                            className={`absolute inset-0 ${compact ? 'opacity-70' : 'opacity-25'}`}
+                            className={`absolute inset-0 ${compact ? 'opacity-70' : 'opacity-40'}`}
                             style={{ backgroundImage: `url(${asset.thumbnail})`, backgroundSize: 'auto 100%', backgroundRepeat: 'repeat-x' }}
                           />
                         )}
@@ -457,7 +457,7 @@ export default function Timeline({ compact = false, bare = false }: { compact?: 
           >
             <Plus size={11} /> {t('tl.track')}
           </button>
-          {activeTrackObj && (
+          {activeTrackObj && !sheetOpen && (
             <div className="flex min-w-0 items-center gap-0.5 rounded-full bg-ink-850 px-1.5 py-1">
               <span className="max-w-[64px] truncate text-[10px] text-neutral-400">{t(TRACK_LABEL[activeTrackObj.kind] as any)}</span>
               {activeTrackObj.kind !== 'text' && activeTrackObj.kind !== 'sticker' && (
