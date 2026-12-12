@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Play, Pause, SkipBack, SkipForward, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react'
 import { useEditor, projectDuration, activeClipOnTrack } from '../store'
 import type { Clip } from '../types'
@@ -6,6 +6,7 @@ import { frameSize } from '../types'
 import { ElementPool } from '../lib/elements'
 import { drawFrame, sourceTime } from '../lib/render'
 import TransformOverlay from './preview/TransformOverlay'
+import { clipAtPoint } from '../lib/hitTest'
 import { formatTime } from '../lib/media'
 import { useT } from '../i18n'
 
@@ -26,6 +27,7 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
   const playing = useEditor((s) => s.playing)
   const setTime = useEditor((s) => s.setTime)
   const setPlaying = useEditor((s) => s.setPlaying)
+  const setSelected = useEditor((s) => s.setSelected)
   const selectedId = useEditor((s) => s.selectedId)
   const selectedClip = project.clips.find((c) => c.id === selectedId) || null
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -172,26 +174,38 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
     }
   }, [playing, draw])
 
-  // the drag handles sit on the canvas, so they follow its measured box
+  // the drag handles sit on the canvas, so they follow its measured box. This
+  // re-measures on every frame change as well: a layout that settles after mount
+  // used to leave the handles missing on the desktop shell.
+  const measureBox = useCallback(() => {
+    const canvas = canvasRef.current
+    const stage = stageRef.current
+    if (!canvas || !stage) return
+    const c = canvas.getBoundingClientRect()
+    const st = stage.getBoundingClientRect()
+    if (!c.width || !c.height) return
+    setBox((prev) => {
+      const next = { left: c.left - st.left, top: c.top - st.top, width: c.width, height: c.height }
+      if (prev && Math.abs(prev.left - next.left) < 0.5 && Math.abs(prev.top - next.top) < 0.5 && Math.abs(prev.width - next.width) < 0.5 && Math.abs(prev.height - next.height) < 0.5) return prev
+      return next
+    })
+  }, [])
+  useLayoutEffect(() => {
+    measureBox()
+  })
   useEffect(() => {
     const canvas = canvasRef.current
     const stage = stageRef.current
     if (!canvas || !stage) return
-    const measure = () => {
-      const c = canvas.getBoundingClientRect()
-      const s = stage.getBoundingClientRect()
-      setBox({ left: c.left - s.left, top: c.top - s.top, width: c.width, height: c.height })
-    }
-    measure()
-    const ro = new ResizeObserver(measure)
+    const ro = new ResizeObserver(() => measureBox())
     ro.observe(canvas)
     ro.observe(stage)
-    window.addEventListener('resize', measure)
+    window.addEventListener('resize', measureBox)
     return () => {
       ro.disconnect()
-      window.removeEventListener('resize', measure)
+      window.removeEventListener('resize', measureBox)
     }
-  }, [])
+  }, [measureBox])
 
   const step = (frames: number) => {
     const st = useEditor.getState()
@@ -209,7 +223,21 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
             : 'relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2 md:p-3'
         }
       >
-        <div ref={stageRef} className={compact ? 'relative flex h-full min-h-0 w-full items-center justify-center' : 'relative flex h-full w-full items-center justify-center'}>
+        <div
+          ref={stageRef}
+          onPointerDown={(e) => {
+            // a tap on the picture picks the clip under it; a tap on empty frame
+            // clears the selection, which is what a person expects from a canvas
+            if ((e.target as HTMLElement).dataset?.handle) return
+            if (!box) return
+            const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+            const fx = ((e.clientX - r.left - box.left) / box.width) * w
+            const fy = ((e.clientY - r.top - box.top) / box.height) * h
+            if (fx < 0 || fy < 0 || fx > w || fy > h) return
+            const hit = clipAtPoint(project, fx, fy)
+            setSelected(hit ? hit.id : null)
+          }}
+          className={compact ? 'relative flex h-full min-h-0 w-full items-center justify-center' : 'relative flex h-full w-full items-center justify-center'}>
           <canvas
             ref={canvasRef}
             className={`${compact ? 'max-h-full rounded-md border border-ink-800' : 'max-h-full rounded-xl border-2 border-accent/70'} max-w-full bg-black shadow-lg`}
