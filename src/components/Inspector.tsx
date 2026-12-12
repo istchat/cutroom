@@ -231,6 +231,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
               <div key={side} className="mb-1.5">
                 <div className="mb-1 text-[10px] text-neutral-500">{t(side === 'in' ? 'anim.in' : 'anim.out')}</div>
                 <AnimationPicker
+                  src={asset?.thumbnail}
                   onPick={(id) => {
                     const spec = ANIM_BY_ID.get(id)
                     if (spec) updateClip(clip.id, { keyframes: animationKeyframes(clip, spec, side) })
@@ -307,7 +308,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
 
       {isVisual && clip.type !== 'text' && clip.type !== 'sticker' && (
         <>
-        <EffectsSection clip={clip} onChange={(effect) => updateClip(clip.id, { effect })} />
+        <EffectsSection clip={clip} src={asset?.thumbnail} onChange={(effect) => updateClip(clip.id, { effect })} />
         <Section title={t('insp.wheels')} defaultOpen={false} open={openSection === 'wheels'} onToggle={() => setOpenSection('wheels')} hideWhenClosed>
           <ColorWheels value={clip.wheels} onChange={(wheels) => updateClip(clip.id, { wheels })} />
         </Section>

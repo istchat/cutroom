@@ -17,7 +17,7 @@ export default function FilterGrid({
 }) {
   const t = useT()
   return (
-    <div className="mb-2 max-h-[44vh] w-full overflow-x-hidden overflow-y-auto pe-0.5">
+    <div className="mb-2 w-full">
       {FILTER_GROUPS.map((group) => (
         <div key={group.key} className="mb-2 last:mb-0">
           <div className="mb-1 text-[10px] uppercase tracking-wide text-neutral-500">{t(group.key)}</div>

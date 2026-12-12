@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import React, { useEffect, useRef, useState } from 'react'
+import { Loader2, Play, Square } from 'lucide-react'
 import { useEditor } from '../../store'
 import { useT } from '../../i18n'
 import { Field } from './panels'
@@ -49,6 +49,40 @@ export function SoundFxPanel() {
   const addClipFromAsset = useEditor((s) => s.addClipFromAsset)
   const [busy, setBusy] = useState<SfxId | null>(null)
   const [done, setDone] = useState<string | null>(null)
+  const [playing, setPlaying] = useState<SfxId | null>(null)
+  const player = useRef<HTMLAudioElement | null>(null)
+  const urls = useRef<Map<SfxId, string>>(new Map())
+
+  // one sound at a time, and every blob released when the panel goes away
+  useEffect(() => {
+    return () => {
+      player.current?.pause()
+      player.current = null
+      for (const url of urls.current.values()) URL.revokeObjectURL(url)
+      urls.current.clear()
+    }
+  }, [])
+
+  function preview(id: SfxId) {
+    if (player.current) {
+      player.current.pause()
+      player.current = null
+    }
+    if (playing === id) {
+      setPlaying(null)
+      return
+    }
+    let url = urls.current.get(id)
+    if (!url) {
+      url = URL.createObjectURL(makeSfx(id))
+      urls.current.set(id, url)
+    }
+    const el = new Audio(url)
+    el.onended = () => setPlaying((cur) => (cur === id ? null : cur))
+    el.onerror = () => setPlaying((cur) => (cur === id ? null : cur))
+    void el.play().then(() => setPlaying(id)).catch(() => setPlaying(null))
+    player.current = el
+  }
 
   async function add(id: SfxId) {
     if (busy) return
@@ -70,17 +104,30 @@ export function SoundFxPanel() {
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-2 p-3">
+      <div className="grid grid-cols-2 gap-2 p-3">
         {SFX_LIST.map((s) => (
-          <button
-            key={s.id}
-            onClick={() => add(s.id)}
-            disabled={!!busy}
-            className="flex h-16 flex-col items-center justify-center gap-1 rounded-lg border border-ink-700 bg-ink-800 text-[11px] text-neutral-200 active:border-accent disabled:opacity-50"
-          >
-            {busy === s.id ? <Loader2 size={16} className="animate-spin" /> : <span className="text-[15px]">♪</span>}
-            {t(s.labelKey as any)}
-          </button>
+          <div key={s.id} className="flex items-center gap-2 rounded-lg border border-ink-700 bg-ink-800 p-1.5">
+            <button
+              onClick={() => preview(s.id)}
+              aria-label={playing === s.id ? t('stock.pause') : t('stock.play')}
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                playing === s.id ? 'bg-accent text-black' : 'bg-ink-700 text-neutral-200'
+              }`}
+            >
+              {playing === s.id ? <Square size={11} /> : <Play size={12} />}
+            </button>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[11px] text-neutral-200">{t(s.labelKey as any)}</div>
+              <button
+                onClick={() => add(s.id)}
+                disabled={!!busy}
+                className="mt-0.5 flex items-center gap-1 text-[10px] text-accent disabled:opacity-50"
+              >
+                {busy === s.id && <Loader2 size={10} className="animate-spin" />}
+                {t('mt.sfxAdd')}
+              </button>
+            </div>
+          </div>
         ))}
       </div>
       {done && <div className="px-3 pb-3 text-[10px] text-emerald-400">{done}</div>}

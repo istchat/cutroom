@@ -3,7 +3,7 @@ import {
   Scissors, Music, Type, Sparkles, Layers, Captions, SlidersHorizontal, Volume2, Wand2, Trash2,
   Maximize2, Crop, Gauge, Copy, Repeat, EyeOff, Mic, Download, AudioLines, Disc3, Square,
   Contrast, Droplet, Sun, Palette, RotateCw, Eraser, Film, Image as ImageIcon, Users, ArrowLeftRight,
-  Snowflake, Unlink, ScanFace, Waves, SplitSquareHorizontal, ImagePlus, Wind,
+  Snowflake, Unlink, ScanFace, Waves, SplitSquareHorizontal, ImagePlus, Wind, Blend,
 } from 'lucide-react'
 
 /**
@@ -43,6 +43,7 @@ export const TOOLS: Tool[] = [
   { id: 'split', labelKey: 'mt.split', icon: SplitSquareHorizontal, status: 'ready', row: 'clip' },
   { id: 'volume', labelKey: 'mt.volume', icon: Volume2, status: 'ready', row: 'clip' },
   { id: 'animations', labelKey: 'mt.animations', icon: Wand2, status: 'ready', row: 'clip' },
+  { id: 'transitions', labelKey: 'mt.transitions', icon: Blend, status: 'ready', row: 'clip' },
   { id: 'clipEffects', labelKey: 'mt.effects', icon: Sparkles, status: 'ready', row: 'clip' },
   { id: 'delete', labelKey: 'mt.delete', icon: Trash2, status: 'ready', row: 'clip' },
   { id: 'aiVideo', labelKey: 'mt.aiVideo', icon: Sparkles, status: 'ai', row: 'clip', blockedBy: 'paid generative video model' },
@@ -100,7 +101,7 @@ export const TOOLS: Tool[] = [
 
 export const ROWS: Record<ToolRow, string[]> = {
   main: ['edit', 'audio', 'text', 'effects', 'overlay', 'captions', 'filters'],
-  clip: ['split', 'volume', 'toEdit', 'toAdjust', 'animations', 'clipEffects', 'delete'],
+  clip: ['split', 'volume', 'toEdit', 'toAdjust', 'animations', 'transitions', 'clipEffects', 'delete'],
   edit: ['transform', 'reframe', 'stabilize', 'cameraTrack', 'extractAudio', 'enhanceVoice', 'translator', 'freeze', 'reverse', 'mask', 'unlink'],
   adjust: ['adjust', 'light', 'opacity', 'motionBlur', 'retouch', 'quality', 'speed', 'crop', 'replace', 'duplicate', 'overlayClip'],
   ai: [],

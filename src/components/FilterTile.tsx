@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import type { Filters } from '../types'
 import { applyGrade, filtersCss } from '../lib/render'
+import { PREVIEW_PHOTO } from './PreviewCard'
 
 const cache = new Map<string, HTMLImageElement>()
 
@@ -51,15 +52,14 @@ export default function FilterTile({
       applyGrade(ctx, filters, w, h, 1, img ? { el: img, sx: 0, sy: 0, sw: img.naturalWidth, sh: img.naturalHeight, dx: -w / 2, dy: -h / 2, dw: w, dh: h } : undefined)
       ctx.restore()
     }
-    if (!src) {
-      paint()
-      return
-    }
-    let img = cache.get(src)
+    // a real photograph when the clip has no frame yet, so every look is shown
+    // on the same picture and the differences between them read
+    const url = src && src.length > 0 ? src : PREVIEW_PHOTO
+    let img = cache.get(url)
     if (!img) {
       img = new Image()
-      img.src = src
-      cache.set(src, img)
+      img.src = url
+      cache.set(url, img)
     }
     if (img.complete) paint(img)
     else {

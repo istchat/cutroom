@@ -52,7 +52,7 @@ export default function ToolSheet({
             <Check size={18} />
           </button>
         </div>
-        <div className="h-[calc(100%-2.75rem)] overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">{children}</div>
+        <div className="h-[calc(100%-2.75rem)] overflow-y-auto overscroll-contain pb-[calc(env(safe-area-inset-bottom)+4.5rem)]">{children}</div>
       </div>
     </div>
   )

@@ -4,6 +4,7 @@ import { useEditor } from '../../store'
 import { useT } from '../../i18n'
 import FilterGrid from '../inspector/FilterGrid'
 import AnimationPicker from '../inspector/AnimationPicker'
+import TransitionPicker from '../inspector/TransitionPicker'
 import EffectsSection from '../inspector/EffectsSection'
 import ReframeSection from '../inspector/ReframeSection'
 import StabilizeSection from '../inspector/StabilizeSection'
@@ -202,22 +203,45 @@ export function FiltersPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }
   )
 }
 
-export function AnimationsPanel({ clip }: { clip: Clip }) {
+export function AnimationsPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
   const t = useT()
   const updateClip = useEditor((s) => s.updateClip)
+  const current = (clip as any).animation?.id as string | undefined
   return (
     <div className="px-3 py-2">
       <div className="mb-1 text-[11px] text-neutral-400">{t('mt.animations')}</div>
-      <AnimationPicker onPick={(id) => updateClip(clip.id, { animation: { id, amount: 1 } } as any)} />
+      <AnimationPicker
+        src={asset?.thumbnail}
+        activeId={current}
+        onPick={(id) => updateClip(clip.id, { animation: { id, amount: 1 } } as any)}
+      />
     </div>
   )
 }
 
-export function EffectsPanel({ clip }: { clip: Clip }) {
+export function TransitionsPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
+  const t = useT()
+  const setTransition = useEditor((s) => s.setTransition)
+  const current = clip.transitionIn?.type || 'none'
+  return (
+    <div className="px-3 py-2">
+      <div className="mb-1 text-[11px] text-neutral-400">{t('mt.transitions')}</div>
+      <TransitionPicker
+        value={current}
+        src={asset?.thumbnail}
+        onPick={(id) =>
+          setTransition(clip.id, 'in', id ? { type: id, duration: clip.transitionIn?.duration || 0.5 } : null)
+        }
+      />
+    </div>
+  )
+}
+
+export function EffectsPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
   const updateClip = useEditor((s) => s.updateClip)
   return (
     <div className="px-3 py-2">
-      <EffectsSection clip={clip} onChange={(effect) => updateClip(clip.id, { effect })} alwaysOpen />
+      <EffectsSection clip={clip} src={asset?.thumbnail} onChange={(effect) => updateClip(clip.id, { effect })} alwaysOpen />
     </div>
   )
 }

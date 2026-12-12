@@ -13,7 +13,7 @@ import ToolSheet from './ToolSheet'
 import { toolsForRow, type ToolRow } from './tools'
 import {
   VolumePanel, SpeedPanel, OpacityPanel, TransformPanel, AdjustPanel, FiltersPanel,
-  AnimationsPanel, EffectsPanel, ReframeToolPanel, StabilizeToolPanel,
+  AnimationsPanel, TransitionsPanel, EffectsPanel, ReframeToolPanel, StabilizeToolPanel,
 } from './panels'
 import { CropPanel, LightPanel, MotionBlurPanel, RetouchPanel, QualityPanel, MaskPanel } from './panelsLook'
 import { ReplacePanel, SoundFxPanel, CameraMovePanel, TranslatorPanel } from './panelsSource'
@@ -100,7 +100,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
     if (id === 'reverse') { if (clip) updateClip(clip.id, { reverse: !clip.reverse }); setTool(null); return }
     if (id === 'sounds') { setSheet('sounds'); setTool(null); return }
     if (id === 'record') { setDialog('record'); setTool(null); return }
-    if (id === 'animations' || id === 'clipEffects' || id === 'volume' || id === 'transform' || id === 'adjust' ||
+    if (id === 'animations' || id === 'transitions' || id === 'clipEffects' || id === 'volume' || id === 'transform' || id === 'adjust' ||
         id === 'filters' || id === 'opacity' || id === 'speed' || id === 'reframe' || id === 'stabilize' ||
         id === 'enhanceVoice' || id === 'crop' || id === 'light' || id === 'motionBlur' || id === 'retouch' ||
         id === 'quality' || id === 'replace' || id === 'soundFx' || id === 'cameraTrack' || id === 'translator') {
