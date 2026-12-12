@@ -146,6 +146,7 @@ export const en = {
   'insp.line': 'Line',
   'insp.spacing': 'Spacing',
   'insp.stroke': 'Stroke',
+  'insp.curve': 'Curve',
   'insp.strokeW': 'Stroke w',
   'insp.box': 'Box',
   'insp.padding': 'Padding',

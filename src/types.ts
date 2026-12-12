@@ -54,6 +54,8 @@ export interface TextProps {
   align: 'left' | 'center' | 'right'
   lineHeight: number
   letterSpacing: number
+  /** bend the line along an arc, -100 to 100; Arabic is left straight because per-letter drawing breaks its joins */
+  curve?: number
   strokeColor: string
   strokeWidth: number
   backgroundColor: string

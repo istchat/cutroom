@@ -147,6 +147,7 @@ export const ar: Record<StringKey, string> = {
   'insp.line': 'تباعد السطور',
   'insp.spacing': 'تباعد الحروف',
   'insp.stroke': 'الحدود',
+  'insp.curve': 'انحناء',
   'insp.strokeW': 'سُمك الحدود',
   'insp.box': 'الخلفية',
   'insp.padding': 'الهوامش',

@@ -119,6 +119,9 @@ export function TextPanel({ clip }: { clip: Clip }) {
           className="h-10 w-full rounded-lg border border-ink-700 bg-transparent"
         />
       </Field>
+      <Field label={t('insp.curve')} value={`${text.curve ?? 0}`}>
+        <Slider min={-100} max={100} step={5} value={text.curve ?? 0} onChange={(v) => updateText(clip.id, { curve: v })} />
+      </Field>
       <Field label={t('insp.strokeW')} value={`${text.strokeWidth}`}>
         <Slider min={0} max={30} step={1} value={text.strokeWidth} onChange={(v) => updateText(clip.id, { strokeWidth: v })} />
       </Field>

@@ -310,9 +310,49 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: n
   })
   ctx.scale(totalScale, totalScale)
   ctx.globalAlpha *= (t.opacity ?? 1) * (opts.alpha ?? 1)
+  const curve = text.curve ?? 0
   let y = -totalH / 2 + lh / 2
   for (const line of lines) {
     ctx.direction = textDirection(line)
+    if (curve !== 0 && !rtl) {
+      // one glyph at a time along a circular arc, so the baseline bends rather than the box
+      const chars = [...line]
+      const widths = chars.map((c) => ctx.measureText(c).width)
+      const total = widths.reduce((a, b) => a + b, 0) || 1
+      const arc = (curve / 100) * Math.PI
+      const R = total / arc
+      const prevAlign: CanvasTextAlign = ctx.textAlign
+      ctx.textAlign = 'center'
+      let acc = 0
+      for (let i = 0; i < chars.length; i++) {
+        const mid = acc + widths[i] / 2
+        acc += widths[i]
+        const th = (mid / total - 0.5) * arc
+        ctx.save()
+        ctx.translate(R * Math.sin(th), y + R * Math.cos(th) - R)
+        ctx.rotate(th)
+        if (text.shadow) {
+          ctx.shadowColor = 'rgba(0,0,0,0.65)'
+          ctx.shadowBlur = fontSize * 0.18
+          ctx.shadowOffsetY = fontSize * 0.06
+        }
+        if (text.strokeWidth > 0) {
+          ctx.lineWidth = text.strokeWidth
+          ctx.strokeStyle = text.strokeColor
+          ctx.lineJoin = 'round'
+          ctx.strokeText(chars[i], 0, 0)
+        }
+        ctx.shadowColor = 'transparent'
+        ctx.shadowBlur = 0
+        ctx.shadowOffsetY = 0
+        ctx.fillStyle = text.color
+        ctx.fillText(chars[i], 0, 0)
+        ctx.restore()
+      }
+      ctx.textAlign = prevAlign
+      y += lh
+      continue
+    }
     const w = ctx.measureText(line).width
     if (text.backgroundColor && text.backgroundColor !== 'transparent') {
       ctx.fillStyle = text.backgroundColor
