@@ -405,7 +405,11 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
                   }
                   return null
                 })()
-                if (under) setSelected(under.id)
+                if (under) {
+                  // switching the target must not close the tool the user is in
+                  pendingTool.current = openTool.id
+                  setSelected(under.id)
+                }
               }}
             />
           )}
