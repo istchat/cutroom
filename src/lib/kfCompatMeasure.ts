@@ -40,12 +40,13 @@ export async function measureKfCompat() {
     const tr = transformAt(c, t)
     return { t, x: +tr.x.toFixed(2), scale: +tr.scale.toFixed(2), opacity: +tr.opacity.toFixed(2), rotation: +tr.rotation.toFixed(1) }
   }
-  const samples = [1, 1.5, 2, 3, 5].map(sample)
+  const samples = [1, 1.5, 2, 3, 4, 5].map(sample)
   const expected = [
     { t: 1, x: -100, scale: 1, opacity: 1, rotation: 0 },
     { t: 1.5, x: -50, scale: 1.25, opacity: 0.88, rotation: 0 },
     { t: 2, x: 0, scale: 1.5, opacity: 0.75, rotation: 0 },
-    { t: 3, x: 50, scale: 1.75, opacity: 0.63, rotation: 0 },
+    { t: 3, x: 100, scale: 2, opacity: 0.5, rotation: 0 },
+    { t: 4, x: 50, scale: 1.5, opacity: 0.75, rotation: 45 },
     { t: 5, x: 0, scale: 1, opacity: 1, rotation: 90 },
   ]
   const drift = samples.map((s, i) => ({
