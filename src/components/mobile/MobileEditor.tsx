@@ -292,6 +292,9 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   }
 
   const openTool = tool ? toolsForRow(row).find((x) => x.id === tool) || null : null
+  // the clip a tool will actually act on: beats and the voice changer follow the
+  // audio clip under the playhead, everything else follows the selection first
+  const actingClip = (id: string) => (id === 'beats' ? beatsClip : id === 'voiceFx' ? voiceClip : target)
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-ink-950">
@@ -448,9 +451,9 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         <ToolSheet title={t(openTool.labelKey as any)} onClose={() => setTool(null)} tall={['filters', 'adjust', 'replace', 'soundFx', 'cameraTrack', 'translator', 'animations', 'transitions', 'clipEffects', 'effects', 'canvas'].includes(openTool.id)}>
           {(openTool.id === 'beats' ? beatsClip : target) && !['quality', 'soundFx', 'translator', 'canvas'].includes(openTool.id) && (
             <TargetStrip
-              clip={(openTool.id === 'beats' ? beatsClip : target)!}
+              clip={actingClip(openTool.id)!}
               fromPlayhead={(() => {
-                const acting = (openTool.id === 'beats' ? beatsClip : target)
+                const acting = actingClip(openTool.id)
                 return !!acting && acting.id !== clip?.id
               })()}
               playhead={time}
