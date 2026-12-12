@@ -397,18 +397,27 @@ export const useEditor = create<EditorState>((set, get) => {
         const c = findClip(p, id)
         if (!c) return
         c.trackId = trackId
-        c.start = Math.max(0, start)
-        const end = c.start + c.duration
-        // everything the dropped clip now covers moves to its right edge, in order,
-        // so nothing overlaps and nothing is lost
+        // magnetic: a clip never sits inside one that already starts before it; it
+        // slides to that clip's end instead, then pushes what it lands on
+        let s = Math.max(0, start)
+        for (let guard = 0; guard < 50; guard++) {
+          const blocker = p.clips.find(
+            (x) => x.trackId === trackId && x.id !== id && x.start < s - 0.001 && x.start + x.duration > s + 0.001,
+          )
+          if (!blocker) break
+          s = blocker.start + blocker.duration
+        }
+        c.start = s
         const later = p.clips
-          .filter((x) => x.trackId === trackId && x.id !== id && x.start >= c.start - 0.001 && x.start < end - 0.001)
+          .filter((x) => x.trackId === trackId && x.id !== id && x.start >= s - 0.001)
           .sort((a, b) => a.start - b.start)
-        let cursor = end
+        let cursor = s + c.duration
         for (const x of later) {
-          if (x.start < cursor) {
+          if (x.start < cursor - 0.001) {
             x.start = cursor
             cursor = x.start + x.duration
+          } else {
+            cursor = Math.max(cursor, x.start + x.duration)
           }
         }
       })

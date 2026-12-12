@@ -140,7 +140,20 @@ export default function Timeline({
   const [scrollLeft, setScrollLeft] = useState(0)
   const dragRef = useRef<Drag | null>(null)
   const dur = projectDuration(project)
-  const contentWidth = Math.max(900, Math.ceil((dur + 20) * zoom))
+  // the strip is exactly as wide as it needs to be: the project plus a short tail
+  // for the end-of-track add control, and never narrower than the visible strip
+  const [stripW, setStripW] = useState(0)
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const measure = () => setStripW(el.clientWidth)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const TAIL_PX = 140
+  const contentWidth = Math.max(stripW || 900, Math.ceil(dur * zoom) + TAIL_PX)
 
   dragRef.current = drag
 
@@ -368,8 +381,8 @@ export default function Timeline({
           <button
             onClick={() => {
               const el = scrollRef.current
-              const span = Math.max(1, dur)
-              const room = Math.max(120, (el?.clientWidth || 360) - 24)
+              const span = Math.max(0.5, dur)
+              const room = Math.max(80, (el?.clientWidth || stripW || 360) - 24 - TAIL_PX)
               setZoom(room / span)
               if (el) el.scrollLeft = 0
             }}
