@@ -18,6 +18,7 @@ export function Slider({
   step = 0.01,
   onChange,
   format,
+  trailing,
 }: {
   label?: string
   value: number
@@ -26,6 +27,8 @@ export function Slider({
   step?: number
   onChange: (v: number) => void
   format?: (v: number) => string
+  /** a small control that belongs to this row, such as a keyframe button */
+  trailing?: React.ReactNode
 }) {
   return (
     <Row label={label}>
@@ -49,6 +52,7 @@ export function Slider({
         }}
       />
       {format && <span className="w-8 text-[10px] text-neutral-500">{format(value)}</span>}
+      {trailing}
     </Row>
   )
 }

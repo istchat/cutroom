@@ -54,23 +54,20 @@ export default function AnimatedSlider({
     updateClip(clip.id, { anim: putKeyframe(clip, path, { time: local, value, ease: 'inOut' }) })
   }
 
-  return (
-    <div className="flex items-end gap-1">
-      <div className="min-w-0 flex-1">
-        <Slider label={label} min={min} max={max} step={step} value={value} onChange={setValue} />
-      </div>
-      <button
-        onClick={toggleKey}
-        title={keyed ? 'Remove keyframe' : 'Add keyframe'}
-        aria-label={keyed ? 'remove-keyframe' : 'add-keyframe'}
-        data-keyed={keyed ? '1' : '0'}
-        data-animated={animated ? '1' : '0'}
-        className={`mb-1.5 rounded p-1 ${keyed ? 'text-accent' : animated ? 'text-neutral-300' : 'text-neutral-600 hover:text-neutral-300'}`}
-      >
-        <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden>
-          <path d="M6 1 11 6 6 11 1 6z" fill={keyed ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.2" />
-        </svg>
-      </button>
-    </div>
+  const diamond = (
+    <button
+      onClick={toggleKey}
+      title={keyed ? 'Remove keyframe' : 'Add keyframe'}
+      aria-label={keyed ? 'remove-keyframe' : 'add-keyframe'}
+      data-keyed={keyed ? '1' : '0'}
+      data-animated={animated ? '1' : '0'}
+      className={`rounded p-1 ${keyed ? 'text-accent' : animated ? 'text-neutral-300' : 'text-neutral-600 hover:text-neutral-300'}`}
+    >
+      <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden>
+        <path d="M6 1 11 6 6 11 1 6z" fill={keyed ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.2" />
+      </svg>
+    </button>
   )
+
+  return <Slider label={label} min={min} max={max} step={step} value={value} onChange={setValue} trailing={diamond} />
 }
