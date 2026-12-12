@@ -339,12 +339,14 @@ export default function Timeline({
     const steps = [0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600]
     const step = steps.find((s) => s * zoom >= 64) || 600
     const ticks: { t: number; label: string; major: boolean }[] = []
-    const end = Math.max(dur + 20, 30)
+    // the ruler stops at the strip edge: a ruler wider than the content would make
+    // the strip scroll even when everything fits
+    const end = Math.max(dur, (contentWidth - 32) / zoom)
     for (let t = 0; t <= end; t += step) {
       ticks.push({ t, label: formatTime(t, false), major: true })
     }
     return ticks
-  }, [zoom, dur])
+  }, [zoom, dur, contentWidth])
 
   const seekFromEvent = (clientX: number, target: HTMLElement) => {
     const rect = target.getBoundingClientRect()
