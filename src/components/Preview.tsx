@@ -183,13 +183,22 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
   return (
     <div className="flex h-full min-h-0 flex-col bg-ink-950">
       <div
+        onPointerDown={(e) => {
+          if (e.target === e.currentTarget) setSelected(null)
+        }}
         className={
           compact
             ? 'relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2'
             : 'relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2 md:p-3'
         }
       >
-        <div className={compact ? 'relative flex h-full min-h-0 w-full items-center justify-center' : 'relative flex h-full w-full items-center justify-center'}>
+        <div
+          onPointerDown={(e) => {
+            // a tap on the black around the picture clears the selection
+            if (e.target === e.currentTarget) setSelected(null)
+          }}
+          className={compact ? 'relative flex h-full min-h-0 w-full items-center justify-center' : 'relative flex h-full w-full items-center justify-center'}
+        >
           <div
             className="relative max-w-full"
             style={{ aspectRatio: `${w} / ${h}`, width: '100%', maxHeight: '100%' }}
