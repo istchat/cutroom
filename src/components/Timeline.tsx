@@ -156,11 +156,13 @@ export default function Timeline({
   const fitToWidth = useCallback(() => {
     const el = scrollRef.current
     const span = Math.max(0.5, projectDuration(useEditor.getState().project))
-    const room = Math.max(80, (el?.clientWidth || stripW || 360) - 24 - TAIL_PX)
+    const room = Math.max(80, (el?.clientWidth || stripW || 360) - headerW - 24 - TAIL_PX)
     useEditor.getState().setZoom(room / span)
     if (el) el.scrollLeft = 0
-  }, [stripW])
-  const contentWidth = Math.max(stripW || 900, Math.ceil(dur * zoom) + TAIL_PX)
+  }, [stripW, headerW])
+  // the track-header column lives inside the same box, so it has to come out of the
+  // budget or the strip always scrolls by its width
+  const contentWidth = Math.max((stripW || 900) - headerW, Math.ceil(dur * zoom) + TAIL_PX)
 
   dragRef.current = drag
 
