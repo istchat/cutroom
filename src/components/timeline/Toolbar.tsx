@@ -18,6 +18,7 @@ export default function Toolbar({
   selectMode,
   setSelectMode,
   zoom,
+  onFit,
   setZoom,
 }: {
   compact: boolean
@@ -28,6 +29,7 @@ export default function Toolbar({
   selectMode: boolean
   setSelectMode: (v: boolean) => void
   zoom: number
+  onFit: () => void
   setZoom: (z: number) => void
 }) {
   const t = useT()
@@ -103,7 +105,7 @@ export default function Toolbar({
             className="w-28"
             title={t('tl.zoom')}
           />
-          <Btn size="sm" onClick={() => setZoom(64)}>
+          <Btn size="sm" onClick={onFit}>
             {t('tl.fit')}
           </Btn>
         </div>

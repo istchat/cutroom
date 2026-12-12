@@ -153,6 +153,13 @@ export default function Timeline({
     return () => ro.disconnect()
   }, [])
   const TAIL_PX = 140
+  const fitToWidth = useCallback(() => {
+    const el = scrollRef.current
+    const span = Math.max(0.5, projectDuration(useEditor.getState().project))
+    const room = Math.max(80, (el?.clientWidth || stripW || 360) - 24 - TAIL_PX)
+    useEditor.getState().setZoom(room / span)
+    if (el) el.scrollLeft = 0
+  }, [stripW])
   const contentWidth = Math.max(stripW || 900, Math.ceil(dur * zoom) + TAIL_PX)
 
   dragRef.current = drag
@@ -381,13 +388,7 @@ export default function Timeline({
             {Math.round(zoom)} px/s
           </span>
           <button
-            onClick={() => {
-              const el = scrollRef.current
-              const span = Math.max(0.5, dur)
-              const room = Math.max(80, (el?.clientWidth || stripW || 360) - 24 - TAIL_PX)
-              setZoom(room / span)
-              if (el) el.scrollLeft = 0
-            }}
+            onClick={fitToWidth}
             aria-label={t('tl.fit')}
             className="flex h-5 items-center rounded bg-ink-800 px-1.5 text-[10px] text-neutral-300"
           >
@@ -425,6 +426,7 @@ export default function Timeline({
         setSelectMode={setSelectMode}
         zoom={zoom}
         setZoom={setZoom}
+        onFit={fitToWidth}
       />
       )}
 
