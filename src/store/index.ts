@@ -55,6 +55,7 @@ export interface EditorState {
   setBackground: (patch: Partial<Project['background']>) => void
   setWatermark: (patch: Partial<import('../lib/watermark').Watermark>) => void
   setFps: (fps: number) => void
+  setExportQuality: (patch: Partial<NonNullable<Project['exportQuality']>>) => void
   setBeats: (times: number[]) => void
   setSelected: (id: string | null, additive?: boolean) => void
   setPrimary: (id: string) => void
@@ -146,6 +147,11 @@ export const useEditor = create<EditorState>((set, get) => {
     setWatermark: (patch) =>
       commit((p) => { p.watermark = { ...WATERMARK_DEFAULT, ...(p.watermark || {}), ...patch } }, 'wm'),
     setFps: (fps) => commit((p) => { p.fps = fps }),
+    setExportQuality: (patch) => {
+      commit((p) => {
+        p.exportQuality = { quality: '1080', fps: p.fps, bitrate: 12, ...(p.exportQuality || {}), ...patch }
+      })
+    },
     setPrimary: (id) => {
       const s = get()
       if (s.selectedIds.includes(id)) return set({ selectedId: id })

@@ -420,6 +420,8 @@ function drawVisual(
   const f = filtersCss(clip.filters)
   ctx.filter = opts.filterExtra ? `${opts.filterExtra} ${f === 'none' ? '' : f}`.trim() : f
 
+  const mb = clip.motionBlur
+  const mbOn = !!mb && mb.amount > 0.001 && !clip.chroma.enabled
   const drawIt = (source: CanvasImageSource) => {
     if (clip.chroma.enabled) {
       applyChromaKey(
@@ -432,6 +434,29 @@ function drawVisual(
         clip.chroma.smoothness,
         clip.chroma.spill || 0,
       )
+    } else if (mbOn && mb) {
+      // a short trail of offset copies along the angle: the frame is drawn six
+      // times at a sixth of the alpha, which reads as movement rather than fog
+      const n = 6
+      const dist = mb.amount * dw * 0.06
+      const rad = (mb.angle * Math.PI) / 180
+      const keep = ctx.globalAlpha
+      ctx.globalAlpha = keep / n
+      for (let i = 0; i < n; i++) {
+        const k = i / (n - 1) - 0.5
+        ctx.drawImage(
+          source,
+          cropX,
+          cropY,
+          cropW,
+          cropH,
+          -dw / 2 + Math.cos(rad) * dist * k,
+          -dh / 2 + Math.sin(rad) * dist * k,
+          dw,
+          dh,
+        )
+      }
+      ctx.globalAlpha = keep
     } else {
       ctx.drawImage(source, cropX, cropY, cropW, cropH, -dw / 2, -dh / 2, dw, dh)
     }

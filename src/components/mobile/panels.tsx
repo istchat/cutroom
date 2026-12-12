@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { RotateCcw, Sun, Contrast, Droplet, Palette, Wind, Circle, Thermometer, Aperture } from 'lucide-react'
 import { useEditor } from '../../store'
 import { useT } from '../../i18n'
 import FilterGrid from '../inspector/FilterGrid'
@@ -12,7 +12,7 @@ import type { Clip, MediaAsset } from '../../types'
 import { hslActive } from '../../lib/hsl'
 
 /** Shared shell for a phone tool panel: a label above, the control under it, nothing else. */
-function Field({ label, value, children }: { label: string; value?: string; children: React.ReactNode }) {
+export function Field({ label, value, children }: { label: string; value?: string; children: React.ReactNode }) {
   return (
     <div className="px-3 py-2">
       <div className="mb-1 flex items-center justify-between text-[11px] text-neutral-400">
@@ -24,7 +24,7 @@ function Field({ label, value, children }: { label: string; value?: string; chil
   )
 }
 
-function ResetBtn({ onClick }: { onClick: () => void }) {
+export function ResetBtn({ onClick }: { onClick: () => void }) {
   const t = useT()
   return (
     <button onClick={onClick} className="mx-3 my-3 flex items-center gap-1.5 rounded-lg border border-ink-700 px-3 py-2 text-[11px] text-neutral-300 active:bg-ink-800">
@@ -123,14 +123,14 @@ export function TransformPanel({ clip }: { clip: Clip }) {
 }
 
 const ADJUST_KEYS = [
-  { key: 'brightness', min: 0.2, max: 2, label: 'mt.brightness' },
-  { key: 'contrast', min: 0.2, max: 2.5, label: 'mt.contrast' },
-  { key: 'saturation', min: 0, max: 2.5, label: 'mt.saturation' },
-  { key: 'hue', min: -180, max: 180, label: 'mt.hue' },
-  { key: 'blur', min: 0, max: 20, label: 'mt.blur' },
-  { key: 'grayscale', min: 0, max: 1, label: 'mt.gray' },
-  { key: 'sepia', min: 0, max: 1, label: 'mt.sepia' },
-  { key: 'vignette', min: 0, max: 1, label: 'mt.vignette' },
+  { key: 'brightness', min: 0.2, max: 2, label: 'mt.brightness', icon: Sun },
+  { key: 'contrast', min: 0.2, max: 2.5, label: 'mt.contrast', icon: Contrast },
+  { key: 'saturation', min: 0, max: 2.5, label: 'mt.saturation', icon: Droplet },
+  { key: 'hue', min: -180, max: 180, label: 'mt.hue', icon: Palette },
+  { key: 'blur', min: 0, max: 20, label: 'mt.blur', icon: Wind },
+  { key: 'grayscale', min: 0, max: 1, label: 'mt.gray', icon: Circle },
+  { key: 'sepia', min: 0, max: 1, label: 'mt.sepia', icon: Thermometer },
+  { key: 'vignette', min: 0, max: 1, label: 'mt.vignette', icon: Aperture },
 ] as const
 
 /** Adjust the way the phone app does it: a row of round icons, one slider, one reset. */
@@ -145,14 +145,15 @@ export function AdjustPanel({ clip }: { clip: Clip }) {
       <div className="flex gap-2 overflow-x-auto px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {ADJUST_KEYS.map((k) => {
           const on = k.key === active
+          const Icon = k.icon
           return (
             <button
               key={k.key}
               onClick={() => setActive(k.key)}
               className="flex w-[64px] shrink-0 flex-col items-center gap-1"
             >
-              <span className={`flex h-11 w-11 items-center justify-center rounded-full text-[11px] font-semibold ${on ? 'bg-accent text-black' : 'bg-ink-800 text-neutral-300'}`}>
-                {t(k.label as any).slice(0, 2)}
+              <span className={`flex h-11 w-11 items-center justify-center rounded-full ${on ? 'bg-accent text-black' : 'bg-ink-800 text-neutral-300'}`}>
+                <Icon size={18} />
               </span>
               <span className={`w-full truncate text-center text-[9.5px] ${on ? 'text-accent' : 'text-neutral-400'}`}>{t(k.label as any)}</span>
             </button>
@@ -216,7 +217,7 @@ export function EffectsPanel({ clip }: { clip: Clip }) {
   const updateClip = useEditor((s) => s.updateClip)
   return (
     <div className="px-3 py-2">
-      <EffectsSection clip={clip} onChange={(effect) => updateClip(clip.id, { effect })} />
+      <EffectsSection clip={clip} onChange={(effect) => updateClip(clip.id, { effect })} alwaysOpen />
     </div>
   )
 }

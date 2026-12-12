@@ -141,6 +141,8 @@ export interface Clip {
   crop: Crop
   mask: Mask
   effect: ClipEffect
+  /** a directional smear, drawn as a short trail of offset copies of the frame */
+  motionBlur?: { amount: number; angle: number }
   wheels?: import('./lib/grade').Wheels
   flipH: boolean
   flipV: boolean
@@ -177,6 +179,8 @@ export interface Project {
   name: string
   aspect: AspectKey
   fps: number
+  /** what the export dialog opens with, set from the phone's Video quality tool */
+  exportQuality?: { quality: '2160' | '1080' | '720' | '480' | 'source'; fps: number; bitrate: number }
   background: Background
   tracks: Track[]
   clips: Clip[]

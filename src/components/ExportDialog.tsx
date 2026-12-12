@@ -17,12 +17,15 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
   const project = useEditor((s) => s.project)
   const assets = useEditor((s) => s.assets)
   const base = frameSize(project)
-  const [quality, setQuality] = useState<'2160' | '1080' | '720' | '480' | 'source'>('1080')
-  const [fps, setFps] = useState(String(project.fps))
+  // the phone's Video quality tool writes these onto the project, so the dialog
+  // opens with the choice already made instead of asking twice
+  const preset = project.exportQuality
+  const [quality, setQuality] = useState<'2160' | '1080' | '720' | '480' | 'source'>(preset?.quality ?? '1080')
+  const [fps, setFps] = useState(String(preset?.fps ?? project.fps))
   const [audio, setAudio] = useState(true)
   const [audioOnly, setAudioOnly] = useState(false)
   const [gif, setGif] = useState(false)
-  const [bitrateMbps, setBitrateMbps] = useState(12)
+  const [bitrateMbps, setBitrateMbps] = useState(preset?.bitrate ?? 12)
   const [progress, setProgress] = useState(0)
   const [message, setMessage] = useState<ProgressMessage | null>(null)
   const [running, setRunning] = useState(false)

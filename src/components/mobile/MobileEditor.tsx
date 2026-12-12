@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { X, Search, Download, Maximize2, Play, Pause, Undo2, Redo2, Plus } from 'lucide-react'
+import { X, Search, Download, Maximize2, Play, Pause, Undo2, Redo2, Plus, Globe } from 'lucide-react'
 import Preview from '../Preview'
 import Timeline from '../Timeline'
 import MediaPanel from '../MediaPanel'
@@ -15,8 +15,11 @@ import {
   VolumePanel, SpeedPanel, OpacityPanel, TransformPanel, AdjustPanel, FiltersPanel,
   AnimationsPanel, EffectsPanel, ReframeToolPanel, StabilizeToolPanel,
 } from './panels'
-import { useEditor, projectDuration } from '../../store'
-import { useT } from '../../i18n'
+import { CropPanel, LightPanel, MotionBlurPanel, RetouchPanel, QualityPanel, MaskPanel } from './panelsLook'
+import { ReplacePanel, SoundFxPanel, CameraMovePanel, TranslatorPanel } from './panelsSource'
+import { frameSize } from '../../types'
+import { useEditor, projectDuration, activeClipOnTrack } from '../../store'
+import { useT, useLang } from '../../i18n'
 import { formatTime } from '../../lib/media'
 
 /**
@@ -26,6 +29,8 @@ import { formatTime } from '../../lib/media'
  */
 export default function MobileEditor({ onSave }: { onSave: () => void }) {
   const t = useT()
+  const toggleLang = useLang((s) => s.toggle)
+  const lang = useLang((s) => s.lang)
   const project = useEditor((s) => s.project)
   const assets = useEditor((s) => s.assets)
   const time = useEditor((s) => s.time)
@@ -33,6 +38,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   const setPlaying = useEditor((s) => s.setPlaying)
   const setTime = useEditor((s) => s.setTime)
   const selectedId = useEditor((s) => s.selectedId)
+  const setSelected = useEditor((s) => s.setSelected)
   const selectedIds = useEditor((s) => s.selectedIds)
   const undo = useEditor((s) => s.undo)
   const redo = useEditor((s) => s.redo)
@@ -51,24 +57,53 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   const [sheet, setSheet] = useState<'media' | 'sounds' | null>(null)
   const [dialog, setDialog] = useState<'export' | 'captions' | 'record' | 'projects' | null>(null)
   const [full, setFull] = useState(false)
+  const [cardH, setCardH] = useState(200)
+
+  // the card is exactly as tall as the frame it holds, so a 16:9 project has no
+  // black band under it and a 9:16 one is as tall as the screen allows
+  useEffect(() => {
+    const calc = () => {
+      const f = frameSize(project)
+      const avail = Math.max(120, window.innerWidth - 36)
+      const cap = Math.round(window.innerHeight * 0.46) - 20
+      setCardH(Math.min(Math.round((avail * f.h) / f.w), Math.max(120, cap)))
+    }
+    calc()
+    window.addEventListener('resize', calc)
+    return () => window.removeEventListener('resize', calc)
+  }, [project.aspect])
 
   // selecting a clip brings its tool row up; clearing it goes back to the main row
   useEffect(() => {
     setRow((current) => {
       if (selectedId && current === 'main') return 'clip'
-      if (!selectedId && current === 'clip') return 'main'
+      // the clip rows only make sense with a clip: losing the selection walks
+      // all the way back instead of leaving a row of tools that do nothing
+      if (!selectedId && (current === 'clip' || current === 'edit' || current === 'adjust')) return 'main'
       return current
     })
     setTool(null)
   }, [selectedId])
 
   const clip = project.clips.find((c) => c.id === selectedId) || null
-  const asset = clip?.assetId ? assets[clip.assetId] : undefined
+  // with nothing selected a tool still has something to work on: the clip under
+  // the playhead, which is what the user is looking at
+  const underPlayhead = (() => {
+    for (const track of [...project.tracks].reverse()) {
+      if (track.kind === 'audio' || track.hidden) continue
+      const c = activeClipOnTrack(project, track.id, time)
+      if (c) return c
+    }
+    return null
+  })()
+  const target = clip || underPlayhead
+  const asset = target?.assetId ? assets[target.assetId] : undefined
   const dur = projectDuration(project)
 
   function pick(id: string) {
     setTool(id)
-    if (id === 'edit') { setRow('edit'); setTool(null); return }
+    if (id === 'edit' || id === 'toEdit') { setRow('edit'); setTool(null); return }
+    if (id === 'toAdjust') { setRow('adjust'); setTool(null); return }
     if (id === 'audio') { setRow('audio'); setTool(null); return }
     if (id === 'text') { addText(time); setTool(null); return }
     if (id === 'overlay') { setSheet('media'); setTool(null); return }
@@ -84,37 +119,61 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
     if (id === 'record') { setDialog('record'); setTool(null); return }
     if (id === 'animations' || id === 'clipEffects' || id === 'volume' || id === 'transform' || id === 'adjust' ||
         id === 'filters' || id === 'opacity' || id === 'speed' || id === 'reframe' || id === 'stabilize' ||
-        id === 'enhanceVoice') {
+        id === 'enhanceVoice' || id === 'crop' || id === 'light' || id === 'motionBlur' || id === 'retouch' ||
+        id === 'quality' || id === 'replace' || id === 'soundFx' || id === 'cameraTrack' || id === 'translator') {
       // these all open a sheet; nothing else to do here
       return
     }
   }
 
   function panelFor(id: string) {
-    if (!clip && !['filters', 'adjust'].includes(id)) return <div className="px-3 py-6 text-[12px] text-neutral-400">{t('mt.selectClip')}</div>
+    if (!target && !['quality', 'soundFx', 'translator'].includes(id)) {
+      return <div className="px-3 py-6 text-[12px] text-neutral-400">{t('mt.selectClip')}</div>
+    }
+    const c = target
     switch (id) {
       case 'volume':
       case 'enhanceVoice':
-        return clip ? <VolumePanel clip={clip} /> : null
+        return c ? <VolumePanel clip={c} /> : null
       case 'speed':
-        return clip ? <SpeedPanel clip={clip} /> : null
+        return c ? <SpeedPanel clip={c} /> : null
       case 'opacity':
-        return clip ? <OpacityPanel clip={clip} /> : null
+        return c ? <OpacityPanel clip={c} /> : null
       case 'transform':
-        return clip ? <TransformPanel clip={clip} /> : null
+        return c ? <TransformPanel clip={c} /> : null
       case 'adjust':
-        return clip ? <AdjustPanel clip={clip} /> : null
+        return c ? <AdjustPanel clip={c} /> : null
       case 'filters':
-        return clip ? <FiltersPanel clip={clip} asset={asset} /> : null
+        return c ? <FiltersPanel clip={c} asset={asset} /> : null
       case 'animations':
-        return clip ? <AnimationsPanel clip={clip} /> : null
+        return c ? <AnimationsPanel clip={c} /> : null
       case 'clipEffects':
       case 'effects':
-        return clip ? <EffectsPanel clip={clip} /> : null
+        return c ? <EffectsPanel clip={c} /> : null
       case 'reframe':
-        return clip ? <ReframeToolPanel clip={clip} asset={asset} /> : null
+        return c ? <ReframeToolPanel clip={c} asset={asset} /> : null
       case 'stabilize':
-        return clip ? <StabilizeToolPanel clip={clip} asset={asset} /> : null
+        return c ? <StabilizeToolPanel clip={c} asset={asset} /> : null
+      case 'mask':
+        return c ? <MaskPanel clip={c} /> : null
+      case 'crop':
+        return c ? <CropPanel clip={c} asset={asset} /> : null
+      case 'light':
+        return c ? <LightPanel clip={c} /> : null
+      case 'motionBlur':
+        return c ? <MotionBlurPanel clip={c} /> : null
+      case 'retouch':
+        return c ? <RetouchPanel clip={c} /> : null
+      case 'quality':
+        return <QualityPanel />
+      case 'replace':
+        return c ? <ReplacePanel clip={c} /> : null
+      case 'soundFx':
+        return <SoundFxPanel />
+      case 'cameraTrack':
+        return c ? <CameraMovePanel clip={c} /> : null
+      case 'translator':
+        return <TranslatorPanel />
       default:
         return null
     }
@@ -133,6 +192,14 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
           <Search size={19} />
         </button>
         <div className="ms-auto flex items-center gap-2">
+          <button
+            onClick={toggleLang}
+            className="flex items-center gap-1 rounded-full bg-ink-800 px-2 py-1.5 text-[10px] font-semibold text-neutral-300 active:bg-ink-700"
+            aria-label={t('top.language')}
+          >
+            <Globe size={13} />
+            {lang === 'en' ? 'AR' : 'EN'}
+          </button>
           <button onClick={() => setDialog('export')} dir="ltr" className="rounded-full bg-ink-800 px-3 py-1.5 text-[11px] text-neutral-200">
             {project.aspect === '9:16' ? '1080×1920' : '1920×1080'}
           </button>
@@ -144,7 +211,10 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
 
       {/* preview card */}
       <div className={full ? 'fixed inset-0 z-50 flex flex-col bg-black' : 'relative mx-2 min-h-0 flex-none'}>
-        <div className={`relative min-h-0 overflow-hidden rounded-xl border-2 border-accent/70 bg-black ${full ? 'flex-1' : 'h-[38vh]'}`}>
+        <div
+          className={`relative min-h-0 overflow-hidden rounded-xl border-2 border-accent/70 bg-black ${full ? 'flex-1' : ''}`}
+          style={full ? undefined : { height: cardH + 20 }}
+        >
           <Preview compact bare />
           {full && (
             <button onClick={() => setFull(false)} className="absolute end-2 top-2 rounded-full bg-black/70 p-2 text-white" aria-label={t('mt.back')}>
@@ -156,7 +226,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
 
       {/* transport */}
       <div className="flex h-11 shrink-0 items-center px-3">
-        <button onClick={() => setFull((v) => !v)} className="rounded p-2 text-neutral-300 active:bg-ink-800" aria-label={t('mt.transform')}>
+        <button onClick={() => setFull((v) => !v)} className="rounded p-2 text-neutral-300 active:bg-ink-800" aria-label={t('mt.fullScreen')}>
           <Maximize2 size={17} />
         </button>
         <button
@@ -212,12 +282,16 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         row={row}
         active={tool}
         onPick={pick}
-        onBack={() => { setRow('main'); setTool(null) }}
+        onBack={() => {
+          setTool(null)
+          if (row === 'clip') { setSelected(null); setRow('main'); return }
+          setRow(selectedId ? 'clip' : 'main')
+        }}
         canBack={row !== 'main'}
       />
 
       {openTool && (
-        <ToolSheet title={t(openTool.labelKey as any)} onClose={() => setTool(null)} tall={openTool.id === 'filters' || openTool.id === 'adjust'}>
+        <ToolSheet title={t(openTool.labelKey as any)} onClose={() => setTool(null)} tall={['filters', 'adjust', 'replace', 'soundFx', 'cameraTrack', 'translator'].includes(openTool.id)}>
           {panelFor(openTool.id)}
         </ToolSheet>
       )}

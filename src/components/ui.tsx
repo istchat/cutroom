@@ -181,8 +181,12 @@ export function Btn({
   )
 }
 
-export function Section({ title, children, defaultOpen = true }: { title: string; children: React.ReactNode; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen)
+export function Section({ title, children, defaultOpen = true, alwaysOpen = false }: { title: string; children: React.ReactNode; defaultOpen?: boolean; alwaysOpen?: boolean }) {
+  const [openState, setOpenState] = useState(defaultOpen)
+  // a phone tool sheet is one panel already: a collapsed section inside it is a
+  // header with nothing under it, so callers can pin it open
+  const open = alwaysOpen || openState
+  const setOpen = (v: boolean) => { if (!alwaysOpen) setOpenState(v) }
   return (
     <div className="border-b border-ink-800">
       <button

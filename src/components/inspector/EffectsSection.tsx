@@ -6,11 +6,11 @@ import { useT, type StringKey } from '../../i18n'
 const KINDS: EffectKind[] = ['none', 'grain', 'scanlines', 'vhs', 'glitch', 'lightleak', 'halation', 'flicker']
 
 /** Structural clip effects, separate from the colour grade. */
-export default function EffectsSection({ clip, onChange }: { clip: Clip; onChange: (effect: Clip['effect']) => void }) {
+export default function EffectsSection({ clip, onChange, alwaysOpen = false }: { clip: Clip; onChange: (effect: Clip['effect']) => void; alwaysOpen?: boolean }) {
   const t = useT()
   const current = clip.effect?.kind || 'none'
   return (
-    <Section title={t('insp.effects')} defaultOpen={false}>
+    <Section title={t('insp.effects')} defaultOpen={false} alwaysOpen={alwaysOpen}>
       <div className="mb-1 flex flex-wrap gap-1">
         {KINDS.map((kind) => (
           <button

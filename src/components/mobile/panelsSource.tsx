@@ -1,0 +1,154 @@
+import React, { useState } from 'react'
+import { Loader2 } from 'lucide-react'
+import { useEditor } from '../../store'
+import { useT } from '../../i18n'
+import { Field } from './panels'
+import { Slider } from '../ui'
+import { probeFile } from '../../lib/media'
+import { makeSfx, SFX_LIST, type SfxId } from '../../lib/sfx'
+import TranslateCaptions from '../TranslateCaptions'
+import type { Clip, Keyframe } from '../../types'
+
+/** Replace: swap the picture under a clip and keep its place, length and looks. */
+export function ReplacePanel({ clip }: { clip: Clip }) {
+  const t = useT()
+  const assets = useEditor((s) => s.assets)
+  const updateClip = useEditor((s) => s.updateClip)
+  const list = Object.values(assets).filter((a) => a.kind !== 'audio' && a.id !== clip.assetId)
+  if (!list.length) return <div className="px-3 py-6 text-[12px] text-neutral-400">{t('mt.replaceEmpty')}</div>
+  return (
+    <div className="grid grid-cols-3 gap-2 p-3">
+      {list.map((a) => (
+        <button
+          key={a.id}
+          onClick={() => {
+            const dur = a.duration > 0 ? Math.min(clip.duration, a.duration) : clip.duration
+            updateClip(clip.id, { assetId: a.id, name: a.name, inPoint: 0, duration: dur })
+          }}
+          className="overflow-hidden rounded-lg border border-ink-700 bg-ink-800 active:border-accent"
+        >
+          <div className="relative aspect-video bg-black">
+            {a.thumbnail ? (
+              <img src={a.thumbnail} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full items-center justify-center text-[10px] text-neutral-500">{t('media.image')}</div>
+            )}
+          </div>
+          <div className="truncate px-1 py-1 text-[10px] text-neutral-300">{a.name}</div>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Sound FX: synthesised in the browser, dropped at the playhead on an audio track. */
+export function SoundFxPanel() {
+  const t = useT()
+  const addAssets = useEditor((s) => s.addAssets)
+  const addTrack = useEditor((s) => s.addTrack)
+  const addClipFromAsset = useEditor((s) => s.addClipFromAsset)
+  const [busy, setBusy] = useState<SfxId | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+
+  async function add(id: SfxId) {
+    if (busy) return
+    setBusy(id)
+    setDone(null)
+    try {
+      const asset = await probeFile(makeSfx(id))
+      addAssets([asset])
+      const st = useEditor.getState()
+      const trackId = st.project.tracks.find((tr) => tr.kind === 'audio')?.id ?? addTrack('audio')
+      addClipFromAsset(asset.id, trackId, st.time)
+      setDone(t('mt.sfxAdded'))
+    } catch (e) {
+      setDone(String((e as Error)?.message || e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div>
+      <div className="grid grid-cols-3 gap-2 p-3">
+        {SFX_LIST.map((s) => (
+          <button
+            key={s.id}
+            onClick={() => add(s.id)}
+            disabled={!!busy}
+            className="flex h-16 flex-col items-center justify-center gap-1 rounded-lg border border-ink-700 bg-ink-800 text-[11px] text-neutral-200 active:border-accent disabled:opacity-50"
+          >
+            {busy === s.id ? <Loader2 size={16} className="animate-spin" /> : <span className="text-[15px]">♪</span>}
+            {t(s.labelKey as any)}
+          </button>
+        ))}
+      </div>
+      {done && <div className="px-3 pb-3 text-[10px] text-emerald-400">{done}</div>}
+      <div className="px-3 pb-3 text-[10px] leading-relaxed text-neutral-500">{t('mt.sfxNote')}</div>
+    </div>
+  )
+}
+
+/**
+ * Camera move: the keyframed pan and zoom CapCut's camera tool produces, without
+ * subject tracking. Each preset writes two keyframes, so one undo takes it back.
+ */
+export function CameraMovePanel({ clip }: { clip: Clip }) {
+  const t = useT()
+  const updateClip = useEditor((s) => s.updateClip)
+  const kf = (time: number, patch: Partial<Keyframe>): Keyframe => ({
+    time,
+    ease: 'inOut',
+    x: 0,
+    y: 0,
+    scale: 1,
+    rotation: 0,
+    opacity: 1,
+    ...patch,
+  })
+  const end = Math.max(0.1, clip.duration)
+  const presets: { key: string; label: string; frames: Keyframe[] }[] = [
+    { key: 'in', label: t('mt.camIn'), frames: [kf(0, { scale: 1 }), kf(end, { scale: 1.22 })] },
+    { key: 'out', label: t('mt.camOut'), frames: [kf(0, { scale: 1.22 }), kf(end, { scale: 1 })] },
+    { key: 'right', label: t('mt.camRight'), frames: [kf(0, { x: -90, scale: 1.12 }), kf(end, { x: 90, scale: 1.12 })] },
+    { key: 'left', label: t('mt.camLeft'), frames: [kf(0, { x: 90, scale: 1.12 }), kf(end, { x: -90, scale: 1.12 })] },
+    { key: 'up', label: t('mt.camUp'), frames: [kf(0, { y: 60, scale: 1.12 }), kf(end, { y: -60, scale: 1.12 })] },
+  ]
+  const has = clip.keyframes.length > 0
+  return (
+    <div>
+      <div className="grid grid-cols-3 gap-2 p-3">
+        {presets.map((p) => (
+          <button
+            key={p.key}
+            onClick={() => updateClip(clip.id, { keyframes: p.frames })}
+            className="flex h-16 flex-col items-center justify-center gap-1 rounded-lg border border-ink-700 bg-ink-800 text-[11px] text-neutral-200 active:border-accent"
+          >
+            <span className="text-[15px]">◎</span>
+            {p.label}
+          </button>
+        ))}
+      </div>
+      {has && (
+        <button
+          onClick={() => updateClip(clip.id, { keyframes: [] })}
+          className="mx-3 mb-3 rounded-lg border border-ink-700 px-3 py-2 text-[11px] text-neutral-300 active:bg-ink-800"
+        >
+          {t('mt.camClear')} ({clip.keyframes.length})
+        </button>
+      )}
+      <div className="px-3 pb-3 text-[10px] leading-relaxed text-neutral-500">{t('mt.cameraNote')}</div>
+    </div>
+  )
+}
+
+/** Video translator: the caption translator, inside the tool sheet. */
+export function TranslatorPanel() {
+  return (
+    <div className="p-3">
+      <TranslateCaptions />
+    </div>
+  )
+}
+
+export { Field, Slider }

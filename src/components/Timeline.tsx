@@ -14,9 +14,10 @@ const HEADER_W_COMPACT = 88
 function trackHeight(kind: TrackKind, compact = false, filled = true): number {
   if (!filled) return compact ? 32 : 32
   if (compact) {
-    if (kind === 'video' || kind === 'overlay') return 48
-    if (kind === 'audio') return 40
-    return 34
+    if (kind === 'video') return 56
+    if (kind === 'overlay') return 34
+    if (kind === 'audio') return 34
+    return 30
   }
   if (kind === 'video' || kind === 'overlay') return 58
   if (kind === 'audio') return 46
@@ -88,7 +89,9 @@ export default function Timeline({ compact = false, bare = false }: { compact?: 
   const selectMode = useEditor((s) => s.selectMode)
   const setSelectMode = useEditor((s) => s.setSelectMode)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const headerW = compact ? HEADER_W_COMPACT : HEADER_W
+  // the phone drops the name column entirely: CapCut's mobile timeline is one
+  // filmstrip, and a label column only costs width the clips need
+  const headerW = compact ? 0 : HEADER_W
   const [scrollLeft, setScrollLeft] = useState(0)
   const dragRef = useRef<Drag | null>(null)
   const dur = projectDuration(project)
@@ -240,6 +243,7 @@ export default function Timeline({ compact = false, bare = false }: { compact?: 
   const selected = project.clips.find((c) => c.id === selectedId)
   const selIds = selectedIds.length ? selectedIds : selectedId ? [selectedId] : []
   const multi = selIds.length > 1
+  const activeTrackObj = compact && selected ? project.tracks.find((tr) => tr.id === selected.trackId) : undefined
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-ink-900">
@@ -260,14 +264,16 @@ export default function Timeline({ compact = false, bare = false }: { compact?: 
       <div
         ref={scrollRef}
         onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}
-        className={`relative min-h-0 overflow-auto ${compact ? 'flex-[0_1_auto] pb-4' : 'flex-1 pb-2'}`}
+        className={`relative min-h-0 overflow-auto ${compact ? 'flex-[0_1_auto] pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'flex-1 pb-2'}`}
       >
         <div style={{ width: contentWidth + headerW }} className="relative">
           {/* ruler */}
           <div className="sticky top-0 z-30 flex h-7 bg-ink-900/95 backdrop-blur">
-            <div className="sticky left-0 z-40 flex h-7 shrink-0 items-center border-b border-r border-ink-800 bg-ink-900 px-2 text-[10px] text-neutral-500" style={{ width: headerW }}>
-              {t('tl.title')}
-            </div>
+            {headerW > 0 && (
+              <div className="sticky left-0 z-40 flex h-7 shrink-0 items-center border-b border-r border-ink-800 bg-ink-900 px-2 text-[10px] text-neutral-500" style={{ width: headerW }}>
+                {t('tl.title')}
+              </div>
+            )}
             <div
               className="relative h-7 flex-1 cursor-pointer border-b border-ink-800 select-none"
               onPointerDown={(e) => {
@@ -298,9 +304,13 @@ export default function Timeline({ compact = false, bare = false }: { compact?: 
           {/* tracks */}
           {project.tracks.map((track) => {
             const clips = clipsOnTrack(project, track.id)
+            // an empty track is a whole row of nothing on a phone screen
+            if (compact && !clips.length) return null
+            const activeTrack = compact && selIds.some((id) => clips.some((c) => c.id === id))
             const h = trackHeight(track.kind, compact, clips.length > 0)
             return (
               <div key={track.id} className="flex border-b border-ink-850" style={{ height: h }}>
+                {headerW > 0 && (
                 <div
                   className="sticky left-0 z-20 flex shrink-0 flex-col justify-center gap-0.5 border-r border-ink-800 bg-ink-850 px-2"
                   style={{ width: headerW }}
@@ -346,6 +356,7 @@ export default function Timeline({ compact = false, bare = false }: { compact?: 
                   </div>
 
                 </div>
+                )}
 
                 <div
                   className="relative flex-1 select-none"
@@ -383,7 +394,7 @@ export default function Timeline({ compact = false, bare = false }: { compact?: 
                       >
                         {asset?.thumbnail && clip.type !== 'audio' && (
                           <div
-                            className="absolute inset-0 opacity-25"
+                            className={`absolute inset-0 ${compact ? 'opacity-70' : 'opacity-25'}`}
                             style={{ backgroundImage: `url(${asset.thumbnail})`, backgroundSize: 'auto 100%', backgroundRepeat: 'repeat-x' }}
                           />
                         )}
@@ -438,14 +449,40 @@ export default function Timeline({ compact = false, bare = false }: { compact?: 
       </div>
 
       {compact && (
-        <div className="flex min-h-9 flex-1 items-center justify-center border-t border-ink-800 p-2">
+        <div className="flex shrink-0 items-center gap-1.5 px-2 py-1">
           <button
             onClick={() => addTrack('video')}
-            className="flex items-center gap-1.5 rounded-full border border-dashed border-ink-700 px-3 py-1.5 text-[11px] text-neutral-500 active:border-accent active:text-accent"
+            className="flex items-center gap-1 rounded-full border border-dashed border-ink-700 px-2.5 py-1 text-[10px] text-neutral-500 active:border-accent active:text-accent"
             title={t('tl.addVideoTrack')}
           >
-            <Plus size={12} /> {t('tl.track')}
+            <Plus size={11} /> {t('tl.track')}
           </button>
+          {activeTrackObj && (
+            <div className="flex min-w-0 items-center gap-0.5 rounded-full bg-ink-850 px-1.5 py-1">
+              <span className="max-w-[64px] truncate text-[10px] text-neutral-400">{t(TRACK_LABEL[activeTrackObj.kind] as any)}</span>
+              {activeTrackObj.kind !== 'text' && activeTrackObj.kind !== 'sticker' && (
+                <button
+                  onClick={() => updateTrack(activeTrackObj.id, { muted: !activeTrackObj.muted })}
+                  className={`rounded p-1 ${activeTrackObj.muted ? 'text-red-400' : 'text-neutral-500'}`}
+                  title={t('tl.mute')}
+                >
+                  {activeTrackObj.muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                </button>
+              )}
+              {activeTrackObj.kind !== 'audio' && (
+                <button
+                  onClick={() => updateTrack(activeTrackObj.id, { hidden: !activeTrackObj.hidden })}
+                  className={`rounded p-1 ${activeTrackObj.hidden ? 'text-red-400' : 'text-neutral-500'}`}
+                  title={t('tl.hide')}
+                >
+                  {activeTrackObj.hidden ? <EyeOff size={13} /> : <Eye size={13} />}
+                </button>
+              )}
+              <button onClick={() => removeTrack(activeTrackObj.id)} className="rounded p-1 text-neutral-600" title={t('tl.removeTrack')}>
+                <Trash2 size={13} />
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
