@@ -272,6 +272,8 @@ export const ar: Record<StringKey, string> = {
   'mt.look': 'لوك',
   'mt.adjustLayer': 'طبقة تعديل',
   'mt.adjustLayerTip': 'طبقة تعديل بتظبط الألوان للمقاطع اللي تحتها بس، في مدتها هي',
+  'mt.applyAll': 'طبّق على الكل',
+  'mt.appliedToAll': 'اتطبّق على {n} مقطع',
   'mt.canvas': 'اللوحة',
   'mt.transform': 'تحويل',
   'mt.autoReframe': 'ريفريم تلقائي',

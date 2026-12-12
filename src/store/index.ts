@@ -96,6 +96,8 @@ export interface EditorState {
   detachAudio: (id: string) => void
   freezeFrame: (at?: number) => Promise<string | null>
   setTransition: (id: string, side: 'in' | 'out', t: Transition | null) => void
+  /** copy this clip's transition onto every later clip on every picture track, the way CapCut's Apply to all does */
+  applyTransitionToAll: (id: string) => number
   addKeyframe: (id: string, localTime: number) => void
   removeKeyframe: (id: string, index: number) => void
   clearKeyframes: (id: string) => void
@@ -605,6 +607,26 @@ export const useEditor = create<EditorState>((set, get) => {
         if (side === 'in') c.transitionIn = t
         else c.transitionOut = t
       })
+    },
+
+    applyTransitionToAll: (id) => {
+      const src = get().project.clips.find((c) => c.id === id)
+      if (!src) return 0
+      const trans = src.transitionIn ? { ...src.transitionIn } : null
+      let touched = 0
+      commit((p) => {
+        for (const track of p.tracks) {
+          if (track.kind === 'audio') continue
+          const list = p.clips.filter((c) => c.trackId === track.id).sort((a, b) => a.start - b.start)
+          // the first clip on a track has nothing to come from, so it keeps no incoming transition
+          list.forEach((c, i) => {
+            if (i === 0) return
+            c.transitionIn = trans ? { ...trans } : null
+            touched++
+          })
+        }
+      }, 'transAll')
+      return touched
     },
 
     addKeyframe: (id, localTime) => {

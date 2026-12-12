@@ -297,16 +297,25 @@ export function AnimationsPanel({ clip, asset }: { clip: Clip; asset?: MediaAsse
 export function TransitionsPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
   const t = useT()
   const setTransition = useEditor((s) => s.setTransition)
+  const applyToAll = useEditor((s) => s.applyTransitionToAll)
   const current = clip.transitionIn?.type || 'none'
+  const [done, setDone] = React.useState(0)
   return (
     <div className="px-3 py-2">
       <div className="mb-1 text-[11px] text-neutral-400">{t('mt.transitions')}</div>
       <TransitionPicker
         value={current}
-        onPick={(id) =>
+        onPick={(id) => {
           setTransition(clip.id, 'in', id ? { type: id, duration: clip.transitionIn?.duration || 0.5 } : null)
-        }
+          setDone(0)
+        }}
       />
+      <button
+        onClick={() => setDone(applyToAll(clip.id))}
+        className="mt-2 w-full rounded-lg border border-ink-700 py-2 text-[12px] text-neutral-200 active:bg-ink-800"
+      >
+        {done > 0 ? t('mt.appliedToAll', { n: done }) : t('mt.applyAll')}
+      </button>
     </div>
   )
 }
