@@ -61,8 +61,12 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
     const st = useEditor.getState()
     const { w, h } = frameSize(st.project)
     // a per-pixel grade costs milliseconds per frame, so while a curve is on the
-    // preview draws into a smaller canvas and lets CSS scale it; the export is untouched
-    const graded = st.project.clips.some((c) => curvesActive(c.curves))
+    // preview draws into a smaller canvas and lets CSS scale it; the export is untouched.
+    // Only a curve on a clip the frame actually shows costs anything, so a graded clip
+    // elsewhere on the timeline no longer shrinks the whole preview.
+    const graded = st.project.clips.some(
+      (c) => curvesActive(c.curves) && t >= c.start - 0.001 && t <= c.start + c.duration + 0.001,
+    )
     const scale = Math.min(1, (graded ? 900 : 1280) / Math.max(w, h))
     const cw = Math.round(w * scale)
     const chh = Math.round(h * scale)

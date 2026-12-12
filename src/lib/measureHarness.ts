@@ -133,6 +133,15 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=capscope leaves a graded clip at the end of the timeline for the preview-size check
+  useEffect(() => {
+    if (!window.location.search.includes('measure=capscope')) return
+    void (async () => {
+      const { measureCapScope } = await import('./capScopeMeasure')
+      await measureCapScope()
+    })()
+  }, [])
+
   // ?measure=previewcost times the preview draw path at the normal cap and the graded cap
   useEffect(() => {
     if (!window.location.search.includes('measure=previewcost')) return
