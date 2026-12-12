@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { RotateCcw, Sun, Contrast, Droplet, Palette, Wind, Circle, Thermometer, Aperture, Activity } from 'lucide-react'
 import { useEditor } from '../../store'
+import { fitGrade, sampleClipFrame, type ColourStats } from '../../lib/colourMatch'
 import { useT } from '../../i18n'
 import FilterGrid from '../inspector/FilterGrid'
 import AnimationPicker from '../inspector/AnimationPicker'
@@ -207,12 +208,17 @@ const ADJUST_KEYS = [
 export function AdjustPanel({ clip }: { clip: Clip }) {
   const t = useT()
   const updateFilters = useEditor((s) => s.updateFilters)
+  const updateClip = useEditor((s) => s.updateClip)
   const [active, setActive] = useState<(typeof ADJUST_KEYS)[number]['key']>('brightness')
   const item = ADJUST_KEYS.find((k) => k.key === active) || ADJUST_KEYS[0]
   const value = Number(clip.filters[item.key] ?? 1)
   const copyGrade = useEditor((s) => s.copyGrade)
   const pasteGrade = useEditor((s) => s.pasteGrade)
   const hasGrade = useEditor((s) => !!s.gradeClipboard)
+  const project = useEditor((s) => s.project)
+  const assets = useEditor((s) => s.assets)
+  const [matchNote, setMatchNote] = useState<string | null>(null)
+  const colourSample = React.useRef<ColourStats | null>(null)
   return (
     <div className="pb-2">
       <div className="flex gap-2 px-3 pt-3">
@@ -230,6 +236,47 @@ export function AdjustPanel({ clip }: { clip: Clip }) {
           {t('mt.pasteGrade')}
         </button>
       </div>
+      <div className="flex gap-2 px-3 pt-2">
+        <button
+          onClick={async () => {
+            const stats = await sampleClipFrame(project, assets, clip)
+            if (!stats) return
+            colourSample.current = stats
+            setMatchNote(
+              t('match.sampled', {
+                r: Math.round(stats.mean[0]),
+                g: Math.round(stats.mean[1]),
+                b: Math.round(stats.mean[2]),
+              }),
+            )
+          }}
+          className="flex-1 rounded-lg border border-ink-700 py-2 text-[12px] text-neutral-200 active:bg-ink-800"
+        >
+          {t('match.sample')}
+        </button>
+        <button
+          onClick={async () => {
+            const source = colourSample.current
+            if (!source) return
+            const here = await sampleClipFrame(project, assets, clip)
+            if (!here) return
+            const fit = fitGrade(source, here)
+            updateClip(clip.id, { filters: { ...clip.filters, ...fit } })
+            setMatchNote(
+              t('match.applied', {
+                b: (fit.brightness ?? 1).toFixed(2),
+                c: (fit.contrast ?? 1).toFixed(2),
+                s: (fit.saturation ?? 1).toFixed(2),
+              }),
+            )
+          }}
+          disabled={!colourSample.current}
+          className="flex-1 rounded-lg border border-ink-700 py-2 text-[12px] text-neutral-200 active:bg-ink-800 disabled:opacity-40"
+        >
+          {t('match.apply')}
+        </button>
+      </div>
+      {matchNote && <div className="px-3 pt-1 text-[10px] text-neutral-500">{matchNote}</div>}
       <div className="flex gap-2 overflow-x-auto px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {ADJUST_KEYS.map((k) => {
           const on = k.key === active
