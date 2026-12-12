@@ -50,7 +50,12 @@ function TargetStrip({
   const end = clip.start + clip.duration
   const inside = playhead >= clip.start - 0.001 && playhead <= end + 0.001
   return (
-    <div className="flex items-center gap-2 border-b border-ink-800 bg-ink-850 px-3 py-1.5">
+    <div
+      data-editing-clip={clip.id}
+      data-playhead={playhead.toFixed(3)}
+      data-inside={inside ? '1' : '0'}
+      className="flex items-center gap-2 border-b border-ink-800 bg-ink-850 px-3 py-1.5"
+    >
       <span className="min-w-0 flex-1 truncate text-[11px] text-neutral-400">
         {t('mt.editing')} <span className="text-neutral-200">{clip.name}</span>{' '}
         <span dir="ltr" className="tabular-nums text-neutral-500">
@@ -389,11 +394,19 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
             <TargetStrip
               clip={target}
               playhead={time}
-              onUsePlayhead={
-                clip && underPlayhead && clip.id !== underPlayhead.id
-                  ? () => setSelected(underPlayhead.id)
-                  : null
-              }
+              onUsePlayhead={() => {
+                // resolve the clip under the playhead when it is pressed, not when
+                // the sheet opened, so a playhead that moved still lands right
+                const under = (() => {
+                  for (const track of [...project.tracks].reverse()) {
+                    if (track.kind === 'audio' || track.hidden) continue
+                    const c = activeClipOnTrack(project, track.id, time)
+                    if (c) return c
+                  }
+                  return null
+                })()
+                if (under) setSelected(under.id)
+              }}
             />
           )}
           {panelFor(openTool.id)}
