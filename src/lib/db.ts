@@ -99,7 +99,12 @@ export async function loadProject(id: string): Promise<{ project: Project; asset
   for (const aid of rec.assetIds) {
     const a = await tx<StoredAsset | undefined>(ASSETS, 'readonly', (s) => s.get(aid))
     if (!a) continue
-    assets[a.id] = { ...a, url: URL.createObjectURL(a.blob) }
+    // an object URL from the session that saved it is dead in this one, so a
+    // stored blob: thumbnail becomes a fresh one (or nothing) instead of an
+    // <img> that is broken the moment the panel paints it
+    const url = URL.createObjectURL(a.blob)
+    const thumb = a.thumbnail && a.thumbnail.startsWith('blob:') ? (a.kind === 'image' ? url : null) : a.thumbnail
+    assets[a.id] = { ...a, thumbnail: thumb, url }
   }
   return { project: rec.project, assets }
 }

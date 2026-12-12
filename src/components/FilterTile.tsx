@@ -61,9 +61,13 @@ export default function FilterTile({
       img.src = url
       cache.set(url, img)
     }
-    if (img.complete) paint(img)
+    // a broken image throws inside drawImage and takes the whole editor down
+    const drawable = () => img.complete && img.naturalWidth > 0
+    if (drawable()) paint(img)
     else {
-      const onLoad = () => paint(img)
+      const onLoad = () => {
+        if (drawable()) paint(img)
+      }
       img.addEventListener('load', onLoad, { once: true })
       return () => img?.removeEventListener('load', onLoad)
     }
