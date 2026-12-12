@@ -121,6 +121,18 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=velocity runs every velocity preset against a known beat grid
+  useEffect(() => {
+    if (!window.location.search.includes('measure=velocity')) return
+    void (async () => {
+      const { measureVelocity } = await import('./velocityMeasure')
+      const report = await measureVelocity()
+      ;(window as unknown as Record<string, unknown>).__velocityReport = report
+      // eslint-disable-next-line no-console
+      console.log('VELOCITY_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=voice renders the spoken sample through the export mix with and without a voice preset
   useEffect(() => {
     if (!window.location.search.includes('measure=voice')) return
