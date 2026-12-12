@@ -143,6 +143,14 @@ export async function loadProject(id: string): Promise<{ project: Project; asset
   return { project: rec.project, assets }
 }
 
-export async function deleteProject(id: string): Promise<void> {
+/** Deletes a project and hands the record back, so an undo can put it back. */
+export async function deleteProject(id: string): Promise<StoredProject | null> {
+  const rec = await tx<StoredProject | undefined>(PROJECTS, 'readonly', (s) => s.get(id))
   await tx(PROJECTS, 'readwrite', (s) => s.delete(id))
+  return rec || null
+}
+
+/** Puts a deleted project back exactly as it was. */
+export async function restoreProject(rec: StoredProject): Promise<void> {
+  await tx(PROJECTS, 'readwrite', (s) => s.put(rec))
 }

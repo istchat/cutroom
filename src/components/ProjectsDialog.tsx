@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { X, FolderOpen, Trash2, Save, Plus, Copy, Pencil } from 'lucide-react'
 import { useEditor } from '../store'
-import { deleteEmptyProjects, deleteProject, duplicateProject, listProjects, loadProject, renameProject, saveProject, type StoredProject } from '../lib/db'
+import { deleteEmptyProjects, deleteProject, duplicateProject, listProjects, loadProject, renameProject, restoreProject, saveProject, type StoredProject } from '../lib/db'
 import { Btn, Modal } from './ui'
 import { useT } from '../i18n'
 
@@ -17,6 +17,8 @@ export default function ProjectsDialog({ onClose }: { onClose: () => void }) {
   const [draftName, setDraftName] = useState('')
   const newProject = useEditor((s) => s.newProject)
   const [confirmClean, setConfirmClean] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [undo, setUndo] = useState<StoredProject | null>(null)
   const emptyCount = items.filter((p) => p.project.clips.length === 0).length
 
   const refresh = async () => setItems(await listProjects())
@@ -51,6 +53,20 @@ export default function ProjectsDialog({ onClose }: { onClose: () => void }) {
     setRenaming(null)
     if (!name) return
     await renameProject(id, name)
+    await refresh()
+  }
+
+  async function remove(id: string) {
+    setConfirmDelete(null)
+    const rec = await deleteProject(id)
+    if (rec) setUndo(rec)
+    await refresh()
+  }
+
+  async function undoDelete() {
+    if (!undo) return
+    await restoreProject(undo)
+    setUndo(null)
     await refresh()
   }
 
@@ -139,18 +155,25 @@ export default function ProjectsDialog({ onClose }: { onClose: () => void }) {
               <button className="rounded p-1 text-neutral-500 hover:text-white" onClick={() => copy(p.id)} disabled={busy} aria-label={t('pr.duplicate')}>
                 <Copy size={13} />
               </button>
-              <button
-                className="rounded p-1 text-neutral-500 hover:text-red-400"
-                onClick={async () => {
-                  await deleteProject(p.id)
-                  await refresh()
-                }}
-              >
-                <Trash2 size={13} />
-              </button>
+              {confirmDelete === p.id ? (
+                <>
+                  <Btn size="sm" onClick={() => remove(p.id)} disabled={busy}>{t('pr.deleteYes')}</Btn>
+                  <Btn size="sm" onClick={() => setConfirmDelete(null)}>{t('pr.cleanNo')}</Btn>
+                </>
+              ) : (
+                <button className="rounded p-1 text-neutral-500 hover:text-red-400" onClick={() => setConfirmDelete(p.id)} aria-label={t('pr.delete')}>
+                  <Trash2 size={13} />
+                </button>
+              )}
             </div>
           ))}
         </div>
+        {undo && (
+          <div className="mt-3 flex items-center gap-2 rounded-lg border border-ink-700 bg-ink-900 px-2 py-1.5">
+            <span className="flex-1 truncate text-[11px] text-neutral-300">{t('pr.deleted', { name: undo.name })}</span>
+            <Btn size="sm" onClick={undoDelete}>{t('pr.undo')}</Btn>
+          </div>
+        )}
       </div>
     </Modal>
   )
