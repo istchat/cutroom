@@ -160,6 +160,15 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=hslanim proves an animated HSL range on an adjustment layer moves the colour
+  useEffect(() => {
+    if (!window.location.search.includes('measure=hslanim')) return
+    void (async () => {
+      const { measureHslAnim } = await import('./hslAnimMeasure')
+      await measureHslAnim()
+    })()
+  }, [])
+
   // ?measure=kfcompat proves a project saved before property animation still animates
   useEffect(() => {
     if (!window.location.search.includes('measure=kfcompat')) return
