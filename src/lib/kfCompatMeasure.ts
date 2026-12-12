@@ -2,6 +2,7 @@ import { loadProject, saveProject } from './db'
 import { transformAt } from './render'
 import { filtersAt, valueAt } from './animate'
 import { ElementPool } from './elements'
+import { warmImages } from './render'
 import { drawFrame } from './render'
 import type { MediaAsset } from '../types'
 import { mkClip, newProject } from '../store/model'
@@ -101,15 +102,19 @@ async function run() {
     const url = cv.toDataURL('image/png')
     return { id: 'kfphoto', name: 'kfphoto', kind: 'image', mime: 'image/png', duration: 5, width: 160, height: 90, thumbnail: url, peaks: [], blob: new Blob(), url, size: 0 } as MediaAsset
   })()
-  const lit = mkClip({ trackId: c.trackId, type: 'image', name: 'lit', assetId: 'kfphoto', start: 0, duration: 2 })
+  const litProject = newProject('lit')
+  const litTrack = litProject.tracks.find((t) => t.kind === 'video')!
+  const lit = mkClip({ trackId: litTrack.id, type: 'image', name: 'lit', assetId: 'kfphoto', start: 0, duration: 2 })
   lit.filters = { ...lit.filters, brightness: 1 }
   lit.anim = { 'filters.brightness': [{ time: 0, value: 1, ease: 'linear' }, { time: 2, value: 2.2, ease: 'linear' }] }
-  const renderProject: Project = { ...newProject('lit'), clips: [lit] }
+  litProject.clips = [lit]
+  const renderProject: Project = litProject
   const canvas = document.createElement('canvas')
   canvas.width = 320
   canvas.height = 180
   const rctx = canvas.getContext('2d')!
   const pool = new ElementPool(false)
+  await warmImages(renderProject, { kfphoto: photo }, pool, 0)
   const meanAt = async (t: number) => {
     await drawFrame(rctx, renderProject, { kfphoto: photo }, pool, t, 320 / 1920)
     const d = rctx.getImageData(0, 0, canvas.width, canvas.height).data
