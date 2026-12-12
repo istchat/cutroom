@@ -4,6 +4,8 @@ import { useT } from '../../i18n'
 import { Field, ResetBtn } from './panels'
 import { Slider, Toggle } from '../ui'
 import type { Clip, Crop, MediaAsset } from '../../types'
+import { PreviewCard, previewSrc } from '../PreviewCard'
+import type { CSSProperties } from 'react'
 
 /** Crop: the frame the source is cut to, as percentages of the picture. */
 export function CropPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
@@ -208,23 +210,38 @@ export function QualityPanel() {
 }
 
 /** Mask: the same shapes the desktop inspector offers, as one phone panel. */
-export function MaskPanel({ clip }: { clip: Clip }) {
+/** Each mask shape shown the way it cuts the picture. */
+const MASK_PREVIEW: Record<string, CSSProperties> = {
+  none: {},
+  linear: { maskImage: 'linear-gradient(to bottom, #000 0%, #000 42%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to bottom, #000 0%, #000 42%, transparent 92%)' },
+  rect: { clipPath: 'inset(14% 10% 14% 10%)' },
+  circle: { clipPath: 'circle(36% at 50% 50%)' },
+  band: {
+    maskImage: 'linear-gradient(to bottom, transparent 0%, transparent 22%, #000 22%, #000 78%, transparent 78%)',
+    WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, transparent 22%, #000 22%, #000 78%, transparent 78%)',
+  },
+}
+
+export function MaskPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
   const t = useT()
+  const photo = previewSrc(asset?.thumbnail)
   const updateClip = useEditor((s) => s.updateClip)
   const m = clip.mask
   const set = (patch: Partial<Clip['mask']>) => updateClip(clip.id, { mask: { ...m, ...patch } })
   const shapes: Clip['mask']['shape'][] = ['none', 'linear', 'rect', 'circle', 'band']
   return (
     <div>
-      <div className="flex gap-1.5 overflow-x-auto px-3 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="grid grid-cols-3 gap-1.5 px-3 pt-3">
         {shapes.map((shape) => (
-          <button
+          <PreviewCard
             key={shape}
+            label={t(`mask.${shape}` as any)}
+            active={m.shape === shape}
             onClick={() => set({ shape })}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] ${m.shape === shape ? 'bg-accent text-black' : 'bg-ink-800 text-neutral-300'}`}
+            photo={photo}
           >
-            {t(`mask.${shape}` as any)}
-          </button>
+            <img src={photo} alt="" draggable={false} className="h-full w-full object-cover" style={MASK_PREVIEW[shape]} />
+          </PreviewCard>
         ))}
       </div>
       {m.shape !== 'none' && (

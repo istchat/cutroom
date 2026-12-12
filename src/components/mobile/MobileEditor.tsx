@@ -129,16 +129,18 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
       case 'filters':
         return c ? <FiltersPanel clip={c} asset={asset} /> : null
       case 'animations':
-        return c ? <AnimationsPanel clip={c} /> : null
+        return c ? <AnimationsPanel clip={c} asset={asset} /> : null
+      case 'transitions':
+        return c ? <TransitionsPanel clip={c} asset={asset} /> : null
       case 'clipEffects':
       case 'effects':
-        return c ? <EffectsPanel clip={c} /> : null
+        return c ? <EffectsPanel clip={c} asset={asset} /> : null
       case 'reframe':
         return c ? <ReframeToolPanel clip={c} asset={asset} /> : null
       case 'stabilize':
         return c ? <StabilizeToolPanel clip={c} asset={asset} /> : null
       case 'mask':
-        return c ? <MaskPanel clip={c} /> : null
+        return c ? <MaskPanel clip={c} asset={asset} /> : null
       case 'crop':
         return c ? <CropPanel clip={c} asset={asset} /> : null
       case 'light':
@@ -154,7 +156,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
       case 'soundFx':
         return <SoundFxPanel />
       case 'cameraTrack':
-        return c ? <CameraMovePanel clip={c} /> : null
+        return c ? <CameraMovePanel clip={c} asset={asset} /> : null
       case 'translator':
         return <TranslatorPanel />
       default:
@@ -273,7 +275,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
       />
 
       {openTool && (
-        <ToolSheet title={t(openTool.labelKey as any)} onClose={() => setTool(null)} tall={['filters', 'adjust', 'replace', 'soundFx', 'cameraTrack', 'translator'].includes(openTool.id)}>
+        <ToolSheet title={t(openTool.labelKey as any)} onClose={() => setTool(null)} tall={['filters', 'adjust', 'replace', 'soundFx', 'cameraTrack', 'translator', 'animations', 'transitions', 'clipEffects', 'effects'].includes(openTool.id)}>
           {panelFor(openTool.id)}
         </ToolSheet>
       )}

@@ -7,7 +7,8 @@ import { Slider } from '../ui'
 import { probeFile } from '../../lib/media'
 import { makeSfx, SFX_LIST, type SfxId } from '../../lib/sfx'
 import TranslateCaptions from '../TranslateCaptions'
-import type { Clip, Keyframe } from '../../types'
+import type { Clip, Keyframe, MediaAsset } from '../../types'
+import { PreviewCard, previewSrc } from '../PreviewCard'
 
 /** Replace: swap the picture under a clip and keep its place, length and looks. */
 export function ReplacePanel({ clip }: { clip: Clip }) {
@@ -136,12 +137,43 @@ export function SoundFxPanel() {
   )
 }
 
+/** A camera move on a real frame: the picture travels the way the keyframes send it. */
+function MotionCard({ label, photo, frames, active, onClick }: {
+  label: string
+  photo: string
+  frames: Keyframe[]
+  active?: boolean
+  onClick: () => void
+}) {
+  const img = useRef<HTMLImageElement>(null)
+  useEffect(() => {
+    const el = img.current
+    if (!el || typeof el.animate !== 'function') return
+    const first = frames[0]
+    const last = frames[frames.length - 1]
+    const at = (f: Keyframe) => `translate3d(${((f.x ?? 0) / 10.8).toFixed(2)}%, ${((f.y ?? 0) / 10.8).toFixed(2)}%, 0) scale(${f.scale ?? 1})`
+    const a = el.animate([{ transform: at(first) }, { transform: at(last) }], {
+      duration: 2400,
+      iterations: Infinity,
+      direction: 'alternate',
+      easing: 'ease-in-out',
+    })
+    return () => a.cancel()
+  }, [frames])
+  return (
+    <PreviewCard label={label} active={active} onClick={onClick}>
+      <img ref={img} src={photo} alt="" draggable={false} className="h-full w-full object-cover" />
+    </PreviewCard>
+  )
+}
+
 /**
  * Camera move: the keyframed pan and zoom CapCut's camera tool produces, without
  * subject tracking. Each preset writes two keyframes, so one undo takes it back.
  */
-export function CameraMovePanel({ clip }: { clip: Clip }) {
+export function CameraMovePanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
   const t = useT()
+  const photo = previewSrc(asset?.thumbnail)
   const updateClip = useEditor((s) => s.updateClip)
   const kf = (time: number, patch: Partial<Keyframe>): Keyframe => ({
     time,
@@ -164,16 +196,16 @@ export function CameraMovePanel({ clip }: { clip: Clip }) {
   const has = clip.keyframes.length > 0
   return (
     <div>
-      <div className="grid grid-cols-3 gap-2 p-3">
+      <div className="grid grid-cols-3 gap-1.5 p-3">
         {presets.map((p) => (
-          <button
+          <MotionCard
             key={p.key}
+            label={p.label}
+            photo={photo}
+            frames={p.frames}
+            active={false}
             onClick={() => updateClip(clip.id, { keyframes: p.frames })}
-            className="flex h-16 flex-col items-center justify-center gap-1 rounded-lg border border-ink-700 bg-ink-800 text-[11px] text-neutral-200 active:border-accent"
-          >
-            <span className="text-[15px]">◎</span>
-            {p.label}
-          </button>
+          />
         ))}
       </div>
       {has && (
