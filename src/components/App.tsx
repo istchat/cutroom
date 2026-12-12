@@ -192,6 +192,36 @@ export default function App() {
             }
           }
           break
+        case 'b':
+        case 'B':
+          // the split key people arrive with from CapCut and Premiere
+          if (mod) {
+            e.preventDefault()
+            st.splitAt(st.time)
+          }
+          break
+        case 'a':
+        case 'A':
+          if (mod) {
+            e.preventDefault()
+            const ids = st.project.clips.map((c) => c.id)
+            useEditor.setState({ selectedIds: ids, selectedId: ids[ids.length - 1] || null })
+          }
+          break
+        case '+':
+        case '=':
+          if (!mod) {
+            e.preventDefault()
+            st.setZoom(st.zoom * 1.25)
+          }
+          break
+        case '-':
+        case '_':
+          if (!mod) {
+            e.preventDefault()
+            st.setZoom(st.zoom * 0.8)
+          }
+          break
         case 'o':
         case 'O':
           if (mod) {
