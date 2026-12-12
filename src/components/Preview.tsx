@@ -7,6 +7,7 @@ import { ElementPool } from '../lib/elements'
 import { drawFrame, sourceTime, frameLayout } from '../lib/render'
 import TransformOverlay from './preview/TransformOverlay'
 import { clipAtPoint } from '../lib/hitTest'
+import { routeVoice } from '../lib/voiceLive'
 import { formatTime } from '../lib/media'
 import { useT } from '../i18n'
 
@@ -148,6 +149,8 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
         const asset = st.assets[clip.assetId]
         if (!asset || asset.kind === 'image') continue
         const el = asset.kind === 'video' ? pool.video(asset) : pool.audio(asset)
+        // the voice changer rides the same chain the export builds
+        routeVoice(el, clip.voiceFx)
         const want = sourceTime(clip, t)
         const vol = clip.muted || track.muted ? 0 : Math.max(0, Math.min(1, clip.volume * (track.volume ?? 1) * fadeFactor(clip, t)))
         el.volume = vol

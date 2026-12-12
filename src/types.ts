@@ -137,6 +137,8 @@ export interface Clip {
   denoise?: number
   /** voice enhance strength, presence and levelling, 0 to 1 */
   enhance?: number
+  /** voice changer preset, built from WebAudio nodes so preview and export agree */
+  voiceFx?: VoiceChanger
   /** per colour range HSL, carried by adjustment clips */
   hsl?: import('./lib/hsl').HslSettings
   transform: { x: number; y: number; scale: number; rotation: number; opacity: number }
@@ -177,6 +179,14 @@ export interface Background {
 }
 
 /** A grade over the whole frame, not one clip: applied once, after every track is drawn. */
+export type VoicePreset = 'none' | 'deep' | 'chipmunk' | 'robot' | 'radio' | 'echo'
+
+/** A voice changer on a clip: a preset and how much of it to use. */
+export interface VoiceChanger {
+  preset: VoicePreset
+  amount: number
+}
+
 export interface ProjectLook {
   /** the preset it started from, so the panel can show which one is on */
   preset: string

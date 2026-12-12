@@ -2,6 +2,7 @@ import type { MediaAsset, Project } from '../types'
 import { decodeAudio } from './media'
 import { timeStretch } from './stretch'
 import { buildVoiceFx } from './audioFx'
+import { buildVoiceChanger } from './voiceFx'
 
 export async function decodeAll(project: Project, assets: Record<string, MediaAsset>): Promise<Map<string, AudioBuffer>> {
   const ids = new Set<string>()
@@ -110,13 +111,19 @@ export function scheduleMix(
     offset = Math.min(offset, Math.max(0, playBuf.duration - 0.01))
     // voice cleanup sits between the source and the fade gain, so the fades and
     // the ducking still land on top of it, in the preview and in the export alike
+    const changer = buildVoiceChanger(ctx, clip.voiceFx)
     const fx = buildVoiceFx(ctx, playBuf, offset, span, clip, Math.max(0, start), dur)
-    if (fx) {
-      src.connect(fx.input)
-      fx.output.connect(gain)
-    } else {
-      src.connect(gain)
+    // the changer sits first so the cleanup and the fades work on what it produced
+    let tail: AudioNode = src
+    if (changer) {
+      tail.connect(changer.input)
+      tail = changer.output
     }
+    if (fx) {
+      tail.connect(fx.input)
+      tail = fx.output
+    }
+    tail.connect(gain)
     gain.connect(destination)
     try {
       src.start(Math.max(0, start), offset, Math.min(span, playBuf.duration - offset))

@@ -81,6 +81,7 @@ export const TOOLS: Tool[] = [
   { id: 'speed', labelKey: 'mt.speed', icon: Gauge, status: 'ready', row: 'adjust' },
   { id: 'look', labelKey: 'mt.look', icon: Aperture, status: 'ready', row: 'adjust' },
   { id: 'adjustLayer', labelKey: 'mt.adjustLayer', icon: SlidersHorizontal, status: 'ready', row: 'main' },
+  { id: 'voiceFx', labelKey: 'mt.voiceFx', icon: AudioLines, status: 'ready', row: 'audio' },
   { id: 'beats', labelKey: 'mt.beats', icon: Disc3, status: 'ready', row: 'adjust' },
   { id: 'crop', labelKey: 'mt.crop', icon: Crop, status: 'ready', row: 'adjust' },
   { id: 'duplicate', labelKey: 'mt.duplicate', icon: Copy, status: 'ready', row: 'adjust' },
@@ -112,7 +113,7 @@ export const ROWS: Record<ToolRow, string[]> = {
   edit: ['transform', 'reframe', 'stabilize', 'cameraTrack', 'extractAudio', 'enhanceVoice', 'translator', 'freeze', 'reverse', 'mask', 'chroma', 'unlink'],
   adjust: ['adjust', 'light', 'wheels', 'look', 'opacity', 'motionBlur', 'retouch', 'quality', 'speed', 'crop', 'replace', 'duplicate', 'overlayClip'],
   ai: [],
-  audio: ['sounds', 'soundFx', 'record', 'beats'],
+  audio: ['sounds', 'soundFx', 'record', 'voiceFx', 'beats'],
   effects: [],
   text: [],
 }
