@@ -1020,6 +1020,35 @@ function applyAdjustmentLayer(
   ctx.restore()
 }
 
+/** 128 px of mid-grey noise, rebuilt only when the frame seed changes: overlay
+    leaves flat mid-grey untouched and pushes everything else up or down. */
+let grainCache: { seed: number; tile: HTMLCanvasElement } | null = null
+function grainTile(seed: number): HTMLCanvasElement {
+  if (grainCache && grainCache.seed === seed) return grainCache.tile
+  const size = 128
+  const tile = document.createElement('canvas')
+  tile.width = size
+  tile.height = size
+  const ctx = tile.getContext('2d')
+  if (ctx) {
+    const img = ctx.createImageData(size, size)
+    let s = (seed * 2654435761) % 4294967296
+    for (let i = 0; i < img.data.length; i += 4) {
+      s = (s * 1664525 + 1013904223) % 4294967296
+      const n = s / 4294967296
+      // clustered a little toward mid-grey so the pattern reads as film, not static
+      const v = 128 + (n - 0.5) * (n > 0.5 ? 150 : 110)
+      img.data[i] = v
+      img.data[i + 1] = v
+      img.data[i + 2] = v
+      img.data[i + 3] = 255
+    }
+    ctx.putImageData(img, 0, 0)
+  }
+  grainCache = { seed, tile }
+  return tile
+}
+
 export function applyClipEffect(
   ctx: CanvasRenderingContext2D,
   effect: ClipEffect,
@@ -1039,16 +1068,21 @@ export function applyClipEffect(
   ctx.filter = 'none'
   switch (effect.kind) {
     case 'grain': {
-      // dots scale with the clip, so the grain reads at any frame size
-      const size = Math.max(1, h * 0.0035)
-      const dots = Math.round(((w * h) / 1400) * a)
-      ctx.globalAlpha = 0.18 * a + 0.06
-      for (let i = 0; i < dots; i++) {
-        const x = (rand(i) - 0.5) * w
-        const y = (rand(i + 5000) - 0.5) * h
-        const tone = rand(i + 9000)
-        ctx.fillStyle = tone > 0.5 ? '#ffffff' : '#000000'
-        ctx.fillRect(x, y, size, size)
+      // film grain is a full-frame texture, not a sprinkle of dots: a tiled noise
+      // pattern over the whole picture at overlay, one tile per frame seed, so the
+      // cost stays a single fillRect at any frame size
+      const tile = grainTile(seed)
+      const pattern = ctx.createPattern(tile, 'repeat')
+      if (pattern) {
+        ctx.globalCompositeOperation = 'overlay'
+        ctx.globalAlpha = 0.55 * a
+        ctx.fillStyle = pattern
+        ctx.fillRect(-w / 2, -h / 2, w, h)
+        // a touch of plain contrast keeps the grain visible on flat colour
+        ctx.globalCompositeOperation = 'source-over'
+        ctx.globalAlpha = 0.10 * a
+        ctx.fillStyle = pattern
+        ctx.fillRect(-w / 2, -h / 2, w, h)
       }
       break
     }
