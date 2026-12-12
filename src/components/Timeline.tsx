@@ -219,7 +219,13 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
       document.removeEventListener('pointerup', onUp)
       document.removeEventListener('pointercancel', onUp)
       setDrag(null)
-      if (!d.moved) return
+      if (!d.moved) {
+        // a tap on a clip puts the playhead inside it, so the preview shows the
+        // clip that was tapped instead of whatever was under the playhead before
+        const now = useEditor.getState().time
+        if (now < d.origStart || now > d.origStart + d.origDuration) setTime(d.origStart)
+        return
+      }
       if (d.mode === 'move') {
         const ids = useEditor.getState().selectedIds
         if (ids.length > 1 && ids.includes(d.id)) {
