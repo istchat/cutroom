@@ -36,7 +36,8 @@ function zcr(buf: AudioBuffer, from: number, to: number) {
  * at the start and near 880 Hz at the end of the exported file.
  */
 export async function measureSpeedAudio() {
-  const asset = tone()
+  // the ramp consumes 2.5s of source, so the tone must be longer than the clip
+  const asset = tone(4)
   const project: Project = newProject('speedaudio')
   const track = project.tracks.find((t) => t.kind === 'audio')!
   const clip = mkClip({ trackId: track.id, type: 'audio', name: 'tone', assetId: 'tone', start: 0, duration: 2 })
