@@ -167,6 +167,8 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
     return null
   })()
   const beatsClip = clip && clip.type === 'audio' ? clip : audioUnder
+  // the voice changer is an audio tool too, so it follows the same rule as beats
+  const voiceClip = clip && (clip.type === 'audio' || clip.type === 'video') ? clip : audioUnder
   const topUnder = underPlayhead
   const target = clip || underPlayhead
   const asset = target?.assetId ? assets[target.assetId] : undefined
@@ -205,7 +207,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   function panelFor(id: string) {
     // beats works on the audio clip under the playhead, which the picture stack skips, so it
     // must not be gated on a picture clip being there
-    if (!target && !['quality', 'soundFx', 'translator', 'canvas', 'beats', 'look'].includes(id)) {
+    if (!target && !['quality', 'soundFx', 'translator', 'canvas', 'beats', 'look', 'voiceFx'].includes(id)) {
       return <div className="px-3 py-6 text-[12px] text-neutral-400">{t('mt.selectClip')}</div>
     }
     const c = target
@@ -261,7 +263,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
       case 'look':
         return <LookPanel />
       case 'voiceFx':
-        return c ? <VoiceFxPanel clip={c} /> : null
+        return voiceClip ? <VoiceFxPanel clip={voiceClip} /> : null
       case 'canvas':
         return <CanvasPanel />
       case 'quality':
