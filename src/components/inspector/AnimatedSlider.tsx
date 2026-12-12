@@ -1,5 +1,6 @@
 import { useEditor } from '../../store'
 import { Slider } from '../ui'
+import MotionCurve from './MotionCurve'
 import { isAnimated, putKeyframe, valueAt } from '../../lib/animate'
 import type { Clip, Filters } from '../../types'
 
@@ -69,5 +70,10 @@ export default function AnimatedSlider({
     </button>
   )
 
-  return <Slider label={label} min={min} max={max} step={step} value={value} onChange={setValue} trailing={diamond} />
+  return (
+    <div>
+      <Slider label={label} min={min} max={max} step={step} value={value} onChange={setValue} trailing={diamond} />
+      {animated && <MotionCurve clip={clip} path={path} />}
+    </div>
+  )
 }
