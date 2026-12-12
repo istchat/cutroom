@@ -449,7 +449,10 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
           {(openTool.id === 'beats' ? beatsClip : target) && !['quality', 'soundFx', 'translator', 'canvas'].includes(openTool.id) && (
             <TargetStrip
               clip={(openTool.id === 'beats' ? beatsClip : target)!}
-              fromPlayhead={!clip && !!(openTool.id === 'beats' ? beatsClip : target)}
+              fromPlayhead={(() => {
+                const acting = (openTool.id === 'beats' ? beatsClip : target)
+                return !!acting && acting.id !== clip?.id
+              })()}
               playhead={time}
               overlapCount={underStack.length}
               useLabel={topUnder ? t('mt.useNamed', { name: topUnder.name }) : null}
