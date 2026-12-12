@@ -487,6 +487,8 @@ export const en = {
   'ex.noteFrames': '{n} frames',
   'ex.noteAudio': '{hz} Hz, {ch} channel',
   'ex.upscale': 'Upscaling: this project is {w}×{h}, so the picture will be stretched.',
+  'ex.lowBitrate': 'At this size {n} Mbps keeps it sharp.',
+  'ex.useBitrate': 'Use {n} Mbps',
   'ex.quality': 'Quality',
   'ex.frameRate': 'Frame rate',
   'ex.bitrate': 'Bitrate',

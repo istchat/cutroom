@@ -89,6 +89,9 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
     const total = (bitrateMbps + audioMbps) * dur
     return Math.max(1, Math.round(total / 8))
   }, [bitrateMbps, dur, audio, gif, audioOnly])
+  // what the size is usually worth spending on a bitrate: below this the picture softens
+  const recommendedMbps = quality === '2160' ? 35 : quality === '1080' ? 12 : quality === '720' ? 6 : quality === '480' ? 3 : 0
+  const lowBitrate = !gif && !audioOnly && recommendedMbps > 0 && bitrateMbps < recommendedMbps
   // a project smaller than the chosen size is being stretched, which softens the picture
   const upscaling = quality !== 'source' && !audioOnly && !gif && dims.width > base.w + 1
 
@@ -167,6 +170,17 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
               options={['24', '25', '30', '50', '60'].map((f) => ({ value: f, label: `${f} fps` }))}
             />
             <Slider label={t('ex.bitrate')} min={2} max={80} step={1} value={bitrateMbps} onChange={setBitrateMbps} format={(v) => `${v}M`} />
+            {lowBitrate && (
+              <div className="mt-1 flex items-center gap-2 text-[10px] leading-snug text-neutral-400">
+                <span>{t('ex.lowBitrate', { n: recommendedMbps })}</span>
+                <button
+                  onClick={() => setBitrateMbps(recommendedMbps)}
+                  className="shrink-0 rounded border border-ink-600 px-1.5 py-0.5 text-[10px] text-neutral-200 hover:bg-ink-800"
+                >
+                  {t('ex.useBitrate', { n: recommendedMbps })}
+                </button>
+              </div>
+            )}
             {upscaling && (
               <p className="mt-1 text-[10px] leading-snug text-amber-400/80">
                 {t('ex.upscale', { w: base.w, h: base.h })}

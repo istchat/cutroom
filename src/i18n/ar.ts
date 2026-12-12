@@ -488,6 +488,8 @@ export const ar: Record<StringKey, string> = {
   'ex.noteFrames': '{n} فريم',
   'ex.noteAudio': '{hz} هرتز، {ch} قناة',
   'ex.upscale': 'تكبير: المشروع بدقة {w}×{h}، فالصورة هتتمدّد.',
+  'ex.lowBitrate': 'بالدقة دي {n} ميجا/ث بيخلي الصورة نضيفة.',
+  'ex.useBitrate': 'استخدم {n} ميجا',
   'ex.quality': 'الجودة',
   'ex.frameRate': 'معدل الإطارات',
   'ex.bitrate': 'البِتريت',
