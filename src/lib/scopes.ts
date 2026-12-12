@@ -43,13 +43,13 @@ export function parade(img: ImageData, width = 256, height = 128): ScopeData {
   for (let y = 0; y < h; y += step) {
     for (let x = 0; x < w; x += step) {
       const i = (y * w + x) * 4
-      const col = Math.min(width - 1, Math.floor((x / w) * width))
+      const stripW = Math.floor(width / 3)
+      const withinStrip = Math.min(stripW - 1, Math.floor((x / w) * stripW))
       for (let ch = 0; ch < 3; ch++) {
         const v = data[i + ch] / 255
         const row = Math.min(height - 1, Math.floor((1 - v) * (height - 1)))
         // the three strips sit side by side, a third of the width each
-        const stripW = Math.floor(width / 3)
-        const cx = Math.min(width - 1, ch * stripW + Math.min(stripW - 1, Math.floor(((x / w) * width) % stripW)))
+        const cx = Math.min(width - 1, ch * stripW + withinStrip)
         out.cells[row * width + cx] += 1
       }
     }
@@ -70,8 +70,8 @@ export function vectorscope(img: ImageData, size = 160): ScopeData {
       const b = data[i + 2] / 255
       const u = -0.1146 * r - 0.3854 * g + 0.5 * b
       const v = 0.5 * r - 0.4542 * g - 0.0458 * b
-      const px = Math.round(c + u * size * 1.4)
-      const py = Math.round(c - v * size * 1.4)
+      const px = Math.round(c + u * size * 0.9)
+      const py = Math.round(c - v * size * 0.9)
       if (px < 0 || py < 0 || px >= size || py >= size) continue
       out.cells[py * size + px] += 1
     }
