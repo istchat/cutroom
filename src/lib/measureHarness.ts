@@ -121,6 +121,18 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=voice renders the spoken sample through the export mix with and without a voice preset
+  useEffect(() => {
+    if (!window.location.search.includes('measure=voice')) return
+    void (async () => {
+      const { measureVoiceFx } = await import('./voiceFxMeasure')
+      const report = await measureVoiceFx()
+      ;(window as unknown as Record<string, unknown>).__voiceReport = report
+      // eslint-disable-next-line no-console
+      console.log('VOICE_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=easing proves each keyframe ease produces a different motion curve
   useEffect(() => {
     if (!window.location.search.includes('measure=easing')) return
