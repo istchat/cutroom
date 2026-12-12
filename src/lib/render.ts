@@ -10,7 +10,7 @@ import { NEUTRAL_LOOK, blendLook } from './look'
 import { hslPass } from './hslGl'
 import { gradeRect, transformedBox, wheelsActive } from './grade'
 import { applyCurves, curvesActive } from './curves'
-import { cropAt, filtersAt, maskAt, sourceOffsetAnimated } from './animate'
+import { chromaAt, cropAt, filtersAt, maskAt, sourceOffsetAnimated, textAt } from './animate'
 import { shapePath } from './shapes'
 import { frameAt, gifSource, isGif } from './gifPlayback'
 
@@ -261,8 +261,8 @@ export function textDirection(s: string): 'ltr' | 'rtl' {
   return 'ltr'
 }
 
-function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: number, t: Clip['transform'], opts: DrawOpts) {
-  const text = clip.text
+function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: number, t: Clip['transform'], opts: DrawOpts, local = 0) {
+  const text = textAt(clip, local)
   if (!text) return
   const content = text.uppercase ? text.content.toUpperCase() : text.content
   // Arabic must not be uppercased, and letter spacing breaks its joined letters
@@ -412,7 +412,7 @@ function drawVisualInner(
   const alpha = (opts.alpha ?? 1) * (t.opacity ?? 1)
 
   if (clip.type === 'text') {
-    drawTextClip(ctx, clip, W, H, t, opts)
+    drawTextClip(ctx, clip, W, H, t, opts, time - clip.start)
     return
   }
 
@@ -501,9 +501,10 @@ function drawVisualInner(
   ctx.filter = opts.filterExtra ? `${opts.filterExtra} ${f === 'none' ? '' : f}`.trim() : f
 
   const mb = clip.motionBlur
-  const mbOn = !!mb && mb.amount > 0.001 && !clip.chroma.enabled
+  const chroma = chromaAt(clip, time - clip.start)
+  const mbOn = !!mb && mb.amount > 0.001 && !chroma.enabled
   const drawIt = (source: CanvasImageSource) => {
-    if (clip.chroma.enabled) {
+    if (chroma.enabled) {
       const keyed = applyChromaKey(
         source,
         cropX,
@@ -512,9 +513,9 @@ function drawVisualInner(
         cropH,
         dw,
         dh,
-        clip.chroma.color,
-        clip.chroma.similarity,
-        clip.chroma.smoothness,
+        chroma.color,
+        chroma.similarity,
+        chroma.smoothness,
         clip.chroma.spill || 0,
       )
       if (keyed) ctx.drawImage(keyed, -dw / 2, -dh / 2, dw, dh)

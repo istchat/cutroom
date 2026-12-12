@@ -142,7 +142,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
             ))}
           </div>
           <Select label={t('insp.font')} value={clip.text.fontFamily} onChange={(v) => updateText(clip.id, { fontFamily: v })} options={FONT_OPTIONS} />
-          <Slider label={t('insp.size')} min={8} max={320} step={1} value={clip.text.fontSize} onChange={(v) => updateText(clip.id, { fontSize: v })} />
+          <AnimatedSlider clip={clip} path="text.fontSize" label={t('insp.size')} min={8} max={320} step={1} value={clip.text.fontSize} onChange={(v) => updateText(clip.id, { fontSize: v })} />
           <Select
             label={t('insp.weight')}
             value={String(clip.text.fontWeight)}
@@ -372,7 +372,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
               <AnimatedSlider clip={clip} path="mask.width" label={t('mask.w')} min={0.02} max={2} step={0.01} value={clip.mask.width} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, width: v } })} />
               <AnimatedSlider clip={clip} path="mask.height" label={t('mask.h')} min={0.02} max={2} step={0.01} value={clip.mask.height} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, height: v } })} />
               <AnimatedSlider clip={clip} path="mask.rotation" label={t('mask.rot')} min={-180} max={180} step={1} value={clip.mask.rotation} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, rotation: v } })} />
-              <Slider label={t('mask.feather')} min={0} max={0.25} step={0.01} value={clip.mask.feather ?? 0} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, feather: v } })} />
+              <AnimatedSlider clip={clip} path="mask.feather" label={t('mask.feather')} min={0} max={0.25} step={0.01} value={clip.mask.feather ?? 0} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, feather: v } })} />
               <Toggle label={t('mask.invert')} value={clip.mask.invert} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, invert: v } })} />
             </>
           )}
@@ -415,8 +415,8 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
           {clip.chroma.enabled && (
             <>
               <Color label="Colour" value={clip.chroma.color} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, color: v } })} />
-              <Slider label={t('insp.similar')} min={1} max={100} step={1} value={clip.chroma.similarity} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, similarity: v } })} />
-              <Slider label={t('insp.smooth')} min={0} max={100} step={1} value={clip.chroma.smoothness} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, smoothness: v } })} />
+              <AnimatedSlider clip={clip} path="chroma.similarity" label={t('insp.similar')} min={1} max={100} step={1} value={clip.chroma.similarity} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, similarity: v } })} />
+              <AnimatedSlider clip={clip} path="chroma.smoothness" label={t('insp.smooth')} min={0} max={100} step={1} value={clip.chroma.smoothness} onChange={(v) => updateClip(clip.id, { chroma: { ...clip.chroma, smoothness: v } })} />
               <Slider
                 label={t('insp.spill', { p: Math.round((clip.chroma.spill || 0) * 100) })}
                 min={0}

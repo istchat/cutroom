@@ -1,4 +1,4 @@
-import type { Clip, Crop, Ease, Filters, Mask, PropKeyframe } from '../types'
+import type { ChromaKey, Clip, Crop, Ease, Filters, Mask, PropKeyframe, TextProps } from '../types'
 
 /**
  * Property animation outside the transform. A clip stores a sparse map from a
@@ -147,4 +147,29 @@ export function sourceOffsetAnimated(clip: Clip, local: number): number {
     acc += speedAt(clip, (t0 + t1) / 2) * (t1 - t0)
   }
   return acc
+}
+
+/** Text metrics that can be animated, resolved for this frame. */
+export function textAt(clip: Clip, local: number): TextProps | undefined {
+  const t = clip.text
+  if (!t || !clip.anim) return t
+  const out = { ...t }
+  for (const key of ['fontSize', 'letterSpacing', 'lineHeight', 'padding', 'strokeWidth'] as const) {
+    const path = `text.${key}`
+    const cur = (out as any)[key]
+    if (clip.anim[path] && typeof cur === 'number') (out as any)[key] = valueAt(clip, path, local, cur)
+  }
+  return out
+}
+
+/** Chroma key settings resolved for this frame. */
+export function chromaAt(clip: Clip, local: number): ChromaKey {
+  const c = clip.chroma
+  if (!clip.anim) return c
+  const out = { ...c }
+  for (const key of ['similarity', 'smoothness'] as const) {
+    const path = `chroma.${key}`
+    if (clip.anim[path]) out[key] = valueAt(clip, path, local, c[key])
+  }
+  return out
 }
