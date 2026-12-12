@@ -169,6 +169,15 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=scopes proves the waveform, parade and vectorscope maths
+  useEffect(() => {
+    if (!window.location.search.includes('measure=scopes')) return
+    void (async () => {
+      const { measureScopes } = await import('./scopeMeasure')
+      await measureScopes()
+    })()
+  }, [])
+
   // ?measure=lut proves the .cube parser and the trilinear lookup
   useEffect(() => {
     if (!window.location.search.includes('measure=lut')) return
