@@ -157,12 +157,12 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
               </Btn>
             ))}
           </Row>
-          <Slider label={t('insp.line')} min={0.7} max={2.5} step={0.05} value={clip.text.lineHeight} onChange={(v) => updateText(clip.id, { lineHeight: v })} />
-          <Slider label={t('insp.spacing')} min={-5} max={30} step={0.5} value={clip.text.letterSpacing} onChange={(v) => updateText(clip.id, { letterSpacing: v })} />
+          <AnimatedSlider clip={clip} path="text.lineHeight" label={t('insp.line')} min={0.7} max={2.5} step={0.05} value={clip.text.lineHeight} onChange={(v) => updateText(clip.id, { lineHeight: v })} />
+          <AnimatedSlider clip={clip} path="text.letterSpacing" label={t('insp.spacing')} min={-5} max={30} step={0.5} value={clip.text.letterSpacing} onChange={(v) => updateText(clip.id, { letterSpacing: v })} />
           <Color label={t('insp.stroke')} value={clip.text.strokeColor} onChange={(v) => updateText(clip.id, { strokeColor: v })} />
-          <Slider label={t('insp.strokeW')} min={0} max={30} step={1} value={clip.text.strokeWidth} onChange={(v) => updateText(clip.id, { strokeWidth: v })} />
+          <AnimatedSlider clip={clip} path="text.strokeWidth" label={t('insp.strokeW')} min={0} max={30} step={1} value={clip.text.strokeWidth} onChange={(v) => updateText(clip.id, { strokeWidth: v })} />
           <Color label={t('insp.box')} value={clip.text.backgroundColor} onChange={(v) => updateText(clip.id, { backgroundColor: v })} />
-          <Slider label={t('insp.padding')} min={0} max={80} step={1} value={clip.text.padding} onChange={(v) => updateText(clip.id, { padding: v })} />
+          <AnimatedSlider clip={clip} path="text.padding" label={t('insp.padding')} min={0} max={80} step={1} value={clip.text.padding} onChange={(v) => updateText(clip.id, { padding: v })} />
           <div className="mt-2 grid grid-cols-2 gap-1">
             <Toggle label={t('insp.shadow')} value={clip.text.shadow} onChange={(v) => updateText(clip.id, { shadow: v })} />
             <Toggle label={t('insp.italic')} value={clip.text.italic} onChange={(v) => updateText(clip.id, { italic: v })} />
