@@ -126,7 +126,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   }
 
   function panelFor(id: string) {
-    if (!target && !['quality', 'soundFx', 'translator'].includes(id)) {
+    if (!target && !['quality', 'soundFx', 'translator', 'canvas'].includes(id)) {
       return <div className="px-3 py-6 text-[12px] text-neutral-400">{t('mt.selectClip')}</div>
     }
     const c = target
