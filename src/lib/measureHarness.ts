@@ -169,6 +169,15 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=lut proves the .cube parser and the trilinear lookup
+  useEffect(() => {
+    if (!window.location.search.includes('measure=lut')) return
+    void (async () => {
+      const { measureLut } = await import('./lutMeasure')
+      await measureLut()
+    })()
+  }, [])
+
   // ?measure=kfcompat proves a project saved before property animation still animates
   useEffect(() => {
     if (!window.location.search.includes('measure=kfcompat')) return
