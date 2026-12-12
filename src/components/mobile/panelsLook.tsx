@@ -262,11 +262,14 @@ export function MaskPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
             <Slider min={-180} max={180} step={1} value={m.rotation} onChange={(v) => set({ rotation: v })} />
           </Field>
           <div className="px-3 pb-2">
+            <Field label={t('mask.feather')} value={`${Math.round((m.feather ?? 0) * 100)}%`}>
+              <Slider min={0} max={0.25} step={0.01} value={m.feather ?? 0} onChange={(v) => set({ feather: v })} />
+            </Field>
             <Toggle label={t('mask.invert')} value={m.invert} onChange={(v) => set({ invert: v })} />
           </div>
         </>
       )}
-      <ResetBtn onClick={() => updateClip(clip.id, { mask: { shape: 'none', x: 0, y: 0, width: 0.7, height: 0.7, rotation: 0, invert: false } })} />
+      <ResetBtn onClick={() => updateClip(clip.id, { mask: { shape: 'none', x: 0, y: 0, width: 0.7, height: 0.7, rotation: 0, invert: false, feather: 0 } })} />
     </div>
   )
 }

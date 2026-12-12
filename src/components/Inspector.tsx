@@ -332,6 +332,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
               <Slider label={t('mask.w')} min={0.02} max={2} step={0.01} value={clip.mask.width} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, width: v } })} />
               <Slider label={t('mask.h')} min={0.02} max={2} step={0.01} value={clip.mask.height} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, height: v } })} />
               <Slider label={t('mask.rot')} min={-180} max={180} step={1} value={clip.mask.rotation} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, rotation: v } })} />
+              <Slider label={t('mask.feather')} min={0} max={0.25} step={0.01} value={clip.mask.feather ?? 0} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, feather: v } })} />
               <Toggle label={t('mask.invert')} value={clip.mask.invert} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, invert: v } })} />
             </>
           )}

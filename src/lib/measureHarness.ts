@@ -66,6 +66,18 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=speedcurve proves a speed curve changes source timing and the rendered frame
+  useEffect(() => {
+    if (!window.location.search.includes('measure=speedcurve')) return
+    void (async () => {
+      const { measureSpeedCurve } = await import('./speedCurveMeasure')
+      const report = await measureSpeedCurve()
+      ;(window as unknown as Record<string, unknown>).__speedCurveReport = report
+      // eslint-disable-next-line no-console
+      console.log('SPEEDCURVE_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=hsl proves the HSL shader shifts the colour it claims and costs what it costs at 4K
   useEffect(() => {
     if (!window.location.search.includes('measure=hsl')) return

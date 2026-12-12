@@ -329,7 +329,7 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: n
   ctx.restore()
 }
 
-function drawVisual(
+function drawVisualInner(
   ctx: CanvasRenderingContext2D,
   project: Project,
   clip: Clip,
@@ -667,6 +667,52 @@ function checkerClip(count: number, p: number) {
  * One interpreter for the whole transition library. A transition is a primitive
  * plus numbers, so a hundred of them share this code instead of a hundred cases.
  */
+let featherScratch: HTMLCanvasElement | null = null
+
+/**
+ * Draws a clip, then keeps only what its mask keeps. A feathered mask has to soften
+ * the edge, which a clip path cannot do, so the clip is drawn aside and the blurred
+ * shape is composited into it before it lands on the frame.
+ */
+function drawVisual(
+  ctx: CanvasRenderingContext2D,
+  project: Project,
+  clip: Clip,
+  assets: Record<string, MediaAsset>,
+  pool: ElementPool,
+  time: number,
+  W: number,
+  H: number,
+  opts: DrawOpts = {},
+) {
+  const mask = clip.mask
+  const feather = mask && mask.shape !== 'none' ? Math.max(0, Math.min(0.25, mask.feather || 0)) : 0
+  if (feather <= 0) {
+    drawVisualInner(ctx, project, clip, assets, pool, time, W, H, opts)
+    return
+  }
+  if (!featherScratch) featherScratch = document.createElement('canvas')
+  const scratch = featherScratch
+  if (scratch.width !== W || scratch.height !== H) {
+    scratch.width = W
+    scratch.height = H
+  }
+  const sctx = scratch.getContext('2d')!
+  sctx.setTransform(1, 0, 0, 1, 0, 0)
+  sctx.clearRect(0, 0, W, H)
+  drawVisualInner(sctx, project, clip, assets, pool, time, W, H, opts)
+  sctx.save()
+  sctx.globalCompositeOperation = 'destination-in'
+  const px = Math.round(feather * Math.min(W, H) * 0.5)
+  sctx.filter = px > 0 ? `blur(${px}px)` : 'none'
+  sctx.fillStyle = '#ffffff'
+  sctx.beginPath()
+  maskPath(sctx, mask, W, H)
+  sctx.fill(mask.invert ? 'evenodd' : 'nonzero')
+  sctx.restore()
+  ctx.drawImage(scratch, 0, 0)
+}
+
 function drawTransition(
   ctx: CanvasRenderingContext2D,
   project: Project,

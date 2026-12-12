@@ -67,7 +67,7 @@ export function mkClip(partial: Partial<Clip> & { trackId: string; type: ClipTyp
     filters: { ...DEFAULT_FILTERS },
     crop: { top: 0, right: 0, bottom: 0, left: 0 },
     effect: { kind: 'none', amount: 0.5 },
-    mask: { shape: 'none', x: 0, y: 0, width: 0.7, height: 0.7, rotation: 0, invert: false },
+    mask: { shape: 'none', x: 0, y: 0, width: 0.7, height: 0.7, rotation: 0, invert: false, feather: 0 },
     flipH: false,
     flipV: false,
     blendMode: 'source-over',

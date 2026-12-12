@@ -86,6 +86,8 @@ export interface Mask {
   height: number
   rotation: number
   invert: boolean
+  /** soft edge, 0..0.25 of the shorter frame side */
+  feather: number
 }
 
 export interface Crop {

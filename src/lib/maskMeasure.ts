@@ -28,13 +28,15 @@ function build(mask: Partial<Mask>): { project: Project; assets: Record<string, 
   const project = newProject('mask')
   const track = project.tracks.find((t) => t.kind === 'video')!
   const clip = mkClip({ trackId: track.id, type: 'video', name: 'm', assetId: 'm1', start: 0, duration: 2 })
-  clip.mask = { shape: 'none', x: 0, y: 0, width: 0.5, height: 0.5, rotation: 0, invert: false, ...mask }
+  clip.mask = { shape: 'none', x: 0, y: 0, width: 0.5, height: 0.5, rotation: 0, invert: false, feather: 0, ...mask }
   project.clips = [clip]
   return { project, assets: { m1: solid() } }
 }
 
 export interface MaskReport {
   shapes: { shape: string; invert: boolean; coverage: number }[]
+  /** how many pixels the mask edge spends fading, for a hard edge and a feathered one */
+  feather: { feather: number; edgePx: number }[]
 }
 
 export async function measureMasks(): Promise<MaskReport> {
@@ -59,6 +61,21 @@ export async function measureMasks(): Promise<MaskReport> {
       shapes.push({ shape, invert, coverage: Number((lit / (W * H)).toFixed(3)) })
     }
   }
+  // a feathered edge spends pixels fading; a hard edge jumps straight to the frame
+  const edgeWidth = (feather: number) => {
+    const { project, assets } = build({ shape: 'rect', width: 0.5, height: 0.5, feather })
+    drawFrame(ctx, project, assets, pool, 0.5, scale)
+    const row = Math.floor(H / 2)
+    const d = ctx.getImageData(0, row, W, 1).data
+    let edge = 0
+    for (let x = 0; x < W; x++) {
+      const v = d[x * 4] + d[x * 4 + 1] + d[x * 4 + 2]
+      if (v > 20 && v < 700) edge++
+    }
+    return edge
+  }
+  const feather = [0, 0.05, 0.1, 0.2].map((f) => ({ feather: f, edgePx: edgeWidth(f) }))
+
   pool.dispose()
-  return { shapes }
+  return { shapes, feather }
 }
