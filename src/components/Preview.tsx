@@ -233,7 +233,10 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
             const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
             const fx = ((e.clientX - r.left - box.left) / box.width) * w
             const fy = ((e.clientY - r.top - box.top) / box.height) * h
-            if (fx < 0 || fy < 0 || fx > w || fy > h) return
+            if (fx < 0 || fy < 0 || fx > w || fy > h) {
+              setSelected(null)
+              return
+            }
             const hit = clipAtPoint(project, fx, fy)
             setSelected(hit ? hit.id : null)
           }}
