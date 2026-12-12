@@ -88,6 +88,14 @@ export async function saveProject(project: Project, assets: Record<string, Media
   }
 }
 
+/** Removes every project with nothing on the timeline. Returns how many went. */
+export async function deleteEmptyProjects(keepId?: string): Promise<number> {
+  const all = await tx<StoredProject[]>(PROJECTS, 'readonly', (s) => s.getAll())
+  const empty = all.filter((p) => p.project.clips.length === 0 && p.id !== keepId)
+  for (const p of empty) await tx(PROJECTS, 'readwrite', (s) => s.delete(p.id))
+  return empty.length
+}
+
 export async function renameProject(id: string, name: string): Promise<void> {
   const rec = await tx<StoredProject | undefined>(PROJECTS, 'readonly', (s) => s.get(id))
   if (!rec) return

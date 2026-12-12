@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { X, FolderOpen, Trash2, Save, Plus, Copy, Pencil } from 'lucide-react'
 import { useEditor } from '../store'
-import { deleteProject, duplicateProject, listProjects, loadProject, renameProject, saveProject, type StoredProject } from '../lib/db'
+import { deleteEmptyProjects, deleteProject, duplicateProject, listProjects, loadProject, renameProject, saveProject, type StoredProject } from '../lib/db'
 import { Btn, Modal } from './ui'
 import { useT } from '../i18n'
 
@@ -16,6 +16,8 @@ export default function ProjectsDialog({ onClose }: { onClose: () => void }) {
   const [renaming, setRenaming] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
   const newProject = useEditor((s) => s.newProject)
+  const [confirmClean, setConfirmClean] = useState(false)
+  const emptyCount = items.filter((p) => p.project.clips.length === 0).length
 
   const refresh = async () => setItems(await listProjects())
   useEffect(() => {
@@ -85,6 +87,21 @@ export default function ProjectsDialog({ onClose }: { onClose: () => void }) {
             <Save size={12} /> {t('pr.saveNow')}
           </Btn>
         </div>
+        {emptyCount > 0 && (
+          <div className="mb-2 flex items-center gap-2 rounded-lg border border-ink-700 bg-ink-900 px-2 py-1.5">
+            <span className="flex-1 text-[11px] text-neutral-400">{t('pr.emptyCount', { n: emptyCount })}</span>
+            {confirmClean ? (
+              <>
+                <Btn size="sm" onClick={async () => { setBusy(true); await deleteEmptyProjects(project.id); setConfirmClean(false); await refresh(); setBusy(false) }} disabled={busy}>
+                  {t('pr.cleanYes')}
+                </Btn>
+                <Btn size="sm" onClick={() => setConfirmClean(false)}>{t('pr.cleanNo')}</Btn>
+              </>
+            ) : (
+              <Btn size="sm" onClick={() => setConfirmClean(true)}>{t('pr.clean')}</Btn>
+            )}
+          </div>
+        )}
         {!items.length && <div className="p-6 text-center text-[12px] text-neutral-500">{t('pr.empty')}</div>}
         <div className="space-y-1.5">
           {items.map((p) => (

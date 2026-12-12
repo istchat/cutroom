@@ -82,6 +82,9 @@ async function flush(): Promise<void> {
  * the page.
  */
 export function startAutosave(): () => void {
+  // the measurement harnesses build throwaway projects; saving them would fill the
+  // user's library with entries he never made
+  if (typeof window !== 'undefined' && window.location.search.includes('measure=')) return () => {}
   const schedule = () => {
     window.clearTimeout(timer)
     timer = window.setTimeout(() => void flush(), QUIET_MS)
