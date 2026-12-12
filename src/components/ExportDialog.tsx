@@ -85,8 +85,11 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
 
   // rough file size from the bitrate the user picked: video plus 128 kbps of audio
   const estimateMb = useMemo(() => {
-    const audioMbps = audio && !gif && !audioOnly ? 0.128 : 0
-    const total = (bitrateMbps + audioMbps) * dur
+    // GIF has no bitrate to estimate from, and an audio-only export has no video stream
+    if (gif) return null
+    const audioMbps = audio && !audioOnly ? 0.128 : 0
+    const videoMbps = audioOnly ? 0 : bitrateMbps
+    const total = (videoMbps + audioMbps) * dur
     return Math.max(1, Math.round(total / 8))
   }, [bitrateMbps, dur, audio, gif, audioOnly])
   // what the size is usually worth spending on a bitrate: below this the picture softens
@@ -154,7 +157,8 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
         <div>
           <div className="text-sm font-semibold text-white">{t('ex.title')}</div>
           <div dir="ltr" className="text-[11px] text-neutral-500">
-            {dims.width}×{dims.height} · {fps} fps · {dur.toFixed(1)}s · ~{estimateMb} MB
+            {dims.width}×{dims.height} · {fps} fps · {dur.toFixed(1)}s
+            {estimateMb !== null && ` · ~${estimateMb} MB`}
           </div>
         </div>
         <button onClick={onClose} disabled={running} className="text-neutral-500 hover:text-white disabled:opacity-30" aria-label={t('ui.close')}>
