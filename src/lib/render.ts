@@ -10,7 +10,7 @@ import { NEUTRAL_LOOK, blendLook } from './look'
 import { hslPass } from './hslGl'
 import { gradeRect, transformedBox, wheelsActive } from './grade'
 import { applyCurves, curvesActive } from './curves'
-import { filtersAt } from './animate'
+import { cropAt, filtersAt, maskAt } from './animate'
 import { shapePath } from './shapes'
 import { frameAt, gifSource, isGif } from './gifPlayback'
 
@@ -419,10 +419,11 @@ function drawVisualInner(
     opts.clipFn(ctx, W, H)
     ctx.clip()
   }
-  if (clip.mask && clip.mask.shape !== 'none') {
+  const mask = maskAt(clip, time - clip.start)
+  if (mask && mask.shape !== 'none') {
     ctx.beginPath()
-    maskPath(ctx, clip.mask, W, H)
-    ctx.clip(clip.mask.invert ? 'evenodd' : 'nonzero')
+    maskPath(ctx, mask, W, H)
+    ctx.clip(mask.invert ? 'evenodd' : 'nonzero')
   }
   if (clip.type === 'sticker' && clip.sticker?.shape) {
     const size = H * 0.24 * t.scale * (opts.extraScale || 1)
@@ -468,10 +469,11 @@ function drawVisualInner(
   const srcH = asset.kind === 'image' ? (el as HTMLImageElement).naturalHeight || asset.height : (el as HTMLVideoElement).videoHeight || asset.height
   if (!srcW || !srcH) { ctx.restore(); return }
 
-  const cropX = (clip.crop.left / 100) * srcW
-  const cropY = (clip.crop.top / 100) * srcH
-  const cropW = srcW * (1 - (clip.crop.left + clip.crop.right) / 100)
-  const cropH = srcH * (1 - (clip.crop.top + clip.crop.bottom) / 100)
+  const crop = cropAt(clip, time - clip.start)
+  const cropX = (crop.left / 100) * srcW
+  const cropY = (crop.top / 100) * srcH
+  const cropW = srcW * (1 - (crop.left + crop.right) / 100)
+  const cropH = srcH * (1 - (crop.top + crop.bottom) / 100)
 
   const fit = Math.min(W / cropW, H / cropH)
   const s = fit * t.scale * (opts.extraScale || 1)
@@ -755,7 +757,7 @@ function drawVisual(
   H: number,
   opts: DrawOpts = {},
 ) {
-  const mask = clip.mask
+  const mask = maskAt(clip, time - clip.start)
   const feather = mask && mask.shape !== 'none' ? Math.max(0, Math.min(0.25, mask.feather || 0)) : 0
   if (feather <= 0) {
     drawVisualInner(ctx, project, clip, assets, pool, time, W, H, opts)

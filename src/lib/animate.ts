@@ -1,4 +1,4 @@
-import type { Clip, Ease, Filters, PropKeyframe } from '../types'
+import type { Clip, Crop, Ease, Filters, Mask, PropKeyframe } from '../types'
 
 /**
  * Property animation outside the transform. A clip stores a sparse map from a
@@ -96,3 +96,32 @@ export function putKeyframe(clip: Clip, path: string, kf: PropKeyframe): Record<
 }
 
 export const EASE_OPTIONS: Ease[] = ['linear', 'in', 'out', 'inOut', 'hold']
+
+/** The mask with any animated geometry resolved for this frame. */
+export function maskAt(clip: Clip, local: number): Mask {
+  const m = clip.mask
+  if (!clip.anim) return m
+  const out = { ...m }
+  for (const key of ['x', 'y', 'width', 'height', 'rotation', 'feather'] as const) {
+    const path = `mask.${key}`
+    if (clip.anim[path]) out[key] = valueAt(clip, path, local, m[key])
+  }
+  return out
+}
+
+/** The crop with any animated edge resolved for this frame. */
+export function cropAt(clip: Clip, local: number): Crop {
+  const c = clip.crop
+  if (!clip.anim) return c
+  const out = { ...c }
+  for (const key of ['top', 'right', 'bottom', 'left'] as const) {
+    const path = `crop.${key}`
+    if (clip.anim[path]) out[key] = valueAt(clip, path, local, c[key])
+  }
+  return out
+}
+
+/** Volume in the clip's own time, for the gain envelope. */
+export function volumeAt(clip: Clip, local: number): number {
+  return valueAt(clip, 'volume', local, clip.volume)
+}

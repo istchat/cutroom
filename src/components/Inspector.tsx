@@ -333,14 +333,14 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
           <CurveEditor clip={clip} />
           {isLayer && <p className="mb-2 text-[10px] leading-relaxed text-neutral-500">{t('insp.adjustNote')}</p>}
           <FilterGrid src={asset?.thumbnail} current={clip.filters} onPick={(f) => updateFilters(clip.id, f)} />
-          <AnimatedSlider clip={clip} field="brightness" label={t('insp.bright')} min={0.2} max={2} step={0.01} />
-          <AnimatedSlider clip={clip} field="contrast" label={t('insp.contrast')} min={0.2} max={2.5} step={0.01} />
-          <AnimatedSlider clip={clip} field="saturation" label={t('insp.saturate')} min={0} max={2.5} step={0.01} />
-          <AnimatedSlider clip={clip} field="hue" label={t('insp.hue')} min={-180} max={180} step={1} />
-          <AnimatedSlider clip={clip} field="blur" label="Blur" min={0} max={20} step={0.1} />
-          <AnimatedSlider clip={clip} field="grayscale" label={t('insp.gray')} min={0} max={1} step={0.01} />
-          <AnimatedSlider clip={clip} field="sepia" label={t('insp.sepia')} min={0} max={1} step={0.01} />
-          <AnimatedSlider clip={clip} field="vignette" label={t('insp.vignette')} min={0} max={1} step={0.01} />
+          <AnimatedSlider clip={clip} path="filters.brightness" value={clip.filters.brightness} onChange={(v) => updateFilters(clip.id, { brightness: v })} label={t('insp.bright')} min={0.2} max={2} step={0.01} />
+          <AnimatedSlider clip={clip} path="filters.contrast" value={clip.filters.contrast} onChange={(v) => updateFilters(clip.id, { contrast: v })} label={t('insp.contrast')} min={0.2} max={2.5} step={0.01} />
+          <AnimatedSlider clip={clip} path="filters.saturation" value={clip.filters.saturation} onChange={(v) => updateFilters(clip.id, { saturation: v })} label={t('insp.saturate')} min={0} max={2.5} step={0.01} />
+          <AnimatedSlider clip={clip} path="filters.hue" value={clip.filters.hue} onChange={(v) => updateFilters(clip.id, { hue: v })} label={t('insp.hue')} min={-180} max={180} step={1} />
+          <AnimatedSlider clip={clip} path="filters.blur" value={clip.filters.blur} onChange={(v) => updateFilters(clip.id, { blur: v })} label="Blur" min={0} max={20} step={0.1} />
+          <AnimatedSlider clip={clip} path="filters.grayscale" value={clip.filters.grayscale} onChange={(v) => updateFilters(clip.id, { grayscale: v })} label={t('insp.gray')} min={0} max={1} step={0.01} />
+          <AnimatedSlider clip={clip} path="filters.sepia" value={clip.filters.sepia} onChange={(v) => updateFilters(clip.id, { sepia: v })} label={t('insp.sepia')} min={0} max={1} step={0.01} />
+          <AnimatedSlider clip={clip} path="filters.vignette" value={clip.filters.vignette} onChange={(v) => updateFilters(clip.id, { vignette: v })} label={t('insp.vignette')} min={0} max={1} step={0.01} />
         </Section>
         </>
       )}
@@ -367,11 +367,11 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
           </div>
           {clip.mask.shape !== 'none' && (
             <>
-              <Slider label={t('mask.x')} min={-1} max={1} step={0.01} value={clip.mask.x} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, x: v } })} />
-              <Slider label={t('mask.y')} min={-1} max={1} step={0.01} value={clip.mask.y} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, y: v } })} />
-              <Slider label={t('mask.w')} min={0.02} max={2} step={0.01} value={clip.mask.width} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, width: v } })} />
-              <Slider label={t('mask.h')} min={0.02} max={2} step={0.01} value={clip.mask.height} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, height: v } })} />
-              <Slider label={t('mask.rot')} min={-180} max={180} step={1} value={clip.mask.rotation} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, rotation: v } })} />
+              <AnimatedSlider clip={clip} path="mask.x" label={t('mask.x')} min={-1} max={1} step={0.01} value={clip.mask.x} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, x: v } })} />
+              <AnimatedSlider clip={clip} path="mask.y" label={t('mask.y')} min={-1} max={1} step={0.01} value={clip.mask.y} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, y: v } })} />
+              <AnimatedSlider clip={clip} path="mask.width" label={t('mask.w')} min={0.02} max={2} step={0.01} value={clip.mask.width} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, width: v } })} />
+              <AnimatedSlider clip={clip} path="mask.height" label={t('mask.h')} min={0.02} max={2} step={0.01} value={clip.mask.height} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, height: v } })} />
+              <AnimatedSlider clip={clip} path="mask.rotation" label={t('mask.rot')} min={-180} max={180} step={1} value={clip.mask.rotation} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, rotation: v } })} />
               <Slider label={t('mask.feather')} min={0} max={0.25} step={0.01} value={clip.mask.feather ?? 0} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, feather: v } })} />
               <Toggle label={t('mask.invert')} value={clip.mask.invert} onChange={(v) => updateClip(clip.id, { mask: { ...clip.mask, invert: v } })} />
             </>
