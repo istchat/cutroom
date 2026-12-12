@@ -139,6 +139,8 @@ export interface Clip {
   enhance?: number
   /** voice changer preset, built from WebAudio nodes so preview and export agree */
   voiceFx?: VoiceChanger
+  /** per-channel RGB curves, applied over the clip's own box */
+  curves?: import('./lib/curves').Curves
   /** per colour range HSL, carried by adjustment clips */
   hsl?: import('./lib/hsl').HslSettings
   transform: { x: number; y: number; scale: number; rotation: number; opacity: number }

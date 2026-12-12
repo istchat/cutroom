@@ -121,6 +121,18 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=curves times drawFrame with and without per-channel curves
+  useEffect(() => {
+    if (!window.location.search.includes('measure=curves')) return
+    void (async () => {
+      const { measureCurves } = await import('./curvesMeasure')
+      const report = await measureCurves()
+      ;(window as unknown as Record<string, unknown>).__curvesReport = report
+      // eslint-disable-next-line no-console
+      console.log('CURVES_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=velocity runs every velocity preset against a known beat grid
   useEffect(() => {
     if (!window.location.search.includes('measure=velocity')) return

@@ -9,6 +9,7 @@ import { applyHsl, hslActive, hslOf } from './hsl'
 import { NEUTRAL_LOOK, blendLook } from './look'
 import { hslPass } from './hslGl'
 import { gradeRect, transformedBox, wheelsActive } from './grade'
+import { applyCurves, curvesActive } from './curves'
 import { shapePath } from './shapes'
 import { frameAt, gifSource, isGif } from './gifPlayback'
 
@@ -562,6 +563,8 @@ function drawVisualInner(
     dh,
   })
   if (clip.wheels && wheelsActive(clip.wheels)) gradeRect(ctx, transformedBox(ctx, dw, dh), clip.wheels)
+  // curves run last, over the clip's own box, in the same device pixels the grade used
+  if (curvesActive(clip.curves)) applyCurves(ctx, transformedBox(ctx, dw, dh), clip.curves!)
   ctx.restore()
 
   if (clip.filters.vignette > 0) {
