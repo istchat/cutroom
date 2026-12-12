@@ -151,6 +151,8 @@ export interface Clip {
   enhance?: number
   /** voice changer preset, built from WebAudio nodes so preview and export agree */
   voiceFx?: VoiceChanger
+  /** a 3D LUT loaded from a .cube file, applied over the clip's own box */
+  lut?: { name: string; size: number; data: number[]; amount: number }
   /** per-channel RGB curves, applied over the clip's own box */
   curves?: import('./lib/curves').Curves
   /** per colour range HSL, carried by adjustment clips */

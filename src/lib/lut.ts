@@ -2,6 +2,17 @@
  * 3D LUTs from .cube files. Adobe's format: a size, then size^3 lines of
  * "r g b", red changing fastest. Values are 0..1 floats.
  */
+export interface StoredLut {
+  name: string
+  size: number
+  data: number[]
+  amount: number
+}
+
+export function toLut3D(s: StoredLut): Lut3D {
+  return { size: s.size, data: Float32Array.from(s.data) }
+}
+
 export interface Lut3D {
   size: number
   /** r,g,b triples in the file's own order */
