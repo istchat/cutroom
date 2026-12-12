@@ -104,9 +104,16 @@ export function scheduleMix(
         pts.push({ t: start + Math.max(0, Math.min(dur, k.time)), v })
       }
     }
-    const env = pts
+    const raw = pts
       .filter((p) => p.t >= start - 0.001 && p.t <= start + dur + 0.001)
       .sort((x, y) => x.t - y.t)
+    // two points at the same instant: the later one wins, so an animated volume
+    // replaces the clip's static value at its own start time
+    const env: typeof raw = []
+    for (const p of raw) {
+      if (env.length && Math.abs(env[env.length - 1].t - p.t) < 0.0005) env[env.length - 1] = p
+      else env.push(p)
+    }
     const g = gain.gain
     g.setValueAtTime(env[0]?.v ?? vol, start)
     for (let i = 1; i < env.length; i++) {
