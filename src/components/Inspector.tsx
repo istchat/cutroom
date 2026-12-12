@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react'
 import { VELOCITY_PRESETS } from '../lib/velocity'
 import { fitGrade, sampleClipFrame, type ColourStats } from '../lib/colourMatch'
 import CurveEditor from './inspector/CurveEditor'
+import AnimatedSlider from './inspector/AnimatedSlider'
 import { Diamond, Trash2, Type, Music2, Film, Sticker as StickerIcon, Sparkles } from 'lucide-react'
 import ProjectPanel from './inspector/ProjectPanel'
 import HslPanel from './inspector/HslPanel'
@@ -332,10 +333,10 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
           <CurveEditor clip={clip} />
           {isLayer && <p className="mb-2 text-[10px] leading-relaxed text-neutral-500">{t('insp.adjustNote')}</p>}
           <FilterGrid src={asset?.thumbnail} current={clip.filters} onPick={(f) => updateFilters(clip.id, f)} />
-          <Slider label={t('insp.bright')} min={0.2} max={2} step={0.01} value={clip.filters.brightness} onChange={(v) => updateFilters(clip.id, { brightness: v })} />
-          <Slider label={t('insp.contrast')} min={0.2} max={2.5} step={0.01} value={clip.filters.contrast} onChange={(v) => updateFilters(clip.id, { contrast: v })} />
-          <Slider label={t('insp.saturate')} min={0} max={2.5} step={0.01} value={clip.filters.saturation} onChange={(v) => updateFilters(clip.id, { saturation: v })} />
-          <Slider label={t('insp.hue')} min={-180} max={180} step={1} value={clip.filters.hue} onChange={(v) => updateFilters(clip.id, { hue: v })} />
+          <AnimatedSlider clip={clip} field="brightness" label={t('insp.bright')} min={0.2} max={2} step={0.01} />
+          <AnimatedSlider clip={clip} field="contrast" label={t('insp.contrast')} min={0.2} max={2.5} step={0.01} />
+          <AnimatedSlider clip={clip} field="saturation" label={t('insp.saturate')} min={0} max={2.5} step={0.01} />
+          <AnimatedSlider clip={clip} field="hue" label={t('insp.hue')} min={-180} max={180} step={1} />
           <Slider label="Blur" min={0} max={20} step={0.1} value={clip.filters.blur} onChange={(v) => updateFilters(clip.id, { blur: v })} />
           <Slider label={t('insp.gray')} min={0} max={1} step={0.01} value={clip.filters.grayscale} onChange={(v) => updateFilters(clip.id, { grayscale: v })} />
           <Slider label={t('insp.sepia')} min={0} max={1} step={0.01} value={clip.filters.sepia} onChange={(v) => updateFilters(clip.id, { sepia: v })} />
