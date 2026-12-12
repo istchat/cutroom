@@ -38,7 +38,33 @@ function pitchOf(buf: AudioBuffer) {
       bestLag = lag
     }
   }
-  return { hz: bestLag ? +(sr / bestLag).toFixed(1) : null, corr: +bestCorr.toFixed(2), at: +(bestI / sr).toFixed(2), dur: +buf.duration.toFixed(2) }
+  // zero-crossing rate and level stand in for brightness and loudness, which pitch
+  // alone cannot describe for radio and echo
+  let zc = 0
+  let sum = 0
+  for (let i = 1; i < N; i++) {
+    if ((w[i - 1] < 0 && w[i] >= 0) || (w[i - 1] >= 0 && w[i] < 0)) zc++
+    sum += w[i] * w[i]
+  }
+  // the echo leaves a tail after the clip ends, so the last stretch is measured too
+  // the clip is about a second long, so the tail is measured just after it ends
+  const tailFrom = Math.floor(sr * 0.95)
+  const tailTo = Math.floor(sr * 1.6)
+  let tail = 0
+  let tn = 0
+  for (let i = tailFrom; i < Math.min(d.length, tailTo); i++) {
+    tail += d[i] * d[i]
+    tn++
+  }
+  return {
+    tailRms: +Math.sqrt(tail / (tn || 1)).toFixed(4),
+    hz: bestLag ? +(sr / bestLag).toFixed(1) : null,
+    corr: +bestCorr.toFixed(2),
+    zcr: Math.round(zc),
+    rms: +Math.sqrt(sum / N).toFixed(3),
+    at: +(bestI / sr).toFixed(2),
+    dur: +buf.duration.toFixed(2),
+  }
 }
 
 /**

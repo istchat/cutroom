@@ -2,7 +2,7 @@ import React from 'react'
 import {
   Scissors, Music, Type, Sparkles, Layers, Captions, SlidersHorizontal, Volume2, Wand2, Trash2,
   Maximize2, Crop, Gauge, Copy, Repeat, EyeOff, Mic, Download, AudioLines, Disc3, Square,
-  Contrast, Droplet, Sun, Palette, RotateCw, Eraser, Film, Image as ImageIcon, Users, ArrowLeftRight, Aperture,
+  Contrast, Droplet, Sun, Palette, RotateCw, Eraser, Film, Image as ImageIcon, Users, ArrowLeftRight, Aperture, Zap,
   Snowflake, Unlink, ScanFace, Waves, SplitSquareHorizontal, ImagePlus, Wind, Blend, Diamond, Frame,
 } from 'lucide-react'
 
@@ -78,6 +78,7 @@ export const TOOLS: Tool[] = [
   { id: 'motionBlur', labelKey: 'mt.motionBlur', icon: Wind, status: 'ready', row: 'adjust' },
   { id: 'retouch', labelKey: 'mt.retouch', icon: Palette, status: 'ready', row: 'adjust' },
   { id: 'quality', labelKey: 'mt.videoQuality', icon: Film, status: 'ready', row: 'adjust' },
+  { id: 'velocity', labelKey: 'mt.velocity', icon: Zap, status: 'ready', row: 'adjust' },
   { id: 'speed', labelKey: 'mt.speed', icon: Gauge, status: 'ready', row: 'adjust' },
   { id: 'look', labelKey: 'mt.look', icon: Aperture, status: 'ready', row: 'adjust' },
   { id: 'adjustLayer', labelKey: 'mt.adjustLayer', icon: SlidersHorizontal, status: 'ready', row: 'main' },
@@ -111,7 +112,7 @@ export const ROWS: Record<ToolRow, string[]> = {
   main: ['edit', 'audio', 'text', 'adjustLayer', 'effects', 'overlay', 'captions', 'filters', 'canvas'],
   clip: ['split', 'volume', 'toEdit', 'toAdjust', 'textStyle', 'keyframes', 'animations', 'transitions', 'clipEffects', 'delete'],
   edit: ['transform', 'reframe', 'stabilize', 'cameraTrack', 'extractAudio', 'enhanceVoice', 'translator', 'freeze', 'reverse', 'mask', 'chroma', 'unlink'],
-  adjust: ['adjust', 'light', 'wheels', 'look', 'opacity', 'motionBlur', 'retouch', 'quality', 'speed', 'crop', 'replace', 'duplicate', 'overlayClip'],
+  adjust: ['adjust', 'light', 'wheels', 'look', 'velocity', 'opacity', 'motionBlur', 'retouch', 'quality', 'speed', 'crop', 'replace', 'duplicate', 'overlayClip'],
   ai: [],
   audio: ['sounds', 'soundFx', 'record', 'voiceFx', 'beats'],
   effects: [],

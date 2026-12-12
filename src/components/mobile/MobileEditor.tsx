@@ -18,6 +18,7 @@ import {
 } from './panels'
 import LookPanel from './panelsProjectLook'
 import VoiceFxPanel from './panelsVoice'
+import VelocityPanel from './panelsVelocity'
 import { CropPanel, LightPanel, MotionBlurPanel, RetouchPanel, QualityPanel, MaskPanel } from './panelsLook'
 import { ReplacePanel, SoundFxPanel, CameraMovePanel, TranslatorPanel } from './panelsSource'
 import { WheelsPanel } from './panelsColor'
@@ -262,6 +263,8 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         )
       case 'look':
         return <LookPanel />
+      case 'velocity':
+        return c ? <VelocityPanel clip={c} /> : null
       case 'voiceFx':
         return voiceClip ? <VoiceFxPanel clip={voiceClip} /> : null
       case 'canvas':

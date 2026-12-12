@@ -21,6 +21,7 @@ import { probeFile } from '../lib/media'
 import { captureFrame } from '../lib/freeze'
 import { clipsOnTrack } from './model'
 import { NEUTRAL_LOOK } from '../lib/look'
+import { beatAlignedStart, beatOffsetMs, presetVelocity } from '../lib/velocity'
 import type { ProjectLook } from '../types'
 
 export {
@@ -59,6 +60,8 @@ export interface EditorState {
   setBackground: (patch: Partial<Project['background']>) => void
   setLook: (patch: Partial<ProjectLook>) => void
   /** colour match: keep one clip's grade and drop it on another */
+  /** one-tap velocity ramp, snapped so its turn lands on the nearest beat */
+  applyVelocity: (id: string, presetId: string) => { offsetMs: number | null } | null
   copyGrade: (id: string) => void
   pasteGrade: (id: string) => boolean
   setWatermark: (patch: Partial<import('../lib/watermark').Watermark>) => void
@@ -156,6 +159,23 @@ export const useEditor = create<EditorState>((set, get) => {
     renameProject: (name) => commit((p) => { p.name = name }, 'rename'),
     setAspect: (a) => commit((p) => { p.aspect = a }),
     setBackground: (patch) => commit((p) => { p.background = { ...p.background, ...patch } }, 'bg'),
+    applyVelocity: (id, presetId) => {
+      const st = get()
+      const clip = st.project.clips.find((c) => c.id === id)
+      if (!clip) return null
+      const p = presetVelocity(presetId)
+      const start = beatAlignedStart(clip, st.project.beats)
+      commit((pr) => {
+        const c = findClip(pr, id)
+        if (!c) return
+        c.speed = p.speed
+        c.speedCurve = p.curve
+        c.curveAmount = p.amount
+        if (start !== null) c.start = start
+      }, 'velocity')
+      const after = get().project.clips.find((c) => c.id === id)
+      return after ? { offsetMs: beatOffsetMs(after, get().project.beats) } : null
+    },
     copyGrade: (id) => {
       const c = get().project.clips.find((x) => x.id === id)
       if (!c) return
