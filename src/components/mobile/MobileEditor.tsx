@@ -19,6 +19,7 @@ import {
 import LookPanel from './panelsProjectLook'
 import VoiceFxPanel from './panelsVoice'
 import VelocityPanel from './panelsVelocity'
+import CurveEditor from '../inspector/CurveEditor'
 import { CropPanel, LightPanel, MotionBlurPanel, RetouchPanel, QualityPanel, MaskPanel } from './panelsLook'
 import { ReplacePanel, SoundFxPanel, CameraMovePanel, TranslatorPanel } from './panelsSource'
 import { WheelsPanel } from './panelsColor'
@@ -263,6 +264,8 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         )
       case 'look':
         return <LookPanel />
+      case 'curves':
+        return c ? <div className="px-3 pb-3"><CurveEditor clip={c} compact /></div> : null
       case 'velocity':
         return c ? <VelocityPanel clip={c} /> : null
       case 'voiceFx':

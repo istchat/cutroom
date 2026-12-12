@@ -40,16 +40,33 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
   // the phone's Video quality tool writes these onto the project, so the dialog
   // opens with the choice already made instead of asking twice
   const preset = project.exportQuality
-  const [quality, setQuality] = useState<'2160' | '1080' | '720' | '480' | 'source'>(preset?.quality ?? '1080')
-  const [fps, setFps] = useState(String(preset?.fps ?? project.fps))
-  const [audio, setAudio] = useState(true)
+  // last used settings, so the second export of a session does not start from defaults
+  const saved = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('cutroom.export') || 'null') as
+        | { quality: '2160' | '1080' | '720' | '480' | 'source'; fps: string; audio: boolean; bitrate: number }
+        | null
+    } catch {
+      return null
+    }
+  })()
+  const [quality, setQuality] = useState<'2160' | '1080' | '720' | '480' | 'source'>(preset?.quality ?? saved?.quality ?? '1080')
+  const [fps, setFps] = useState(String(preset?.fps ?? saved?.fps ?? project.fps))
+  const [audio, setAudio] = useState(saved?.audio ?? true)
   const [audioOnly, setAudioOnly] = useState(false)
   const [gif, setGif] = useState(false)
-  const [bitrateMbps, setBitrateMbps] = useState(preset?.bitrate ?? 12)
+  const [bitrateMbps, setBitrateMbps] = useState(preset?.bitrate ?? saved?.bitrate ?? 12)
   const [progress, setProgress] = useState(0)
   const [message, setMessage] = useState<ProgressMessage | null>(null)
   const [running, setRunning] = useState(false)
   const [result, setResult] = useState<{ url: string; blob: Blob; size: number; ext: string; w: number; h: number; backend: string; note?: ExportNote } | null>(null)
+  React.useEffect(() => {
+    try {
+      localStorage.setItem('cutroom.export', JSON.stringify({ quality, fps, audio, bitrate: bitrateMbps }))
+    } catch {
+      /* private mode: the dialog just starts from defaults next time */
+    }
+  }, [quality, fps, audio, bitrateMbps])
   const [error, setError] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const dur = projectDuration(project)

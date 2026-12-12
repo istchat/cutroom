@@ -8,6 +8,7 @@ import { drawFrame, sourceTime, frameLayout } from '../lib/render'
 import TransformOverlay from './preview/TransformOverlay'
 import { clipAtPoint } from '../lib/hitTest'
 import { routeVoice } from '../lib/voiceLive'
+import { curvesActive } from '../lib/curves'
 import { formatTime } from '../lib/media'
 import { useT } from '../i18n'
 
@@ -59,7 +60,10 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
     if (!canvas || !pool) return
     const st = useEditor.getState()
     const { w, h } = frameSize(st.project)
-    const scale = Math.min(1, 1280 / Math.max(w, h))
+    // a per-pixel grade costs milliseconds per frame, so while a curve is on the
+    // preview draws into a smaller canvas and lets CSS scale it; the export is untouched
+    const graded = st.project.clips.some((c) => curvesActive(c.curves))
+    const scale = Math.min(1, (graded ? 900 : 1280) / Math.max(w, h))
     const cw = Math.round(w * scale)
     const chh = Math.round(h * scale)
     if (canvas.width !== cw || canvas.height !== chh) {
@@ -79,7 +83,9 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
     const tick = () => {
       draw(useEditor.getState().time)
       syncGeom()
-      if (++n < 60) raf = requestAnimationFrame(tick)
+      // a handful of frames after a change, not sixty: media that arrives late has its
+      // own load and seek listeners, so the long tail was pure idle repainting
+      if (++n < 6) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
