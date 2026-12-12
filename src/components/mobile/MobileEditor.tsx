@@ -283,7 +283,16 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
 
       {/* timeline: hugs its tracks, so two tracks leave no dead band above the add rows */}
       <div className="shrink-0 overflow-hidden" dir="ltr">
-        <Timeline compact bare sheetOpen={!!tool || !!sheet} />
+        <Timeline
+          compact
+          bare
+          sheetOpen={!!tool || !!sheet}
+          onOpenTransition={(id) => {
+            setSelected(id)
+            setTool('transitions')
+          }}
+          onAddMedia={() => setSheet('media')}
+        />
       </div>
 
       {/* inline add rows */}

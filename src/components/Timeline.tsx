@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Scissors, Trash2, Copy, Plus, Volume2, VolumeX, Eye, EyeOff, Lock, Unlock, Magnet, Type, Sticker, Camera, Layers } from 'lucide-react'
+import { Scissors, Trash2, Copy, Plus, Volume2, VolumeX, Eye, EyeOff, Lock, Unlock, Magnet, Type, Sticker, Camera, Layers, Blend } from 'lucide-react'
 import { useEditor, projectDuration, clipsOnTrack, type EditorState } from '../store'
 import type { Clip, MediaAsset, Track, TrackKind } from '../types'
 import { Btn } from './ui'
@@ -86,7 +86,21 @@ interface Drag {
   moved: boolean
 }
 
-export default function Timeline({ compact = false, bare = false, sheetOpen = false }: { compact?: boolean; bare?: boolean; sheetOpen?: boolean }) {
+export default function Timeline({
+  compact = false,
+  bare = false,
+  sheetOpen = false,
+  onOpenTransition,
+  onAddMedia,
+}: {
+  compact?: boolean
+  bare?: boolean
+  sheetOpen?: boolean
+  /** a tap on the junction between two clips: the phone opens the transition picker */
+  onOpenTransition?: (clipId: string) => void
+  /** the add control at the end of the track */
+  onAddMedia?: () => void
+}) {
   const t = useT()
   const project = useEditor((s) => s.project)
   const zoom = useEditor((s) => s.zoom)
@@ -111,6 +125,10 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
   const trimClip = useEditor((s) => s.trimClip)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
+  const addKeyframe = useEditor((s) => s.addKeyframe)
+  const removeKeyframe = useEditor((s) => s.removeKeyframe)
+  const [kfDrag, setKfDrag] = useState<{ clipId: string; index: number; time: number } | null>(null)
+  const updateClip = useEditor((s) => s.updateClip)
   const [snapping, setSnapping] = useState(true)
   const selectMode = useEditor((s) => s.selectMode)
   const setSelectMode = useEditor((s) => s.setSelectMode)
@@ -553,15 +571,53 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
                             />
                           </svg>
                         ) : null}
-                        {clip.keyframes.length > 0 &&
-                          clip.keyframes.map((k, i) => (
+                        {clip.keyframes.map((k, i) => {
+                          const dragging = kfDrag && kfDrag.clipId === clip.id && kfDrag.index === i
+                          const shown = dragging ? kfDrag!.time : k.time
+                          return (
                             <span
                               key={i}
                               data-keyframe="1"
-                              className="absolute bottom-0 h-2 w-2 -translate-x-1/2 rotate-45 rounded-[1px] bg-accent"
-                              style={{ left: k.time * zoom }}
+                              onPointerDown={(e) => {
+                                // a diamond can be dragged to retime the keyframe, and
+                                // held still to delete it, the way CapCut's timeline does
+                                e.stopPropagation()
+                                e.preventDefault()
+                                const startX = e.clientX
+                                let last = k.time
+                                let moved = false
+                                const hold = window.setTimeout(() => {
+                                  removeKeyframe(clip.id, i)
+                                  setKfDrag(null)
+                                }, 600)
+                                const onMove = (ev: PointerEvent) => {
+                                  const dx = ev.clientX - startX
+                                  if (Math.abs(dx) > 3) {
+                                    moved = true
+                                    window.clearTimeout(hold)
+                                  }
+                                  last = Math.max(0, Math.min(clip.duration, k.time + dx / zoom))
+                                  setKfDrag({ clipId: clip.id, index: i, time: last })
+                                }
+                                const onUp = () => {
+                                  window.clearTimeout(hold)
+                                  document.removeEventListener('pointermove', onMove)
+                                  document.removeEventListener('pointerup', onUp)
+                                  setKfDrag(null)
+                                  if (!moved) return
+                                  const next = clip.keyframes
+                                    .map((kk, j) => (j === i ? { ...kk, time: last } : kk))
+                                    .sort((a, b) => a.time - b.time)
+                                  updateClip(clip.id, { keyframes: next })
+                                }
+                                document.addEventListener('pointermove', onMove)
+                                document.addEventListener('pointerup', onUp)
+                              }}
+                              className="absolute bottom-0 z-20 h-2.5 w-2.5 -translate-x-1/2 rotate-45 rounded-[1px] bg-accent"
+                              style={{ left: shown * zoom }}
                             />
-                          ))}
+                          )
+                        })}
                         <div className="relative flex h-full flex-col justify-between p-1">
                           <div className="flex items-center gap-1">
                             <span className="truncate text-[9px] font-semibold text-white/90 drop-shadow">
@@ -583,6 +639,40 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
                       </div>
                     )
                   })}
+
+                  {onOpenTransition &&
+                    clips.map((clip) => {
+                      const next = clips.find((c) => Math.abs(c.start - (clip.start + clip.duration)) < 0.02)
+                      if (!next) return null
+                      const set = next.transitionIn && next.transitionIn.type !== 'none'
+                      return (
+                        <button
+                          key={`j-${next.id}`}
+                          data-junction={next.id}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={() => onOpenTransition(next.id)}
+                          aria-label={t('tl.transitionAt')}
+                          className={`absolute z-30 flex h-5 w-5 -translate-x-1/2 items-center justify-center rounded-full border ${
+                            set ? 'border-accent bg-accent text-black' : 'border-neutral-500 bg-black/80 text-neutral-200'
+                          }`}
+                          style={{ left: (clip.start + clip.duration) * zoom, top: Math.max(0, (h - 8) / 2 - 10) }}
+                        >
+                          <Blend size={11} />
+                        </button>
+                      )
+                    })}
+
+                  {onAddMedia && track.kind === 'video' && (
+                    <button
+                      data-add-media
+                      onClick={onAddMedia}
+                      aria-label={t('tl.addMedia')}
+                      className="absolute flex h-6 w-6 items-center justify-center rounded-full border border-dashed border-neutral-500 bg-ink-800 text-[15px] leading-none text-neutral-300 active:bg-ink-700"
+                      style={{ left: clips.reduce((m, c) => Math.max(m, c.start + c.duration), 0) * zoom + 12, top: Math.max(0, (h - 8) / 2 - 12) }}
+                    >
+                      +
+                    </button>
+                  )}
                 </div>
               </div>
             )
@@ -644,6 +734,14 @@ export default function Timeline({ compact = false, bare = false, sheetOpen = fa
           >
             {[
               { key: 'split', label: t('mt.split'), run: () => splitAt(time) },
+              {
+                key: 'kf',
+                label: t('tl.addKeyframe'),
+                run: () => {
+                  const c = useEditor.getState().project.clips.find((x) => x.id === menu.id)
+                  if (c) addKeyframe(menu.id, Math.max(0, Math.min(c.duration, time - c.start)))
+                },
+              },
               { key: 'dup', label: t('mt.duplicate'), run: () => duplicateClips([menu.id]) },
               { key: 'detach', label: t('mt.unlink'), run: () => detachAudio(menu.id) },
               { key: 'freeze', label: t('mt.freeze'), run: () => void freezeFrame(time) },
