@@ -151,6 +151,21 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?select=<clip name> selects that clip once a harness project is on screen, so a
+  // UI proof starts from a known selection instead of a guessed click
+  useEffect(() => {
+    const m = window.location.search.match(/[?&]select=([^&]+)/)
+    if (!m) return
+    const want = decodeURIComponent(m[1])
+    const timer = window.setTimeout(async () => {
+      const { useEditor } = await import('../store')
+      const st = useEditor.getState()
+      const clip = st.project.clips.find((c) => c.name === want)
+      if (clip) st.setSelected(clip.id)
+    }, 2500)
+    return () => window.clearTimeout(timer)
+  }, [])
+
   // ?measure=previewcost times the preview draw path at the normal cap and the graded cap
   useEffect(() => {
     if (!window.location.search.includes('measure=previewcost')) return
