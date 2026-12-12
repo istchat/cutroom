@@ -125,8 +125,38 @@ async function run() {
   }
   const brightness = { at0: await meanAt(0), at1: await meanAt(1), at2: await meanAt(1.99) }
 
+  // masks and crop through the same draw path
+  const masked = mkClip({ trackId: litTrack.id, type: 'image', name: 'masked', assetId: 'kfphoto', start: 0, duration: 2 })
+  masked.mask = { ...masked.mask, shape: 'circle', width: 0.3, height: 0.3, x: -0.5, y: 0 }
+  masked.anim = {
+    'mask.x': [{ time: 0, value: -0.5, ease: 'linear' }, { time: 2, value: 0.5, ease: 'linear' }],
+  }
+  const cropped = mkClip({ trackId: litTrack.id, type: 'image', name: 'cropped', assetId: 'kfphoto', start: 0, duration: 2 })
+  cropped.crop = { top: 0, right: 0, bottom: 0, left: 0 }
+  cropped.anim = {
+    'crop.left': [{ time: 0, value: 0, ease: 'linear' }, { time: 2, value: 50, ease: 'linear' }],
+  }
+  const drawAt = async (clip: Clip, t: number) => {
+    const p2 = newProject('propanim')
+    const tr = p2.tracks.find((x) => x.kind === 'video')!
+    const c2 = { ...clip, trackId: tr.id }
+    p2.clips = [c2]
+    const pool2 = new ElementPool(false)
+    await warmImages(p2, { kfphoto: photo }, pool2, 0)
+    drawFrame(rctx, p2, { kfphoto: photo }, pool2, t, 320 / 1920)
+    const at = (x: number, y: number) => {
+      const d = rctx.getImageData(x, y, 1, 1).data
+      return [d[0], d[1], d[2]]
+    }
+    return { left: at(60, 90), right: at(260, 90) }
+  }
+  const mask = { at0: await drawAt(masked, 0), at2: await drawAt(masked, 1.99) }
+  const crop = { at0: await drawAt(cropped, 0), at2: await drawAt(cropped, 1.99) }
+
   const report = {
     brightness,
+    mask,
+    crop,
     ok: drift.every((d) => Math.abs(d.dx) < 1 && Math.abs(d.ds) < 0.02 && Math.abs(d.do) < 0.02) && filtersUntouched && animField === undefined,
     loadedFrom: id,
     samples,
