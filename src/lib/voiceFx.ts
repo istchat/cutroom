@@ -22,18 +22,25 @@ function pitchShift(ctx: BaseAudioContext, semitones: number, amount: number) {
   const input = ctx.createGain()
   const output = ctx.createGain()
   const win = 0.08
-  const ratio = Math.pow(2, semitones / 12)
-  const slope = 1 - 1 / ratio // seconds of delay gained per second of sound
+  const k = Math.pow(2, semitones / 12)
+  // reading a delay line that grows by s seconds per second plays back at (1 - s),
+  // so the sweep that gives factor k is s = 1 - k; a sawtooth of amplitude d over a
+  // window of win seconds changes the delay at 2d/win, hence d = (1 - k) * win / 2
+  const depth = ((1 - k) / 2) * win
+  const dry = ctx.createGain()
+  dry.gain.value = 1 - amount
+  input.connect(dry).connect(output)
   for (const phase of [0, 0.5]) {
     const delay = ctx.createDelay(1)
     delay.delayTime.value = win
     const lfo = ctx.createOscillator()
     lfo.type = 'sawtooth'
     lfo.frequency.value = 1 / win
-    const depth = ctx.createGain()
-    depth.gain.value = Math.abs(slope) * win
-    lfo.connect(depth).connect(delay.delayTime)
-    // a window that opens and closes across the sweep, offset by half a period
+    const d = ctx.createGain()
+    d.gain.value = depth
+    lfo.connect(d).connect(delay.delayTime)
+    // the two taps hand over halfway through each sweep, and a window that fades at
+    // both ends keeps the handover from clicking
     const gate = ctx.createGain()
     gate.gain.value = 0.5
     const mod = ctx.createOscillator()
@@ -42,17 +49,13 @@ function pitchShift(ctx: BaseAudioContext, semitones: number, amount: number) {
     const modDepth = ctx.createGain()
     modDepth.gain.value = 0.5
     mod.connect(modDepth).connect(gate.gain)
-    input.connect(delay).connect(gate).connect(output)
+    const wet = ctx.createGain()
+    wet.gain.value = amount
+    input.connect(delay).connect(gate).connect(wet).connect(output)
     lfo.start(phase * win)
     mod.start(phase * win)
   }
-  const dry = ctx.createGain()
-  dry.gain.value = 1 - amount
-  const wet = ctx.createGain()
-  wet.gain.value = amount
-  input.connect(dry).connect(output)
-  output.gain.value = 1
-  return { input, output, wet }
+  return { input, output }
 }
 
 /** One node chain shared by the preview and the export: both call this. */
