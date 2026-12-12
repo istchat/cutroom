@@ -141,14 +141,6 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   const clip = project.clips.find((c) => c.id === selectedId) || null
   // with nothing selected a tool still has something to work on: the clip under
   // the playhead, which is what the user is looking at
-  const underPlayhead = (() => {
-    for (const track of [...project.tracks].reverse()) {
-      if (track.kind === 'audio' || track.hidden) continue
-      const c = activeClipOnTrack(project, track.id, time)
-      if (c) return c
-    }
-    return null
-  })()
   const underStack = (() => {
     const found: typeof project.clips = []
     for (const track of [...project.tracks].reverse()) {
@@ -158,7 +150,10 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
     }
     return found
   })()
-  const topUnder = underStack[0] || null
+  // drawFrame paints the reversed track order in sequence, so the clip the eye
+  // sees on top is the last one it reaches, not the first
+  const underPlayhead = underStack.length ? underStack[underStack.length - 1] : null
+  const topUnder = underPlayhead
   const target = clip || underPlayhead
   const asset = target?.assetId ? assets[target.assetId] : undefined
   const dur = projectDuration(project)
