@@ -142,6 +142,15 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=speedaudio proves the exported sound follows an animated speed
+  useEffect(() => {
+    if (!window.location.search.includes('measure=speedaudio')) return
+    void (async () => {
+      const { measureSpeedAudio } = await import('./speedAudioMeasure')
+      await measureSpeedAudio()
+    })()
+  }, [])
+
   // ?measure=volanim proves an animated volume reaches the exported audio
   useEffect(() => {
     if (!window.location.search.includes('measure=volanim')) return

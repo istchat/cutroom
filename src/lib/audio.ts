@@ -3,6 +3,7 @@ import { decodeAudio } from './media'
 import { timeStretch } from './stretch'
 import { buildVoiceFx } from './audioFx'
 import { buildVoiceChanger } from './voiceFx'
+import { sourceOffsetAnimated, speedAt } from './animate'
 
 export async function decodeAll(project: Project, assets: Record<string, MediaAsset>): Promise<Map<string, AudioBuffer>> {
   const ids = new Set<string>()
@@ -58,13 +59,24 @@ export function scheduleMix(
     if (!buf) continue
     const src = ctx.createBufferSource()
     const useBuf = clip.reverse ? reversed(ctx, buf) : buf
-    // a pitch preserved clip is stretched to the new length instead of being resampled
-    const preserve = !!clip.preservePitch && Math.abs(clip.speed - 1) > 0.01
+    // an animated speed is a rate ramp, which the stretch path cannot do, so a
+    // keyframed clip is always resampled and its rate follows the same integral
+    const speedTrack = clip.anim?.speed?.length ? clip.anim!.speed : null
+    const totalSource = speedTrack ? sourceOffsetAnimated(clip, clip.duration) : clip.duration * clip.speed
+    const preserve = !speedTrack && !!clip.preservePitch && Math.abs(clip.speed - 1) > 0.01
     const playBuf = preserve
-      ? timeStretch(useBuf, clip.inPoint, Math.min(useBuf.duration, clip.inPoint + clip.duration * clip.speed), clip.duration)
+      ? timeStretch(useBuf, clip.inPoint, Math.min(useBuf.duration, clip.inPoint + totalSource), clip.duration)
       : useBuf
     src.buffer = playBuf
     src.playbackRate.value = preserve ? 1 : clip.speed
+    if (speedTrack) {
+      const at = clip.start + timeShift
+      src.playbackRate.setValueAtTime(speedAt(clip, 0), at)
+      for (const k of [...speedTrack].sort((x, y) => x.time - y.time)) {
+        const v = Math.max(0.05, Math.min(10, k.value))
+        src.playbackRate.linearRampToValueAtTime(v, at + Math.max(0, Math.min(clip.duration, k.time)))
+      }
+    }
     const gain = ctx.createGain()
     const vol = Math.max(0, Math.min(4, clip.volume)) * Math.max(0, track.volume ?? 1)
     const start = clip.start + timeShift
@@ -121,7 +133,7 @@ export function scheduleMix(
     }
     const span = preserve
       ? Math.min(dur, Math.max(0.01, playBuf.duration))
-      : Math.min(dur * clip.speed, Math.max(0.01, playBuf.duration))
+      : Math.min(totalSource, Math.max(0.01, playBuf.duration))
     let offset = preserve ? 0 : clip.inPoint
     if (!preserve && clip.reverse) offset = Math.max(0, playBuf.duration - clip.inPoint - span)
     offset = Math.min(offset, Math.max(0, playBuf.duration - 0.01))
