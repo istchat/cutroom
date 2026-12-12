@@ -20,6 +20,8 @@ import { applyTrim, clipFromAsset, detachedAudioClip, splitClipInPlace } from '.
 import { probeFile } from '../lib/media'
 import { captureFrame } from '../lib/freeze'
 import { clipsOnTrack } from './model'
+import { NEUTRAL_LOOK } from '../lib/look'
+import type { ProjectLook } from '../types'
 
 export {
   DEFAULT_FILTERS,
@@ -53,6 +55,7 @@ export interface EditorState {
   renameProject: (name: string) => void
   setAspect: (a: AspectKey) => void
   setBackground: (patch: Partial<Project['background']>) => void
+  setLook: (patch: Partial<ProjectLook>) => void
   setWatermark: (patch: Partial<import('../lib/watermark').Watermark>) => void
   setFps: (fps: number) => void
   setExportQuality: (patch: Partial<NonNullable<Project['exportQuality']>>) => void
@@ -146,6 +149,10 @@ export const useEditor = create<EditorState>((set, get) => {
     renameProject: (name) => commit((p) => { p.name = name }, 'rename'),
     setAspect: (a) => commit((p) => { p.aspect = a }),
     setBackground: (patch) => commit((p) => { p.background = { ...p.background, ...patch } }, 'bg'),
+    setLook: (patch) =>
+      commit((p) => {
+        p.look = { preset: 'none', amount: 1, filters: { ...NEUTRAL_LOOK }, ...(p.look || {}), ...patch }
+      }, 'look'),
     setWatermark: (patch) =>
       commit((p) => { p.watermark = { ...WATERMARK_DEFAULT, ...(p.watermark || {}), ...patch } }, 'wm'),
     setFps: (fps) => commit((p) => { p.fps = fps }),

@@ -1,5 +1,6 @@
 import React from 'react'
 import WatermarkPanel from './WatermarkPanel'
+import LookSection from './LookSection'
 import { useEditor } from '../../store'
 import { useT } from '../../i18n'
 import { Color, Row, Section, Select, Slider } from '../ui'
@@ -56,6 +57,7 @@ export default function ProjectPanel() {
             <Slider label={t('insp.blur')} min={0} max={80} step={1} value={project.background.blur} onChange={(v) => setBackground({ blur: v })} />
           )}
         </Section>
+        <LookSection />
         <WatermarkPanel />
         <div className="p-3 text-[11px] leading-relaxed text-neutral-500">
           {t('insp.hint')}

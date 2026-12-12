@@ -16,6 +16,7 @@ import {
   VolumePanel, SpeedPanel, OpacityPanel, TransformPanel, AdjustPanel, FiltersPanel,
   AnimationsPanel, TransitionsPanel, EffectsPanel, ReframeToolPanel, StabilizeToolPanel, BeatsPanel,
 } from './panels'
+import LookPanel from './panelsProjectLook'
 import { CropPanel, LightPanel, MotionBlurPanel, RetouchPanel, QualityPanel, MaskPanel } from './panelsLook'
 import { ReplacePanel, SoundFxPanel, CameraMovePanel, TranslatorPanel } from './panelsSource'
 import { WheelsPanel } from './panelsColor'
@@ -199,7 +200,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   function panelFor(id: string) {
     // beats works on the audio clip under the playhead, which the picture stack skips, so it
     // must not be gated on a picture clip being there
-    if (!target && !['quality', 'soundFx', 'translator', 'canvas', 'beats'].includes(id)) {
+    if (!target && !['quality', 'soundFx', 'translator', 'canvas', 'beats', 'look'].includes(id)) {
       return <div className="px-3 py-6 text-[12px] text-neutral-400">{t('mt.selectClip')}</div>
     }
     const c = target
@@ -252,6 +253,8 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         ) : (
           <div className="px-3 py-6 text-[12px] text-neutral-400">{t('mt.selectAudio')}</div>
         )
+      case 'look':
+        return <LookPanel />
       case 'canvas':
         return <CanvasPanel />
       case 'quality':

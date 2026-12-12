@@ -6,6 +6,7 @@ import { activeClipOnTrack, clipsOnTrack } from '../store'
 import { ElementPool, waitReady } from './elements'
 import { drawWatermark } from './watermark'
 import { applyHsl, hslActive, hslOf } from './hsl'
+import { NEUTRAL_LOOK, blendLook } from './look'
 import { hslPass } from './hslGl'
 import { gradeRect, transformedBox, wheelsActive } from './grade'
 import { shapePath } from './shapes'
@@ -933,7 +934,42 @@ export function drawFrame(
       drawVisual(ctx, project, clip, assets, pool, time, W, H, {})
     }
   }
+  applyProjectLook(ctx, project)
   drawWatermark(ctx, project, assets, pool, W, H)
+  ctx.restore()
+}
+
+/**
+ * A project-wide look: the grade an adjustment layer runs, applied once to the
+ * finished frame so it covers every track at every moment, and the exporter gets
+ * it for free because it draws through drawFrame too.
+ */
+function applyProjectLook(ctx: CanvasRenderingContext2D, project: Project) {
+  const look = project.look
+  if (!look || look.amount <= 0) return
+  const cw = ctx.canvas.width
+  const ch = ctx.canvas.height
+  if (!cw || !ch) return
+  const f = blendLook(NEUTRAL_LOOK, look.filters, look.amount)
+  const css = filtersCss(f)
+  const graded = f.bloom > 0.001 || f.lift > 0.001 || f.split > 0.001 || f.tintAmount > 0.001 || f.tint2Amount > 0.001 || f.vignette > 0.001
+  if (css === 'none' && !graded) return
+  const tmp = document.createElement('canvas')
+  tmp.width = cw
+  tmp.height = ch
+  const tctx = tmp.getContext('2d')
+  if (!tctx) return
+  tctx.drawImage(ctx.canvas, 0, 0)
+  const source = { el: tmp as CanvasImageSource, sx: 0, sy: 0, sw: cw, sh: ch, dx: 0, dy: 0, dw: cw, dh: ch }
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.globalAlpha = 1
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.clearRect(0, 0, cw, ch)
+  ctx.filter = css
+  ctx.drawImage(tmp, 0, 0)
+  ctx.filter = 'none'
+  applyGrade(ctx, f, cw, ch, 1, source)
   ctx.restore()
 }
 

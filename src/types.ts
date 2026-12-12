@@ -174,6 +174,15 @@ export interface Background {
   blur: number
 }
 
+/** A grade over the whole frame, not one clip: applied once, after every track is drawn. */
+export interface ProjectLook {
+  /** the preset it started from, so the panel can show which one is on */
+  preset: string
+  /** 0 to 1, how much of the preset is applied */
+  amount: number
+  filters: Filters
+}
+
 export interface Project {
   /** beat positions in seconds, from the last detection run */
   beats?: number[]
@@ -186,6 +195,8 @@ export interface Project {
   /** what the export dialog opens with, set from the phone's Video quality tool */
   exportQuality?: { quality: '2160' | '1080' | '720' | '480' | 'source'; fps: number; bitrate: number }
   background: Background
+  /** project-wide look, applied to the finished frame */
+  look?: ProjectLook
   tracks: Track[]
   clips: Clip[]
   createdAt: number
