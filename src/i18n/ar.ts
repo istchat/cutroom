@@ -436,6 +436,7 @@ export const ar: Record<StringKey, string> = {
   'ex.webcodecsNote': 'الترميز بيحصل على جهازك بـ WebCodecs: الفريمات بتترسم من التايم لاين وبتترمّز بالهاردوير لو المتصفح سامح. مفيش حاجة بتترفع.',
   'ex.recorderNote': 'المتصفح ده مفيهوش WebCodecs، فـ Cutroom هيسجّل المعاينة في الوقت الحقيقي. سيب التاب في المقدمة وتوقّع تصدير بسرعة التشغيل.',
   'ex.ready': 'التصدير جاهز',
+  'ex.saveTo': 'احفظ في الصور',
   'ex.download': 'نزّل {ext}',
   'ex.start': 'ابدأ التصدير',
   'ex.cancel': 'إلغاء',

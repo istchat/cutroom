@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react'
-import { Download, X, AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { Download, X, AlertTriangle, CheckCircle2, Share2 } from 'lucide-react'
 import { useEditor, projectDuration } from '../store'
 import { frameSize } from '../types'
 import { exportVideo, webCodecsAvailable, type ExportNote, type ProgressMessage } from '../lib/export'
@@ -7,6 +7,24 @@ import { exportAudio } from '../lib/wavExport'
 import { exportGif, DEFAULT_GIF } from '../lib/gifExport'
 import { Btn, Modal, Row, Select, Slider, Toggle } from './ui'
 import { useT } from '../i18n'
+
+/** a 4 s phone clip is tens of KB, and "0.0 MB" reads like a broken export */
+export function fmtSize(bytes: number) {
+  if (bytes < 1024 * 100) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+/** iOS Safari ignores download= on blob URLs, so hand the file to the share
+    sheet when the browser says it can take files; the anchor stays as fallback */
+export function canShareFile(blob: Blob, name: string) {
+  try {
+    const f = new File([blob], name, { type: blob.type || 'video/mp4' })
+    return typeof navigator !== 'undefined' && !!(navigator as any).canShare?.({ files: [f] })
+  } catch {
+    return false
+  }
+}
 
 function even(n: number) {
   return Math.max(2, Math.round(n / 2) * 2)
@@ -29,10 +47,12 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
   const [progress, setProgress] = useState(0)
   const [message, setMessage] = useState<ProgressMessage | null>(null)
   const [running, setRunning] = useState(false)
-  const [result, setResult] = useState<{ url: string; size: number; ext: string; backend: string; note?: ExportNote } | null>(null)
+  const [result, setResult] = useState<{ url: string; blob: Blob; size: number; ext: string; w: number; h: number; backend: string; note?: ExportNote } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const dur = projectDuration(project)
+  const shareName = `${project.name.replace(/[^\w\-]+/g, '-') || 'cutroom'}.${result?.ext || 'mp4'}`
+  const shareable = !!result && canShareFile(result.blob, shareName)
 
   const dims = useMemo(() => {
     const long = Math.max(base.w, base.h)
@@ -71,7 +91,9 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
         signal: controller.signal,
       })
       const url = URL.createObjectURL(res.blob)
-      setResult({ url, size: res.blob.size, ext: res.ext, backend: res.backend, note: res.note })
+      const w = gif || audioOnly ? 0 : dims.width
+      const h = gif || audioOnly ? 0 : dims.height
+      setResult({ url, blob: res.blob, size: res.blob.size, ext: res.ext, w, h, backend: res.backend, note: res.note })
     } catch (e: any) {
       if (e?.name === 'AbortError') setMessage({ key: 'ex.cancelled' })
       else if (e?.message === 'no-audio-encoder') setError(t('ex.errNoAudio'))
@@ -153,16 +175,34 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
         {result && (
           <div className="rounded-lg border border-ink-700 bg-ink-850 p-3">
             <div className="mb-2 flex items-center gap-2 text-[12px] text-green-400">
-              <CheckCircle2 size={14} /> {t('ex.ready')} · {(result.size / 1024 / 1024).toFixed(1)} MB · .{result.ext}
+              <CheckCircle2 size={14} /> {t('ex.ready')} ·{' '}
+              <span dir="ltr">
+                {result.w > 0 ? `${result.w}×${result.h} · ` : ''}
+                {result.ext.toUpperCase()} · {fmtSize(result.size)}
+              </span>
             </div>
             <video src={result.url} controls className="mb-2 max-h-56 w-full rounded bg-black" />
-            <a
-              href={result.url}
-              download={`${project.name.replace(/[^\w\-]+/g, '-') || 'cutroom'}.${result.ext}`}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-black hover:bg-accent-400"
-            >
-              <Download size={13} /> {t('ex.download', { ext: result.ext.toUpperCase() })}
-            </a>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={result.url}
+                download={`${project.name.replace(/[^\w\-]+/g, '-') || 'cutroom'}.${result.ext}`}
+                className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-black hover:bg-accent-400"
+              >
+                <Download size={13} /> {t('ex.download', { ext: result.ext.toUpperCase() })}
+              </a>
+              {shareable && (
+                <button
+                  onClick={() => {
+                    const name = `${project.name.replace(/[^\w\-]+/g, '-') || 'cutroom'}.${result.ext}`
+                    const file = new File([result.blob], name, { type: result.blob.type || 'video/mp4' })
+                    ;(navigator as any).share?.({ files: [file] }).catch(() => {})
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-accent/60 px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent/10"
+                >
+                  <Share2 size={13} /> {t('ex.saveTo')}
+                </button>
+              )}
+            </div>
             {result.note && <div className="mt-2 text-[10px] text-neutral-400">{t(result.note.key as any, result.note.vars)}</div>}
           </div>
         )}
