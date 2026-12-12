@@ -47,12 +47,15 @@ function TargetStrip({
   onUsePlayhead,
   useLabel,
   overlapCount = 1,
+  fromPlayhead = false,
 }: {
   clip: Clip
   playhead: number
   onUsePlayhead: (() => void) | null
   useLabel?: string | null
   overlapCount?: number
+  /** true when nothing was selected and the tool picked the clip under the playhead */
+  fromPlayhead?: boolean
 }) {
   const t = useT()
   const end = clip.start + clip.duration
@@ -70,6 +73,7 @@ function TargetStrip({
         <span dir="ltr" className="tabular-nums text-neutral-500">
           {fmtTime(clip.start)}–{fmtTime(end)}
         </span>
+        {fromPlayhead && <span className="ms-1 text-[10px] text-accent/90">· {t('mt.underPlayhead')}</span>}
       </span>
       {overlapCount > 1 && (
         <span className="shrink-0 rounded-full bg-ink-800 px-2 py-0.5 text-[10px] text-neutral-300">
@@ -445,6 +449,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
           {(openTool.id === 'beats' ? beatsClip : target) && !['quality', 'soundFx', 'translator', 'canvas'].includes(openTool.id) && (
             <TargetStrip
               clip={(openTool.id === 'beats' ? beatsClip : target)!}
+              fromPlayhead={!clip && !!(openTool.id === 'beats' ? beatsClip : target)}
               playhead={time}
               overlapCount={underStack.length}
               useLabel={topUnder ? t('mt.useNamed', { name: topUnder.name }) : null}

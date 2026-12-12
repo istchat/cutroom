@@ -305,6 +305,7 @@ export const en = {
   'curve.crush': 'Crush',
   'curve.reset': 'Reset curves',
   'mt.curves': 'Curves',
+  'mt.underPlayhead': 'under the playhead',
   'mt.canvas': 'Canvas',
   'mt.transform': 'Transform',
   'mt.autoReframe': 'Auto reframe',

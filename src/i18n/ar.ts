@@ -306,6 +306,7 @@ export const ar: Record<StringKey, string> = {
   'curve.crush': 'ضغط',
   'curve.reset': 'صفّر المنحنيات',
   'mt.curves': 'المنحنيات',
+  'mt.underPlayhead': 'تحت المؤشر',
   'mt.canvas': 'اللوحة',
   'mt.transform': 'تحويل',
   'mt.autoReframe': 'ريفريم تلقائي',
