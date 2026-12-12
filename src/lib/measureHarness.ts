@@ -133,6 +133,18 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=glparity proves the GL present path matches the 2D path frame for frame
+  useEffect(() => {
+    if (!window.location.search.includes('measure=glparity')) return
+    void (async () => {
+      const { measureGlParity } = await import('./glParityMeasure')
+      const report = await measureGlParity()
+      ;(window as unknown as Record<string, unknown>).__glParityReport = report
+      // eslint-disable-next-line no-console
+      console.log('GLPARITY_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=curves times drawFrame with and without per-channel curves
   useEffect(() => {
     if (!window.location.search.includes('measure=curves')) return
