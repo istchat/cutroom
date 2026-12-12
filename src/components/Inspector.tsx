@@ -337,10 +337,10 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
           <AnimatedSlider clip={clip} field="contrast" label={t('insp.contrast')} min={0.2} max={2.5} step={0.01} />
           <AnimatedSlider clip={clip} field="saturation" label={t('insp.saturate')} min={0} max={2.5} step={0.01} />
           <AnimatedSlider clip={clip} field="hue" label={t('insp.hue')} min={-180} max={180} step={1} />
-          <Slider label="Blur" min={0} max={20} step={0.1} value={clip.filters.blur} onChange={(v) => updateFilters(clip.id, { blur: v })} />
-          <Slider label={t('insp.gray')} min={0} max={1} step={0.01} value={clip.filters.grayscale} onChange={(v) => updateFilters(clip.id, { grayscale: v })} />
-          <Slider label={t('insp.sepia')} min={0} max={1} step={0.01} value={clip.filters.sepia} onChange={(v) => updateFilters(clip.id, { sepia: v })} />
-          <Slider label={t('insp.vignette')} min={0} max={1} step={0.01} value={clip.filters.vignette} onChange={(v) => updateFilters(clip.id, { vignette: v })} />
+          <AnimatedSlider clip={clip} field="blur" label="Blur" min={0} max={20} step={0.1} />
+          <AnimatedSlider clip={clip} field="grayscale" label={t('insp.gray')} min={0} max={1} step={0.01} />
+          <AnimatedSlider clip={clip} field="sepia" label={t('insp.sepia')} min={0} max={1} step={0.01} />
+          <AnimatedSlider clip={clip} field="vignette" label={t('insp.vignette')} min={0} max={1} step={0.01} />
         </Section>
         </>
       )}
