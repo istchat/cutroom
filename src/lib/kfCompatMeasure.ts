@@ -127,7 +127,7 @@ async function run() {
 
   // masks and crop through the same draw path
   const masked = mkClip({ trackId: litTrack.id, type: 'image', name: 'masked', assetId: 'kfphoto', start: 0, duration: 2 })
-  masked.mask = { ...masked.mask, shape: 'circle', width: 0.3, height: 0.3, x: -0.5, y: 0 }
+  masked.mask = { ...masked.mask, shape: 'circle', width: 0.5, height: 0.7, x: -0.5, y: 0 }
   masked.anim = {
     'mask.x': [{ time: 0, value: -0.5, ease: 'linear' }, { time: 2, value: 0.5, ease: 'linear' }],
   }
@@ -148,7 +148,7 @@ async function run() {
       const d = rctx.getImageData(x, y, 1, 1).data
       return [d[0], d[1], d[2]]
     }
-    return { left: at(60, 90), right: at(260, 90) }
+    return { left: at(80, 90), right: at(240, 90), mid: at(160, 90) }
   }
   const mask = { at0: await drawAt(masked, 0), at2: await drawAt(masked, 1.99) }
   const crop = { at0: await drawAt(cropped, 0), at2: await drawAt(cropped, 1.99) }
