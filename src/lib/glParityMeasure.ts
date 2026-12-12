@@ -2,7 +2,7 @@ import { ElementPool } from './elements'
 import { drawFrame, warmImages } from './render'
 import { mkClip, newProject } from '../store/model'
 import { GlPresenter } from './glPresenter'
-import { applyCurves, curvesActive, defaultCurves, type Curves } from './curves'
+import { applyCurvesCpu, curvesActive, defaultCurves, type Curves } from './curves'
 import type { MediaAsset } from '../types'
 
 function photo(): MediaAsset {
@@ -86,7 +86,7 @@ async function run(w: number, h: number, curves: Curves | undefined, runs = 10) 
   const actx = a.getContext('2d', { willReadFrequently: true })!
   draw(actx)
   const plain = actx.getImageData(0, 0, cw, ch)
-  if (curves && curvesActive(curves)) applyCurves(actx, { x: 0, y: 0, w: cw, h: ch }, curves)
+  if (curves && curvesActive(curves)) applyCurvesCpu(actx, { x: 0, y: 0, w: cw, h: ch }, curves)
   const cpuCurved = actx.getImageData(0, 0, cw, ch)
 
   // path B: the same draw, presented through GL
@@ -107,7 +107,7 @@ async function run(w: number, h: number, curves: Curves | undefined, runs = 10) 
   let cpuMs = 0
   if (curves && curvesActive(curves)) {
     const t1 = performance.now()
-    for (let i = 0; i < runs; i++) applyCurves(actx, { x: 0, y: 0, w: cw, h: ch }, curves)
+    for (let i = 0; i < runs; i++) applyCurvesCpu(actx, { x: 0, y: 0, w: cw, h: ch }, curves)
     cpuMs = (performance.now() - t1) / runs
   }
   const t2 = performance.now()

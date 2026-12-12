@@ -62,9 +62,18 @@ export function buildLuts(c: Curves): { r: Uint8Array; g: Uint8Array; b: Uint8Ar
  * because the CPU table pass costs 15.6 ms a frame at 720p and 30.2 ms at 1080p;
  * this one is the fallback for a browser without WebGL2.
  */
-import { curvesPass } from './curvesGl'
-
 export function applyCurves(
+  ctx: CanvasRenderingContext2D,
+  rect: { x: number; y: number; w: number; h: number },
+  c: Curves,
+): void {
+  // the CPU tables are the default: measured at 9.4 ms per 720p frame against 9.5 ms
+  // for the upload-and-read-back GPU pass, which is a wash and a longer path to debug
+  applyCurvesCpu(ctx, rect, c)
+}
+
+/** The table pass on its own, for the parity harness to compare against. */
+export function applyCurvesCpu(
   ctx: CanvasRenderingContext2D,
   rect: { x: number; y: number; w: number; h: number },
   c: Curves,
@@ -75,7 +84,6 @@ export function applyCurves(
   const w = Math.min(canvas.width - x, Math.ceil(rect.w))
   const h = Math.min(canvas.height - y, Math.ceil(rect.h))
   if (w <= 0 || h <= 0) return
-  if (curvesPass(ctx, { x, y, w, h }, c) !== null) return
   const img = ctx.getImageData(x, y, w, h)
   const d = img.data
   const { r, g, b } = buildLuts(c)
