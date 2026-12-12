@@ -449,7 +449,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
 
       {openTool && (
         <ToolSheet title={t(openTool.labelKey as any)} onClose={() => setTool(null)} tall={['filters', 'adjust', 'replace', 'soundFx', 'cameraTrack', 'translator', 'animations', 'transitions', 'clipEffects', 'effects', 'canvas'].includes(openTool.id)}>
-          {(openTool.id === 'beats' ? beatsClip : target) && !['quality', 'soundFx', 'translator', 'canvas'].includes(openTool.id) && (
+          {actingClip(openTool.id) && !['quality', 'soundFx', 'translator', 'canvas'].includes(openTool.id) && (
             <TargetStrip
               clip={actingClip(openTool.id)!}
               fromPlayhead={(() => {
