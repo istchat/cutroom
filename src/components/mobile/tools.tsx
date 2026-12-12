@@ -104,7 +104,7 @@ export const ROWS: Record<ToolRow, string[]> = {
   main: ['edit', 'audio', 'text', 'effects', 'overlay', 'captions', 'filters'],
   clip: ['split', 'volume', 'toEdit', 'toAdjust', 'animations', 'transitions', 'clipEffects', 'delete'],
   edit: ['transform', 'reframe', 'stabilize', 'cameraTrack', 'extractAudio', 'enhanceVoice', 'translator', 'freeze', 'reverse', 'mask', 'unlink'],
-  adjust: ['adjust', 'light', 'opacity', 'motionBlur', 'retouch', 'quality', 'speed', 'crop', 'replace', 'duplicate', 'overlayClip'],
+  adjust: ['adjust', 'light', 'wheels', 'opacity', 'motionBlur', 'retouch', 'quality', 'speed', 'crop', 'replace', 'duplicate', 'overlayClip'],
   ai: [],
   audio: ['sounds', 'soundFx', 'record'],
   effects: [],
