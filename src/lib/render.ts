@@ -513,6 +513,14 @@ function drawVisualInner(
       ctx.rotate((t.rotation * Math.PI) / 180)
       ctx.globalAlpha = alpha
       const local = time - clip.start
+      // measurement hook: what the rig is actually drawn under
+      ;(window as any).__rigDebug = {
+        H,
+        height,
+        scale: t.scale,
+        m: (() => { const m = ctx.getTransform(); return { a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f } })(),
+        parts: rig.parts.map((p) => ({ id: p.id, w: p.w * height, h: p.h * height })),
+      }
       drawRig(ctx, rig, clip.rig.pose, height, (part) => {
         const path = `rig.${part.id}`
         const rest = part.rot || 0
