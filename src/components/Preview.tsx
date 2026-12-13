@@ -219,6 +219,31 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
 
   const { w, h } = frameSize(project)
 
+  // the picture is sized by measurement, not by CSS aspect-ratio: a wrapper with
+  // width:100% and max-height:100% keeps the full width when the height is clamped,
+  // which stretched the canvas and left the overlay handles at the far edges.
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState({ w: 0, h: 0 })
+  useLayoutEffect(() => {
+    const el = boxRef.current
+    if (!el) return
+    const measure = () => {
+      const r = el.getBoundingClientRect()
+      if (r.width < 2 || r.height < 2) return
+      const k = Math.min(r.width / w, r.height / h)
+      const next = { w: Math.max(1, Math.floor(w * k)), h: Math.max(1, Math.floor(h * k)) }
+      setFit((prev) => (prev.w === next.w && prev.h === next.h ? prev : next))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    window.addEventListener('resize', measure)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [w, h])
+
   return (
     <div className="flex h-full min-h-0 flex-col bg-ink-950">
       <div
@@ -232,6 +257,7 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
         }
       >
         <div
+          ref={boxRef}
           onPointerDown={(e) => {
             // a tap on the black around the picture clears the selection
             if (e.target === e.currentTarget) setSelected(null)
@@ -239,8 +265,8 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
           className={compact ? 'relative flex h-full min-h-0 w-full items-center justify-center' : 'relative flex h-full w-full items-center justify-center'}
         >
           <div
-            className="relative max-w-full"
-            style={{ aspectRatio: `${w} / ${h}`, width: '100%', maxHeight: '100%' }}
+            className="relative"
+            style={fit.w ? { width: fit.w, height: fit.h } : { width: '100%', aspectRatio: `${w} / ${h}` }}
           >
             <canvas
               ref={canvasRef}
@@ -254,9 +280,9 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
                 setSelected(hit ? hit.id : null)
               }}
               className={`block ${compact ? 'rounded-md border border-ink-800' : 'rounded-xl border-2 border-accent/70'} bg-black shadow-lg`}
-              // the backing store already has the project's shape, so let it fit the box
-              // by its own ratio: h-full w-full stretched a 9:16 frame into a wide box
-              style={{ aspectRatio: `${w} / ${h}`, maxWidth: '100%', maxHeight: '100%', width: 'auto', height: 'auto' }}
+              // the wrapper is measured to the project's ratio, so the canvas fills it exactly
+              // and the overlay's percentages land on the same pixels
+              style={{ width: '100%', height: '100%', display: 'block' }}
             />
             {selectedClip && <TransformOverlay clip={selectedClip} frame={{ w, h }} tick={geomTick} />}
             {!bare && <Scopes source={canvasRef} open={scopes} onClose={() => setScopes(false)} />}
