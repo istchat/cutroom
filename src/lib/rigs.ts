@@ -101,16 +101,24 @@ function figure(
     { id: 'handL', shape: 'ellipse', w: 0.048, h: 0.056, x: 0, y: 0.252, pivot: [0.5, 0.5], color: skin, grad: [shade(skin, 6), shade(skin, -16)], parent: 'armL' },
     { id: 'handR', shape: 'ellipse', w: 0.048, h: 0.056, x: 0, y: 0.252, pivot: [0.5, 0.5], color: skin, grad: [shade(skin, 6), shade(skin, -16)], parent: 'armR' },
     { id: 'neck', shape: 'rect', w: 0.052, h: 0.07, x: 0, y: 0.002, pivot: [0.5, 1], color: shade(skin, -16), parent: 'torso' },
-    { id: 'head', shape: 'ellipse', w: 0.15, h: 0.18, x: 0, y: -0.135, pivot: [0.5, 0.5], color: skin, grad: [shade(skin, 10), shade(skin, -18)], line: edge, parent: 'torso' },
-    // the hair is drawn over the top of the head, so it reads as a hairline rather than a rim
-    { id: 'hair', shape: 'ellipse', w: 0.163, h: 0.115, x: 0, y: -0.20, pivot: [0.5, 0.5], color: opts.hair, grad: [shade(opts.hair, 18), shade(opts.hair, -20)], parent: 'torso' },
   ]
+  // a headscarf is drawn behind the face, so the face sits inside it instead of
+  // being covered by it, and a scarf means no hairline on top of the head
+  if (opts.hijab) {
+    parts.push({ id: 'hijab', shape: 'ellipse', w: 0.205, h: 0.245, x: 0, y: -0.125, pivot: [0.5, 0.5], color: opts.hijab, grad: [shade(opts.hijab, 16), shade(opts.hijab, -20)], line: edge, parent: 'torso' })
+  }
+  parts.push({ id: 'head', shape: 'ellipse', w: 0.15, h: 0.18, x: 0, y: -0.135, pivot: [0.5, 0.5], color: skin, grad: [shade(skin, 10), shade(skin, -18)], line: edge, parent: 'torso' })
+  if (!opts.hijab) {
+    // the hair is drawn over the top of the head, so it reads as a hairline rather than a rim
+    parts.push({ id: 'hair', shape: 'ellipse', w: 0.163, h: 0.115, x: 0, y: -0.20, pivot: [0.5, 0.5], color: opts.hair, grad: [shade(opts.hair, 18), shade(opts.hair, -20)], parent: 'torso' })
+  }
   if (opts.beard) {
-    parts.push({ id: 'beard', shape: 'ellipse', w: 0.1, h: 0.065, x: 0, y: -0.075, pivot: [0.5, 0.5], color: opts.grey ? '#cfcfcf' : opts.hair, parent: 'torso' })
+    // the beard sits on the jaw, not in the middle of the face, and it keeps the
+    // hair's own tone so a grey beard reads as hair rather than a white disc
+    parts.push({ id: 'beard', shape: 'ellipse', w: 0.115, h: 0.085, x: 0, y: -0.062, pivot: [0.5, 0.5], color: opts.grey ? shade(opts.hair, -8) : opts.hair, grad: [opts.grey ? shade(opts.hair, 4) : shade(opts.hair, 10), shade(opts.hair, -22)], parent: 'torso' })
   }
   if (opts.hijab) {
-    parts.push({ id: 'hijab', shape: 'ellipse', w: 0.185, h: 0.215, x: 0, y: -0.12, pivot: [0.5, 0.5], color: opts.hijab, grad: [shade(opts.hijab, 14), shade(opts.hijab, -18)], line: edge, parent: 'torso' })
-    parts.push({ id: 'veil', shape: 'rect', w: 0.15, h: 0.20, x: 0, y: 0.01, pivot: [0.5, 0], color: opts.hijab, grad: [shade(opts.hijab, 6), shade(opts.hijab, -24)], rx: 0.3, parent: 'torso' })
+    parts.push({ id: 'veil', shape: 'rect', w: 0.16, h: 0.21, x: 0, y: 0.005, pivot: [0.5, 0], color: opts.hijab, grad: [shade(opts.hijab, 6), shade(opts.hijab, -26)], rx: 0.3, line: edge, parent: 'torso' })
   }
   return { id, name, kind: 'figure', size: 0.7, centre: 0.1625, parts }
 }
