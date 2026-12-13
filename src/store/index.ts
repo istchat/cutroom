@@ -3,6 +3,7 @@ import { WATERMARK_DEFAULT } from '../lib/watermark'
 import type { AspectKey, Clip, Keyframe, MediaAsset, Project, TextProps, Track, TrackKind, Transition } from '../types'
 import type { Filters } from '../types'
 import { uid } from '../lib/media'
+import { rigById } from '../lib/rigs'
 import {
   activeClipOnTrack,
   cloneProject,
@@ -86,6 +87,8 @@ export interface EditorState {
   applyTemplate: (tpl: Template, textFor: (key: any) => string) => void
   addSticker: (emoji: string, at?: number) => string
   addShape: (shape: import('../lib/shapes').ShapeId, color?: string, at?: number) => string | null
+  /** a layered figure or setting from the library, as an ordinary clip */
+  addRig: (rigId: string, at?: number) => string | null
   updateClip: (id: string, patch: Partial<Clip>, opts?: { history?: boolean }) => void
   updateText: (id: string, patch: Partial<TextProps>) => void
   updateFilters: (id: string, patch: Partial<Filters>) => void
@@ -410,6 +413,25 @@ export const useEditor = create<EditorState>((set, get) => {
       if (!track) return null
       const clip = mkClip({ trackId: track.id, type: 'sticker', name: shape, start: at ?? s.time, duration: 3 })
       clip.sticker = { shape, color: color || '#ff6b1a' }
+      commit((p) => { p.clips.push(clip) })
+      set({ selectedId: clip.id, selectedIds: [clip.id] })
+      return clip.id
+    },
+
+    addRig: (rigId, at) => {
+      const s = get()
+      const rig = rigById(rigId)
+      if (!rig) return null
+      const track = s.project.tracks.find((t) => t.kind === 'sticker') || s.project.tracks[0]
+      const clip = mkClip({
+        trackId: track.id,
+        type: 'sticker',
+        name: rig.name,
+        start: Math.max(0, at ?? s.time),
+        duration: 5,
+        sticker: { emoji: rig.kind === 'figure' ? '🧍' : '🏠' },
+        rig: { id: rig.id },
+      })
       commit((p) => { p.clips.push(clip) })
       set({ selectedId: clip.id, selectedIds: [clip.id] })
       return clip.id

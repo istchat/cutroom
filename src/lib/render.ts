@@ -9,7 +9,8 @@ import { applyHsl, hslActive, hslOf } from './hsl'
 import { NEUTRAL_LOOK, blendLook } from './look'
 import { hslPass } from './hslGl'
 import { gradeRect, transformedBox, wheelsActive } from './grade'
-import { wheelsAt } from './animate'
+import { wheelsAt, valueAt } from './animate'
+import { rigById, type Rig, type RigPart } from './rigs'
 import { applyCurves, curvesActive } from './curves'
 import { applyLut, toLut3D } from './lut'
 import { chromaAt, cropAt, filtersAt, hslAt, maskAt, sourceOffsetAnimated, textAt } from './animate'
@@ -263,6 +264,52 @@ export function textDirection(s: string): 'ltr' | 'rtl' {
   return 'ltr'
 }
 
+
+/**
+ * Draw a layered rig. Each part turns about its own pivot and inherits its
+ * parent's transform, so a forearm follows the upper arm. A part's angle comes
+ * from the clip's keyframed pose track when there is one, otherwise its rest angle.
+ */
+function drawRig(ctx: CanvasRenderingContext2D, rig: Rig, pose: Record<string, number> | undefined, height: number, at: (part: RigPart) => number) {
+  const byId = new Map(rig.parts.map((p) => [p.id, p]))
+  const draw = (part: RigPart) => {
+    const parent = part.parent ? byId.get(part.parent) : null
+    if (parent) {
+      draw(parent)
+      return
+    }
+    drawPart(part)
+  }
+  const drawn = new Set<string>()
+  const drawPart = (part: RigPart) => {
+    if (drawn.has(part.id)) return
+    drawn.add(part.id)
+    const w = part.w * height
+    const h = part.h * height
+    ctx.save()
+    ctx.translate(part.x * height, part.y * height)
+    ctx.rotate((at(part) * Math.PI) / 180)
+    ctx.fillStyle = part.color
+    if (part.shape === 'ellipse') {
+      ctx.beginPath()
+      ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2)
+      ctx.fill()
+    } else if (part.shape === 'line') {
+      ctx.strokeStyle = part.color
+      ctx.lineWidth = Math.max(1, w)
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(0, h)
+      ctx.stroke()
+    } else {
+      ctx.fillRect(-w * part.pivot[0], -h * part.pivot[1], w, h)
+    }
+    ctx.restore()
+  }
+  // parents first so a child is drawn on top of the body it hangs from
+  for (const part of rig.parts) draw(part)
+}
+
 function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: number, t: Clip['transform'], opts: DrawOpts, local = 0) {
   const text = textAt(clip, local)
   if (!text) return
@@ -455,6 +502,23 @@ function drawVisualInner(
     ctx.beginPath()
     maskPath(ctx, mask, W, H)
     ctx.clip(mask.invert ? 'evenodd' : 'nonzero')
+  }
+  if (clip.type === 'sticker' && clip.rig) {
+    const rig = rigById(clip.rig.id)
+    if (rig) {
+      const height = H * rig.size * t.scale * (opts.extraScale || 1)
+      ctx.translate(W / 2 + t.x + (opts.dx || 0), H / 2 + t.y + (opts.dy || 0))
+      ctx.rotate((t.rotation * Math.PI) / 180)
+      ctx.globalAlpha = alpha
+      const local = time - clip.start
+      drawRig(ctx, rig, clip.rig.pose, height, (part) => {
+        const path = `rig.${part.id}`
+        const rest = part.rot || 0
+        return clip.anim?.[path] ? valueAt(clip, path, local, rest) : rest
+      })
+      ctx.restore()
+      return
+    }
   }
   if (clip.type === 'sticker' && clip.sticker?.shape) {
     const size = H * 0.24 * t.scale * (opts.extraScale || 1)

@@ -103,6 +103,7 @@ export default function Timeline({
 }) {
   const t = useT()
   const project = useEditor((s) => s.project)
+  const addRig = useEditor((s) => s.addRig)
   const zoom = useEditor((s) => s.zoom)
   const selectedId = useEditor((s) => s.selectedId)
   const selectedIds = useEditor((s) => s.selectedIds)
@@ -499,6 +500,21 @@ export default function Timeline({
       <div
         ref={scrollRef}
         onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}
+        onDragOver={(e) => {
+          // a character or a setting from the library lands where it is dropped
+          if (e.dataTransfer.types.includes('text/rig-id')) {
+            e.preventDefault()
+            e.dataTransfer.dropEffect = 'copy'
+          }
+        }}
+        onDrop={(e) => {
+          const id = e.dataTransfer.getData('text/rig-id')
+          if (!id) return
+          e.preventDefault()
+          const box = e.currentTarget.getBoundingClientRect()
+          const x = e.clientX - box.left + e.currentTarget.scrollLeft - headerW
+          addRig(id, Math.max(0, x / zoom))
+        }}
         className={`relative min-h-0 overflow-auto ${compact ? 'flex-[0_1_auto] pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'flex-1 pb-2'}`}
       >
         <div style={{ width: contentWidth + headerW }} className="relative">
