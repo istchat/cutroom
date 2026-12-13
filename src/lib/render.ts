@@ -298,11 +298,24 @@ function drawRig(
       ctx.restore()
       return
     }
-    ctx.fillStyle = part.color
+    // a vertical gradient is what gives a limb roundness: light at the top, shadow at the bottom
+    let fill: string | CanvasGradient = part.color
+    if (part.grad) {
+      const g = ctx.createLinearGradient(0, -h * part.pivot[1], 0, -h * part.pivot[1] + h)
+      g.addColorStop(0, part.grad[0])
+      g.addColorStop(1, part.grad[1])
+      fill = g
+    }
+    ctx.fillStyle = fill
     if (part.shape === 'ellipse') {
       ctx.beginPath()
       ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2)
       ctx.fill()
+      if (part.line) {
+        ctx.strokeStyle = part.line
+        ctx.lineWidth = Math.max(1, height * 0.003)
+        ctx.stroke()
+      }
     } else if (part.shape === 'line') {
       ctx.strokeStyle = part.color
       ctx.lineWidth = Math.max(1, w)
@@ -311,7 +324,23 @@ function drawRig(
       ctx.lineTo(0, h)
       ctx.stroke()
     } else {
-      ctx.fillRect(-w * part.pivot[0], -h * part.pivot[1], w, h)
+      const x = -w * part.pivot[0]
+      const y = -h * part.pivot[1]
+      const r = Math.min(w, h) * (part.rx || 0)
+      if (r > 0.5) {
+        ctx.beginPath()
+        // roundRect keeps the corners clean at any size, and falls back to a plain rect
+        if (typeof (ctx as any).roundRect === 'function') (ctx as any).roundRect(x, y, w, h, r)
+        else ctx.rect(x, y, w, h)
+        ctx.fill()
+        if (part.line) {
+          ctx.strokeStyle = part.line
+          ctx.lineWidth = Math.max(1, height * 0.003)
+          ctx.stroke()
+        }
+      } else {
+        ctx.fillRect(x, y, w, h)
+      }
     }
     for (const child of kids.get(part.id) || []) walk(child)
     ctx.restore()
