@@ -49,14 +49,27 @@ export async function measureMediaPerf() {
   const probeMs = Math.round((performance.now() - t0) * 10) / 10
   const originalMs = await timeDecode(asset.url)
   // what a 320px thumbnail costs to decode when it is made from the original
-  const thumbBytes = asset.thumbnail === asset.url ? file.size : 0
+  const thumbBytes = asset.thumbnail && asset.thumbnail.startsWith('data:')
+    ? Math.round((asset.thumbnail.length - asset.thumbnail.indexOf(',') - 1) * 0.75)
+    : asset.thumbnail === asset.url ? file.size : 0
+  const previewUrl = asset.previewUrl || asset.url
+  const previewMs = previewUrl === asset.url ? originalMs : await timeDecode(previewUrl)
   const report = {
     source: { w: 6000, h: 4000, bytes: file.size },
-    asset: { w: asset.width, h: asset.height, blobBytes: asset.blob.size, thumbnailIsOriginal: asset.thumbnail === asset.url },
+    asset: {
+      w: asset.width,
+      h: asset.height,
+      blobBytes: asset.blob.size,
+      previewW: asset.previewWidth || asset.width,
+      previewH: asset.previewHeight || asset.height,
+      previewBytes: asset.previewBlob ? asset.previewBlob.size : asset.blob.size,
+      thumbnailIsOriginal: asset.thumbnail === asset.url,
+    },
     probeMs,
     originalDecodeMs: originalMs,
+    previewDecodeMs: previewMs,
     thumbnailBytes: thumbBytes,
-    totalKeptBytes: asset.blob.size + thumbBytes,
+    totalKeptBytes: asset.blob.size + (asset.previewBlob ? asset.previewBlob.size : 0) + thumbBytes,
   }
   ;(window as unknown as Record<string, unknown>).__mediaPerfReport = report
   // eslint-disable-next-line no-console
