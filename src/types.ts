@@ -183,6 +183,8 @@ export interface Clip {
   transitionOut: Transition | null
   text?: TextProps
   sticker?: { emoji?: string; shape?: import('./lib/shapes').ShapeId; color?: string }
+  /** a layered figure or setting from the library; pose maps a part id to its angle in degrees */
+  rig?: { id: string; pose?: Record<string, number> }
 }
 
 /** A track's mixer strip. Every field at rest means the track passes through untouched. */

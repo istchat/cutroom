@@ -38,7 +38,7 @@ export const CAPTION_STYLES: CaptionStyle[] = [
     id: 'ayah',
     y: 0.34,
     fontScale: 0.055,
-    patch: { ...BASE, fontWeight: 700, fontSize: 44, color: '#ffffff', strokeColor: '#000000', strokeWidth: 0, backgroundColor: 'transparent', padding: 0, shadow: true },
+    patch: { ...BASE, fontFamily: "'Amiri Quran', 'Inter', serif", fontWeight: 400, fontSize: 44, color: '#ffffff', strokeColor: '#000000', strokeWidth: 0, backgroundColor: 'transparent', padding: 0, shadow: true },
   },
   {
     id: 'outline',

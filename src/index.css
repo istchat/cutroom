@@ -1,3 +1,11 @@
+/* Amiri Quran (OFL 1.1): the Uthmani glyphs and their marks, so a verse is not drawn in tofu */
+@font-face {
+  font-family: 'Amiri Quran';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('/fonts/amiri-quran-ar.woff2') format('woff2');
+}
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
