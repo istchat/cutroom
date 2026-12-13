@@ -5,6 +5,7 @@ import { Btn, Modal } from './ui'
 import { formatTime } from '../lib/media'
 import { frameSize } from '../types'
 import { captionStyle, CAPTION_STYLES, type CaptionStyleId } from '../lib/captions'
+import { alignAyahs, fetchRange } from '../lib/quran'
 import { transcribeAudio, type CaptionLine, type WhisperModel } from '../lib/whisper'
 import { useT } from '../i18n'
 
@@ -54,6 +55,11 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
   const [style, setStyle] = useState<CaptionStyleId>('bold')
   const [joinGaps, setJoinGaps] = useState(false)
   const [numbered, setNumbered] = useState(false)
+  const [quranMode, setQuranMode] = useState(false)
+  const [surah, setSurah] = useState(1)
+  const [firstAyah, setFirstAyah] = useState(1)
+  const [lastAyah, setLastAyah] = useState(3)
+  const [badges, setBadges] = useState<string[]>([])
   const [spent, setSpent] = useState<{ seconds: number; ms: number; provider: string } | null>(null)
 
   const asset = assets[assetId]
@@ -72,6 +78,18 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
         model,
         onProgress: (done, total) => setProgress({ done, total }),
       })
+      setBadges([])
+      if (quranMode) {
+        // the file supplies the words, the transcription supplies the clock
+        const ayahs = await fetchRange(surah, firstAyah, lastAyah)
+        const placed = alignAyahs(ayahs, out.lines)
+        setLines(placed)
+        setBadges(ayahs.map((a) => String(a.id)))
+        setSpent({ seconds: out.seconds, ms: out.ms, provider: out.provider })
+        setPhase('review')
+        if (!placed.length) setError(t('auto.noSpeech'))
+        return
+      }
       setLines(out.lines)
       setSpent({ seconds: out.seconds, ms: out.ms, provider: out.provider })
       setPhase('review')
@@ -101,7 +119,7 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
       picked.y !== undefined ? { y: Math.round(picked.y * frame.h) } : undefined,
     )
     if (numbered) {
-      ids.forEach((id, i) => updateText(id, { badge: String(i + 1) }))
+      ids.forEach((id, i) => updateText(id, { badge: badges[i] || String(i + 1) }))
     }
     onClose()
   }
@@ -122,6 +140,48 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
 
         {phase === 'setup' && (
           <>
+            <label className="mt-3 flex items-center gap-2 text-[11px] text-neutral-300">
+              <input type="checkbox" checked={quranMode} onChange={(e) => setQuranMode(e.target.checked)} data-testid="auto-quran" />
+              {t('auto.quran')}
+            </label>
+            {quranMode && (
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                <label className="text-[10px] text-neutral-500">
+                  {t('auto.surah')}
+                  <input
+                    type="number"
+                    min={1}
+                    max={114}
+                    value={surah}
+                    onChange={(e) => setSurah(Math.max(1, Math.min(114, Number(e.target.value) || 1)))}
+                    className="mt-1 w-full rounded border border-ink-700 bg-ink-850 px-2 py-1 text-[11px] text-neutral-100"
+                    data-testid="auto-surah"
+                  />
+                </label>
+                <label className="text-[10px] text-neutral-500">
+                  {t('auto.from')}
+                  <input
+                    type="number"
+                    min={1}
+                    value={firstAyah}
+                    onChange={(e) => setFirstAyah(Math.max(1, Number(e.target.value) || 1))}
+                    className="mt-1 w-full rounded border border-ink-700 bg-ink-850 px-2 py-1 text-[11px] text-neutral-100"
+                    data-testid="auto-from"
+                  />
+                </label>
+                <label className="text-[10px] text-neutral-500">
+                  {t('auto.to')}
+                  <input
+                    type="number"
+                    min={1}
+                    value={lastAyah}
+                    onChange={(e) => setLastAyah(Math.max(1, Number(e.target.value) || 1))}
+                    className="mt-1 w-full rounded border border-ink-700 bg-ink-850 px-2 py-1 text-[11px] text-neutral-100"
+                    data-testid="auto-to"
+                  />
+                </label>
+              </div>
+            )}
             <div className="mt-3 text-[11px] text-neutral-400">{t('auto.source')}</div>
             <select
               value={assetId}
