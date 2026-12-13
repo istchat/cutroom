@@ -302,6 +302,20 @@ export default function App() {
     return () => window.removeEventListener('keydown', handler)
   }, [save])
 
+  // a trackpad pinch arrives as ctrl+wheel. The timeline uses that gesture to zoom
+  // itself, so unless the page's own zoom is suppressed the browser zooms while the
+  // timeline zooms and every element on screen appears to shake. Preventing it here
+  // leaves the timeline handler free to use the same event.
+  const shellRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = shellRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) e.preventDefault()
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
   const [panes, setPanes] = useState<PaneSizes>(readPanes)
   useEffect(() => {
     try {
@@ -322,7 +336,7 @@ export default function App() {
   }, [])
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-ink-950 text-neutral-200">
+    <div ref={shellRef} className="flex h-full flex-col overflow-hidden bg-ink-950 text-neutral-200">
       {isMobile ? (
         <MobileEditor onSave={save} />
       ) : (
