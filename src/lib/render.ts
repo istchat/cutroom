@@ -287,15 +287,17 @@ function drawRig(
   const only = typeof window !== 'undefined' ? ((window as any).__rigIsolate as string | undefined) : undefined
   const walk = (part: RigPart) => {
     ctx.save()
-    if (only && part.id !== only) {
-      ctx.restore()
-      return
-    }
     // every part sits at its offset from the parent's pivot and turns about that point
     ctx.translate(part.x * height, part.y * height)
     ctx.rotate((angleOf(part) * Math.PI) / 180)
     const w = part.w * height
     const h = part.h * height
+    if (only && part.id !== only) {
+      // measuring one part: walk the tree for its transform, draw only the part asked for
+      for (const child of kids.get(part.id) || []) walk(child)
+      ctx.restore()
+      return
+    }
     ctx.fillStyle = part.color
     if (part.shape === 'ellipse') {
       ctx.beginPath()
