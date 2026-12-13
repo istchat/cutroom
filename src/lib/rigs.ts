@@ -47,23 +47,23 @@ function figure(id: string, name: string, cloth: string, hijab = false): Rig {
   const sleeve = shade(cloth, -18)
   const trouser = '#2b2f3a'
   const parts: RigPart[] = [
-    // legs first so the body sits over their tops
+    // the torso's pivot is its top, so every child offset below is measured from there
     { id: 'legL', shape: 'rect', w: 0.075, h: 0.30, x: -0.055, y: -0.09, pivot: [0.5, 0], color: trouser },
     { id: 'legR', shape: 'rect', w: 0.075, h: 0.30, x: 0.055, y: -0.09, pivot: [0.5, 0], color: trouser },
     { id: 'footL', shape: 'rect', w: 0.1, h: 0.035, x: 0, y: 0.30, pivot: [0.5, 0.5], color: '#1c1f26', parent: 'legL' },
     { id: 'footR', shape: 'rect', w: 0.1, h: 0.035, x: 0, y: 0.30, pivot: [0.5, 0.5], color: '#1c1f26', parent: 'legR' },
     { id: 'torso', shape: 'rect', w: 0.22, h: 0.30, x: 0, y: -0.39, pivot: [0.5, 0], color: cloth },
-    { id: 'armL', shape: 'rect', w: 0.055, h: 0.25, x: -0.11, y: -0.385, pivot: [0.5, 0.06], color: sleeve, parent: 'torso' },
-    { id: 'armR', shape: 'rect', w: 0.055, h: 0.25, x: 0.11, y: -0.385, pivot: [0.5, 0.06], color: sleeve, parent: 'torso' },
+    { id: 'armL', shape: 'rect', w: 0.055, h: 0.25, x: -0.115, y: 0.005, pivot: [0.5, 0.06], color: sleeve, parent: 'torso' },
+    { id: 'armR', shape: 'rect', w: 0.055, h: 0.25, x: 0.115, y: 0.005, pivot: [0.5, 0.06], color: sleeve, parent: 'torso' },
     { id: 'handL', shape: 'ellipse', w: 0.055, h: 0.055, x: 0, y: 0.25, pivot: [0.5, 0.5], color: SKIN, parent: 'armL' },
     { id: 'handR', shape: 'ellipse', w: 0.055, h: 0.055, x: 0, y: 0.25, pivot: [0.5, 0.5], color: SKIN, parent: 'armR' },
-    { id: 'neck', shape: 'rect', w: 0.05, h: 0.05, x: 0, y: -0.40, pivot: [0.5, 0.5], color: SKIN, parent: 'torso' },
-    { id: 'head', shape: 'ellipse', w: 0.15, h: 0.175, x: 0, y: -0.48, pivot: [0.5, 0.5], color: SKIN, parent: 'torso' },
+    { id: 'neck', shape: 'rect', w: 0.05, h: 0.05, x: 0, y: -0.015, pivot: [0.5, 0.5], color: SKIN, parent: 'torso' },
+    { id: 'head', shape: 'ellipse', w: 0.15, h: 0.175, x: 0, y: -0.075, pivot: [0.5, 0.5], color: SKIN, parent: 'torso' },
   ]
   if (hijab) {
-    parts.push({ id: 'hijab', shape: 'ellipse', w: 0.19, h: 0.215, x: 0, y: -0.485, pivot: [0.5, 0.5], color: '#7a4b8f', parent: 'torso' })
+    parts.push({ id: 'hijab', shape: 'ellipse', w: 0.19, h: 0.215, x: 0, y: -0.08, pivot: [0.5, 0.5], color: '#7a4b8f', parent: 'torso' })
   }
-  return { id, name, kind: 'figure', size: 0.6, parts }
+  return { id, name, kind: 'figure', size: 0.7, parts }
 }
 
 /** lighten or darken a hex colour by a percentage, so a sleeve reads apart from a body */
