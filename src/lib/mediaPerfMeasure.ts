@@ -99,6 +99,7 @@ export async function measureMediaPerf() {
   })()
 
   const report = {
+    stored: { original: file.size, capped: asset.blob.size, preview: asset.previewBlob?.size || 0, thumbnail: thumbBytes, total: asset.blob.size + (asset.previewBlob?.size || 0) + thumbBytes },
     quality,
     source: { w: 6000, h: 4000, bytes: file.size },
     asset: {

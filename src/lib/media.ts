@@ -69,8 +69,10 @@ function videoThumb(video: HTMLVideoElement, at: number, maxW = 240): Promise<st
 }
 
 
-/** Long edge the editor's preview copy is made at. Above this a still is downscaled. */
-const PREVIEW_EDGE = 2560
+/** Long edge the editor's preview copy is made at. */
+const PREVIEW_EDGE = 2048
+/** Longest edge kept for the original. Bigger stills are re-encoded at this size. */
+const ORIGINAL_EDGE = 4096
 const THUMB_EDGE = 320
 
 function drawTo(img: HTMLImageElement, edge: number): HTMLCanvasElement {
@@ -91,12 +93,24 @@ function drawTo(img: HTMLImageElement, edge: number): HTMLCanvasElement {
 async function makePreviews(img: HTMLImageElement, url: string) {
   const thumbCanvas = drawTo(img, THUMB_EDGE)
   const thumbnail = thumbCanvas.toDataURL('image/jpeg', 0.8)
-  const big = Math.max(img.naturalWidth, img.naturalHeight) > PREVIEW_EDGE
-  if (!big) return { thumbnail, previewUrl: url, previewBlob: null as Blob | null, previewWidth: img.naturalWidth, previewHeight: img.naturalHeight }
+  const longest = Math.max(img.naturalWidth, img.naturalHeight)
+  // a still larger than the cap is re-encoded once at the cap: keeping a 24 MP
+  // original the export can never use only costs storage and decode time
+  let cappedUrl = url
+  let cappedBlob: Blob | null = null
+  if (longest > ORIGINAL_EDGE) {
+    const c = drawTo(img, ORIGINAL_EDGE)
+    cappedBlob = await new Promise((res) => c.toBlob((b) => res(b), 'image/jpeg', 0.95))
+    if (cappedBlob) cappedUrl = URL.createObjectURL(cappedBlob)
+  }
+  const needPreview = longest > PREVIEW_EDGE
+  if (!needPreview) {
+    return { thumbnail, cappedUrl, cappedBlob, previewUrl: cappedUrl, previewBlob: null as Blob | null, previewWidth: img.naturalWidth, previewHeight: img.naturalHeight }
+  }
   const previewCanvas = drawTo(img, PREVIEW_EDGE)
   const previewBlob: Blob | null = await new Promise((res) => previewCanvas.toBlob((b) => res(b), 'image/jpeg', 0.9))
-  const previewUrl = previewBlob ? URL.createObjectURL(previewBlob) : url
-  return { thumbnail, previewUrl, previewBlob, previewWidth: previewCanvas.width, previewHeight: previewCanvas.height }
+  const previewUrl = previewBlob ? URL.createObjectURL(previewBlob) : cappedUrl
+  return { thumbnail, cappedUrl, cappedBlob, previewUrl, previewBlob, previewWidth: previewCanvas.width, previewHeight: previewCanvas.height }
 }
 
 export async function probeFile(file: File): Promise<MediaAsset> {
@@ -137,6 +151,14 @@ export async function probeFile(file: File): Promise<MediaAsset> {
     try {
       const p = await makePreviews(img, url)
       base.thumbnail = p.thumbnail
+      if (p.cappedBlob) {
+        const longest = Math.max(img.naturalWidth, img.naturalHeight)
+        base.blob = p.cappedBlob
+        base.url = p.cappedUrl
+        base.size = p.cappedBlob.size
+        base.width = Math.round((img.naturalWidth * ORIGINAL_EDGE) / longest)
+        base.height = Math.round((img.naturalHeight * ORIGINAL_EDGE) / longest)
+      }
       base.previewUrl = p.previewUrl
       if (p.previewBlob) base.previewBlob = p.previewBlob
       base.previewWidth = p.previewWidth
