@@ -3,6 +3,7 @@ import { X, Sparkles, AlertTriangle, Wand2 } from 'lucide-react'
 import { useEditor } from '../store'
 import { Btn, Modal } from './ui'
 import { formatTime } from '../lib/media'
+import { frameSize } from '../types'
 import { captionStyle, CAPTION_STYLES, type CaptionStyleId } from '../lib/captions'
 import { transcribeAudio, type CaptionLine, type WhisperModel } from '../lib/whisper'
 import { useT } from '../i18n'
@@ -29,6 +30,7 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
   const assets = useEditor((s) => s.assets)
   const selectedId = useEditor((s) => s.selectedId)
   const clips = useEditor((s) => s.project.clips)
+  const project = useEditor((s) => s.project)
   const addTimedCaptions = useEditor((s) => s.addTimedCaptions)
   const updateText = useEditor((s) => s.updateText)
 
@@ -92,7 +94,8 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
       timed,
       picked.patch,
       undefined,
-      picked.y !== undefined ? { y: picked.y } : undefined,
+      // transform y is in frame pixels, so a style that names a fraction converts here
+      picked.y !== undefined ? { y: Math.round(picked.y * frameSize(project).h) } : undefined,
     )
     if (numbered) {
       ids.forEach((id, i) => updateText(id, { badge: String(i + 1) }))
