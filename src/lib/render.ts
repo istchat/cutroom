@@ -284,7 +284,7 @@ function drawRig(
     list.push(part)
     kids.set(key, list)
   }
-  const only = (window as any).__rigIsolate as string | undefined
+  const only = typeof window !== 'undefined' ? ((window as any).__rigIsolate as string | undefined) : undefined
   const walk = (part: RigPart) => {
     ctx.save()
     if (only && part.id !== only) {
