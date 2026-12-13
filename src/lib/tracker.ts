@@ -191,3 +191,6 @@ export function toMaskKeyframes(points: TrackPoint[], videoW: number, videoH: nu
 export function maskToPixels(x: number, y: number, videoW: number, videoH: number) {
   return { x: (x + 0.5) * videoW, y: (y + 0.5) * videoH }
 }
+
+// a handle for the browser harnesses: run the tracker without the UI
+;(globalThis as Record<string, unknown>).__tracker = { trackBox, toMaskKeyframes, maskToPixels }
