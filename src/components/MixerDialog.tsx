@@ -85,9 +85,9 @@ export function TrackStrip({ track, compact }: { track: Track; compact?: boolean
   const set = (patch: Partial<TrackMix>) => updateTrack(track.id, { mix: { ...mix, ...patch } })
   return (
     <div className={`rounded-lg border border-ink-800 bg-ink-900 ${compact ? 'p-2' : 'p-2.5'}`}>
-      <div className="mb-1.5 flex items-center justify-between gap-2">
+      <div className="mb-1.5 flex items-center gap-2">
+        {/* the name already says which kind it is, so the strip does not repeat it */}
         <span className="truncate text-[11px] text-neutral-200">{trackTitle(track, t)}</span>
-        <span className="shrink-0 text-[9px] uppercase tracking-wide text-neutral-500">{t(`mix.kind.${track.kind}` as never)}</span>
       </div>
       <Meter trackId={track.id} compact={compact} />
       <div className="mt-2 space-y-1.5">
