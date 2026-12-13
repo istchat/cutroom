@@ -20,6 +20,18 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=export proves the exported file carries the frames we drew
+  useEffect(() => {
+    if (!window.location.search.includes('measure=export')) return
+    void (async () => {
+      const { measureExportExactness } = await import('./exportMeasure')
+      const report = await measureExportExactness()
+      ;(window as unknown as Record<string, unknown>).__exportReport = report
+      // eslint-disable-next-line no-console
+      console.log('EXPORT_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=track follows a known path and reports how far the tracker drifted
   useEffect(() => {
     if (!window.location.search.includes('measure=track')) return
