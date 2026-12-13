@@ -161,6 +161,9 @@ export async function trackBox(
     if (!tpl) return []
   }
   const tplEnergy = Math.sqrt(tpl.reduce((a, b) => a + b * b, 0) / tpl.length)
+  // a flat patch has nothing to follow: say so instead of drifting over the
+  // background, which is what a weak match does
+  if (tplEnergy < 6) return []
 
   const points: TrackPoint[] = [{ t: 0, x: cx / scale, y: cy / scale, score: 1 }]
   for (let t = step; t <= duration + 1e-6; t += step) {
@@ -184,7 +187,7 @@ export async function trackBox(
         }
       }
     }
-    if (best < minScore || tplEnergy < 1e-3) break
+    if (best < minScore) break
     cx = bx
     cy = by
     points.push({ t: Math.round(t * 1000) / 1000, x: cx / scale, y: cy / scale, score: Math.round(best * 1000) / 1000 })
