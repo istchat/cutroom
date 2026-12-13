@@ -115,7 +115,7 @@ export async function exportVideo({ project, assets, settings, onProgress, signa
   const duration = projectDuration(project)
   if (duration <= 0) throw new Error('Nothing on the timeline to export yet.')
   const { width, height, fps, bitrate } = settings
-  const pool = new ElementPool(false)
+  const pool = new ElementPool(false, true)
   try {
     onProgress(0, { key: 'ex.progLoad' })
     await preload(project, assets, pool)

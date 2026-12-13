@@ -252,6 +252,12 @@ export interface MediaAsset {
   undecodable?: boolean
   /** a smaller copy that arrived through sync: good for the cut, not for a full-quality export */
   proxy?: boolean
+  /** a downscaled copy for the editor: the canvas draws this, the export uses the original */
+  previewUrl?: string
+  previewBlob?: Blob
+  /** the size the preview was made at, so the editor knows what it is drawing */
+  previewWidth?: number
+  previewHeight?: number
 }
 
 export const ASPECTS: Record<AspectKey, { w: number; h: number; label: string }> = {

@@ -6,7 +6,7 @@ export class ElementPool {
   private audios = new Map<string, HTMLAudioElement>()
   private images = new Map<string, HTMLImageElement>()
 
-  constructor(public audioEnabled = true) {}
+  constructor(public audioEnabled = true, public fullQuality = false) {}
 
   video(asset: MediaAsset): HTMLVideoElement {
     let el = this.videos.get(asset.id)
@@ -38,18 +38,23 @@ export class ElementPool {
   }
 
   image(asset: MediaAsset): HTMLImageElement {
-    let el = this.images.get(asset.id)
+    // the editor draws the downscaled copy when there is one; the export asks for
+    // full quality and gets the original, so the file it writes is unchanged
+    const src = !this.fullQuality && asset.previewUrl ? asset.previewUrl : asset.url
+    const key = src === asset.url ? asset.id : `${asset.id}:preview`
+    let el = this.images.get(key)
     if (!el) {
       el = new Image()
-      el.src = asset.url
-      this.images.set(asset.id, el)
+      el.src = src
+      this.images.set(key, el)
     }
     return el
   }
 
   ready(asset: MediaAsset): boolean {
     if (asset.kind === 'image') {
-      const img = this.images.get(asset.id)
+      const key = !this.fullQuality && asset.previewUrl ? `${asset.id}:preview` : asset.id
+      const img = this.images.get(key)
       return !!img && img.complete && img.naturalWidth > 0
     }
     if (asset.kind === 'audio') return true

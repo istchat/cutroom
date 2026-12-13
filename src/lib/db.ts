@@ -53,6 +53,9 @@ interface StoredAsset {
   peaks: number[]
   size: number
   blob: Blob
+  previewBlob?: Blob
+  previewWidth?: number
+  previewHeight?: number
 }
 
 export async function saveProject(project: Project, assets: Record<string, MediaAsset>, thumbnail: string | null): Promise<void> {
@@ -87,6 +90,9 @@ async function writeProject(key: string, project: Project, assets: Record<string
       peaks: a.peaks,
       size: a.size,
       blob: a.blob,
+      previewBlob: a.previewBlob,
+      previewWidth: a.previewWidth,
+      previewHeight: a.previewHeight,
     }
     await tx(ASSETS, 'readwrite', (s) => s.put(stored))
   }
@@ -156,8 +162,9 @@ export async function loadProject(id: string): Promise<{ project: Project; asset
     // stored blob: thumbnail becomes a fresh one (or nothing) instead of an
     // <img> that is broken the moment the panel paints it
     const url = URL.createObjectURL(a.blob)
+    const previewUrl = a.previewBlob ? URL.createObjectURL(a.previewBlob) : undefined
     const thumb = a.thumbnail && a.thumbnail.startsWith('blob:') ? (a.kind === 'image' ? url : null) : a.thumbnail
-    assets[a.id] = { ...a, thumbnail: thumb, url }
+    assets[a.id] = { ...a, thumbnail: thumb, url, previewUrl }
   }
   return { project: rec.project, assets }
 }

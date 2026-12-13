@@ -160,7 +160,7 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
                   <button className="block w-full" onClick={() => addClipFromAsset(a.id)} title={t('media.addToTimeline')}>
                     <div className="relative aspect-video w-full overflow-hidden bg-black">
                       {a.thumbnail ? (
-                        <img src={a.thumbnail} alt={a.name} className="h-full w-full object-cover" />
+                        <img loading="lazy" decoding="async" src={a.thumbnail} alt={a.name} className="h-full w-full object-cover" />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center text-neutral-600">
                           {a.kind === 'audio' ? <Music size={18} /> : <Film size={18} />}
@@ -246,7 +246,7 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
                     className="relative flex h-full max-h-full max-w-full items-center justify-center overflow-hidden rounded-sm border border-ink-700"
                     style={{ aspectRatio: tpl.aspect.replace(':', ' / '), backgroundColor: tpl.bg }}
                   >
-                    {tpl.photo && <img src={tpl.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+                    {tpl.photo && <img loading="lazy" decoding="async" src={tpl.photo} alt="" className="absolute inset-0 h-full w-full object-cover" />}
                     {tpl.layers[0] && (
                       <span
                         className="relative z-10 max-w-full px-1 text-center text-[8px] leading-tight"

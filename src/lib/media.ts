@@ -68,6 +68,37 @@ function videoThumb(video: HTMLVideoElement, at: number, maxW = 240): Promise<st
   })
 }
 
+
+/** Long edge the editor's preview copy is made at. Above this a still is downscaled. */
+const PREVIEW_EDGE = 2560
+const THUMB_EDGE = 320
+
+function drawTo(img: HTMLImageElement, edge: number): HTMLCanvasElement {
+  const scale = Math.min(1, edge / Math.max(img.naturalWidth, img.naturalHeight))
+  const c = document.createElement('canvas')
+  c.width = Math.max(1, Math.round(img.naturalWidth * scale))
+  c.height = Math.max(1, Math.round(img.naturalHeight * scale))
+  const ctx = c.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, 0, 0, c.width, c.height)
+  return c
+}
+
+/**
+ * A thumbnail for the library and, for a big still, a smaller copy for the
+ * canvas. The original blob stays on the asset: the export reads that one.
+ */
+async function makePreviews(img: HTMLImageElement, url: string) {
+  const thumbCanvas = drawTo(img, THUMB_EDGE)
+  const thumbnail = thumbCanvas.toDataURL('image/jpeg', 0.8)
+  const big = Math.max(img.naturalWidth, img.naturalHeight) > PREVIEW_EDGE
+  if (!big) return { thumbnail, previewUrl: url, previewBlob: null as Blob | null, previewWidth: img.naturalWidth, previewHeight: img.naturalHeight }
+  const previewCanvas = drawTo(img, PREVIEW_EDGE)
+  const previewBlob: Blob | null = await new Promise((res) => previewCanvas.toBlob((b) => res(b), 'image/jpeg', 0.9))
+  const previewUrl = previewBlob ? URL.createObjectURL(previewBlob) : url
+  return { thumbnail, previewUrl, previewBlob, previewWidth: previewCanvas.width, previewHeight: previewCanvas.height }
+}
+
 export async function probeFile(file: File): Promise<MediaAsset> {
   const url = URL.createObjectURL(file)
   const isImage = file.type.startsWith('image/')
@@ -103,7 +134,16 @@ export async function probeFile(file: File): Promise<MediaAsset> {
     base.width = img.naturalWidth || 1080
     base.height = img.naturalHeight || 1080
     base.duration = 5
-    base.thumbnail = url
+    try {
+      const p = await makePreviews(img, url)
+      base.thumbnail = p.thumbnail
+      base.previewUrl = p.previewUrl
+      if (p.previewBlob) base.previewBlob = p.previewBlob
+      base.previewWidth = p.previewWidth
+      base.previewHeight = p.previewHeight
+    } catch {
+      base.thumbnail = url
+    }
     return base
   }
 
