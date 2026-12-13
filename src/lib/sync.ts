@@ -189,8 +189,11 @@ export async function pushSlot(code: string, envelope: SyncEnvelope): Promise<nu
 async function readWithProgress(
   res: Response,
   onProgress?: (loaded: number, total: number) => void,
+  expectedBytes?: number,
 ): Promise<unknown> {
-  const total = Number(res.headers.get('content-length') || 0)
+  // the worker streams the slot, so there is usually no content-length: the
+  // size the index recorded at save time is the honest total to measure against
+  const total = Number(res.headers.get('content-length') || 0) || expectedBytes || 0
   if (!onProgress || !res.body) return res.json()
   const reader = res.body.getReader()
   const chunks: Uint8Array[] = []
@@ -214,11 +217,12 @@ async function readWithProgress(
 export async function pullSlot(
   code: string,
   onProgress?: (loaded: number, total: number) => void,
+  expectedBytes?: number,
 ): Promise<{ project: Project; assets: Record<string, MediaAsset>; meta: SyncMeta }> {
   const res = await fetch(`/api/sync?code=${encodeURIComponent(code)}&t=${Date.now()}`, { cache: 'no-store' })
   if (res.status === 404) throw new Error('empty')
   if (!res.ok) throw new Error(`sync failed (${res.status})`)
-  const envelope = (await readWithProgress(res, onProgress)) as SyncEnvelope
+  const envelope = (await readWithProgress(res, onProgress, expectedBytes)) as SyncEnvelope
   const key = await deriveKey(code)
   const opened = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: base64ToBytes(envelope.iv) },

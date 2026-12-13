@@ -178,7 +178,7 @@ export async function openFromLibrary(
   entry: LibraryEntry,
   onProgress?: (loaded: number, total: number) => void,
 ): Promise<{ project: Project; assets: Record<string, MediaAsset>; meta: SyncMeta }> {
-  return pullSlot(entry.code, onProgress)
+  return pullSlot(entry.code, onProgress, entry.bytes)
 }
 
 /** Drops the list entry. The stored slot is left to expire on its own. */
