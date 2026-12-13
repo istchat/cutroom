@@ -89,27 +89,26 @@ function figure(
     { id: 'shoeL', shape: 'rect', w: 0.092, h: 0.034, x: 0.008, y: hip, pivot: [0.5, 0.5], color: shoe, grad: ['#2b2f38', '#111319'], rx: 0.45, parent: 'legL' },
     { id: 'shoeR', shape: 'rect', w: 0.092, h: 0.034, x: 0.008, y: hip, pivot: [0.5, 0.5], color: shoe, grad: ['#2b2f38', '#111319'], rx: 0.45, parent: 'legR' },
     // the shirt hangs from the shoulders to the hips
-    { id: 'torso', shape: 'rect', w: w(0.20), h: 0.32, x: 0, y: -0.40, pivot: [0.5, 0], color: opts.shirt, grad: [shade(opts.shirt, 10), shirtDark], rx: 0.1 },
+    { id: 'torso', shape: 'rect', w: w(0.185), h: 0.32, x: 0, y: -0.40, pivot: [0.5, 0], color: opts.shirt, grad: [shade(opts.shirt, 10), shirtDark], rx: 0.1 },
     // a form shadow down one side and a wider shoulder line: the block reads as a body
-    { id: 'shade', shape: 'rect', w: w(0.045), h: 0.28, x: -0.078 * build, y: 0.03, pivot: [0.5, 0], color: shade(opts.shirt, -16), rx: 0.5, parent: 'torso' },
-    { id: 'shoulders', shape: 'rect', w: w(0.245), h: 0.075, x: 0, y: -0.008, pivot: [0.5, 0], color: opts.shirt, grad: [shade(opts.shirt, 16), shade(opts.shirt, -6)], rx: 0.5, parent: 'torso' },
-    { id: 'belt', shape: 'rect', w: w(0.20), h: 0.024, x: 0, y: 0.292, pivot: [0.5, 0], color: '#2a2d36', rx: 0.3, parent: 'torso' },
-    { id: 'armL', shape: 'rect', w: w(0.055), h: 0.235, x: -0.124 * build, y: 0.028, pivot: [0.5, 0.05], color: opts.shirt, grad: [shade(opts.shirt, 4), shirtDark], rx: 0.4, parent: 'torso' },
-    { id: 'armR', shape: 'rect', w: w(0.055), h: 0.235, x: 0.124 * build, y: 0.028, pivot: [0.5, 0.05], color: opts.shirt, grad: [shade(opts.shirt, 4), shirtDark], rx: 0.4, parent: 'torso' },
+    { id: 'shoulders', shape: 'rect', w: w(0.225), h: 0.075, x: 0, y: -0.008, pivot: [0.5, 0], color: opts.shirt, grad: [shade(opts.shirt, 16), shade(opts.shirt, -6)], rx: 0.5, parent: 'torso' },
+    { id: 'belt', shape: 'rect', w: w(0.185), h: 0.024, x: 0, y: 0.292, pivot: [0.5, 0], color: '#2a2d36', rx: 0.3, parent: 'torso' },
+    { id: 'armL', shape: 'rect', w: w(0.055), h: 0.235, x: -0.112 * build, y: 0.028, pivot: [0.5, 0.05], color: opts.shirt, grad: [shade(opts.shirt, 4), shirtDark], rx: 0.4, parent: 'torso' },
+    { id: 'armR', shape: 'rect', w: w(0.055), h: 0.235, x: 0.112 * build, y: 0.028, pivot: [0.5, 0.05], color: opts.shirt, grad: [shade(opts.shirt, 4), shirtDark], rx: 0.4, parent: 'torso' },
     { id: 'cuffL', shape: 'rect', w: w(0.058), h: 0.018, x: 0, y: 0.215, pivot: [0.5, 0], color: shade(opts.shirt, -30), rx: 0.5, parent: 'armL' },
     { id: 'cuffR', shape: 'rect', w: w(0.058), h: 0.018, x: 0, y: 0.215, pivot: [0.5, 0], color: shade(opts.shirt, -30), rx: 0.5, parent: 'armR' },
     { id: 'handL', shape: 'ellipse', w: 0.048, h: 0.056, x: 0, y: 0.252, pivot: [0.5, 0.5], color: skin, grad: [shade(skin, 6), shade(skin, -16)], parent: 'armL' },
     { id: 'handR', shape: 'ellipse', w: 0.048, h: 0.056, x: 0, y: 0.252, pivot: [0.5, 0.5], color: skin, grad: [shade(skin, 6), shade(skin, -16)], parent: 'armR' },
-    { id: 'neck', shape: 'rect', w: 0.05, h: 0.05, x: 0, y: 0.004, pivot: [0.5, 1], color: shade(skin, -16), parent: 'torso' },
-    // hair is drawn before the head, so the face sits in front of it and the hair reads as a cap
-    { id: 'hair', shape: 'ellipse', w: 0.148, h: 0.135, x: 0, y: -0.048, pivot: [0.5, 0.5], color: opts.hair, grad: [shade(opts.hair, 18), shade(opts.hair, -20)], parent: 'torso' },
-    { id: 'head', shape: 'ellipse', w: 0.128, h: 0.152, x: 0, y: -0.036, pivot: [0.5, 0.5], color: skin, grad: [shade(skin, 10), shade(skin, -18)], parent: 'torso' },
+    { id: 'neck', shape: 'rect', w: 0.052, h: 0.07, x: 0, y: 0.002, pivot: [0.5, 1], color: shade(skin, -16), parent: 'torso' },
+    { id: 'head', shape: 'ellipse', w: 0.15, h: 0.18, x: 0, y: -0.135, pivot: [0.5, 0.5], color: skin, grad: [shade(skin, 10), shade(skin, -18)], parent: 'torso' },
+    // the hair is drawn over the top of the head, so it reads as a hairline rather than a rim
+    { id: 'hair', shape: 'ellipse', w: 0.163, h: 0.115, x: 0, y: -0.20, pivot: [0.5, 0.5], color: opts.hair, grad: [shade(opts.hair, 18), shade(opts.hair, -20)], parent: 'torso' },
   ]
   if (opts.beard) {
-    parts.push({ id: 'beard', shape: 'ellipse', w: 0.09, h: 0.06, x: 0, y: 0.002, pivot: [0.5, 0.5], color: opts.grey ? '#cfcfcf' : opts.hair, parent: 'torso' })
+    parts.push({ id: 'beard', shape: 'ellipse', w: 0.1, h: 0.065, x: 0, y: -0.075, pivot: [0.5, 0.5], color: opts.grey ? '#cfcfcf' : opts.hair, parent: 'torso' })
   }
   if (opts.hijab) {
-    parts.push({ id: 'hijab', shape: 'ellipse', w: 0.165, h: 0.19, x: 0, y: -0.04, pivot: [0.5, 0.5], color: opts.hijab, grad: [shade(opts.hijab, 14), shade(opts.hijab, -18)], parent: 'torso' })
+    parts.push({ id: 'hijab', shape: 'ellipse', w: 0.185, h: 0.215, x: 0, y: -0.12, pivot: [0.5, 0.5], color: opts.hijab, grad: [shade(opts.hijab, 14), shade(opts.hijab, -18)], parent: 'torso' })
     parts.push({ id: 'veil', shape: 'rect', w: 0.15, h: 0.20, x: 0, y: 0.01, pivot: [0.5, 0], color: opts.hijab, grad: [shade(opts.hijab, 6), shade(opts.hijab, -24)], rx: 0.3, parent: 'torso' })
   }
   return { id, name, kind: 'figure', size: 0.7, centre: 0.1625, parts }
