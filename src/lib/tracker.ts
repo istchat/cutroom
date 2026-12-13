@@ -132,13 +132,17 @@ export async function trackBox(
    */
   const frameReady = () =>
     new Promise<void>((resolve) => {
-      const anyV = video as unknown as { requestVideoFrameCallback?: (cb: () => void) => number }
-      if (typeof anyV.requestVideoFrameCallback === 'function') {
-        anyV.requestVideoFrameCallback(() => resolve())
-        setTimeout(resolve, 300)
-        return
+      let done = false
+      const finish = () => {
+        if (done) return
+        done = true
+        resolve()
       }
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      const anyV = video as unknown as { requestVideoFrameCallback?: (cb: () => void) => number }
+      // whichever comes first: the presented frame, two paints, or a short cap
+      if (typeof anyV.requestVideoFrameCallback === 'function') anyV.requestVideoFrameCallback(finish)
+      requestAnimationFrame(() => requestAnimationFrame(finish))
+      setTimeout(finish, 120)
     })
 
   const frameAt = (t: number) => {
