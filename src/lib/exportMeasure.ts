@@ -41,9 +41,12 @@ export async function measureExportExactness() {
   const track = state.project.tracks.find((t) => t.kind === 'sticker') || state.project.tracks[0]
   const id = state.addSticker('⬛', 0)
   if (!id) return { ok: false, why: 'no sticker clip' }
+  // the sticker's shape has to land in its own commit: the clip is created with an
+  // emoji and a same-tick replace can lose the shape before the renderer reads it
+  state.updateClip(id, { sticker: { shape: 'square', color: '#ff2b2b' } })
+  await new Promise((r) => setTimeout(r, 250))
   state.updateClip(id, {
     duration: 1,
-    sticker: { shape: 'square', color: '#ff2b2b' },
     transform: { x: -frameW / 2 + BLOCK / 2, y: 0, scale: 1, rotation: 0, opacity: 1 },
   })
   // one keyframe per frame: the block's x is the frame number, written down
