@@ -50,6 +50,42 @@ export function segmentProgress(k: PropKeyframe, f: number): number {
   return bezierY(x, c1, c2)
 }
 
+function hexToRgb(hex: string): [number, number, number] {
+  const h = (hex || '').replace('#', '').trim()
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h.padEnd(6, '0').slice(0, 6)
+  const n = parseInt(full, 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const c = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')
+  return `#${c(r)}${c(g)}${c(b)}`
+}
+
+/** Value of a colour track at a clip-local time, mixed in sRGB, or the fallback. */
+export function colorAt(clip: Clip, path: string, local: number, fallback: string): string {
+  const track = clip.anim?.[path]
+  if (!track || !track.length) return fallback
+  const sorted = [...track].sort((a, b) => a.time - b.time)
+  const hex = (k: PropKeyframe) => k.color || fallback
+  if (sorted.length === 1) return hex(sorted[0])
+  if (local <= sorted[0].time) return hex(sorted[0])
+  const last = sorted[sorted.length - 1]
+  if (local >= last.time) return hex(last)
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const a = sorted[i]
+    const b = sorted[i + 1]
+    if (local >= a.time && local <= b.time) {
+      const span = b.time - a.time
+      const f = span <= 0 ? 1 : segmentProgress(a, (local - a.time) / span)
+      const [ar, ag, ab] = hexToRgb(hex(a))
+      const [br, bg, bb] = hexToRgb(hex(b))
+      return rgbToHex(ar + (br - ar) * f, ag + (bg - ag) * f, ab + (bb - ab) * f)
+    }
+  }
+  return hex(last)
+}
+
 /** Value of one animated path at a clip-local time, or the static fallback. */
 export function valueAt(clip: Clip, path: string, local: number, fallback: number): number {
   const track = clip.anim?.[path]
@@ -160,6 +196,7 @@ export function textAt(clip: Clip, local: number): TextProps | undefined {
     const cur = (out as any)[key]
     if (clip.anim[path] && typeof cur === 'number') (out as any)[key] = valueAt(clip, path, local, cur)
   }
+  if (clip.anim['text.color']) out.color = colorAt(clip, 'text.color', local, t.color)
   return out
 }
 

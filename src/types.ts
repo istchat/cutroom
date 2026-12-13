@@ -113,7 +113,10 @@ export interface ChromaKey {
 export interface PropKeyframe {
   /** seconds from the clip start */
   time: number
+  /** numeric tracks use this; colour tracks leave it at 0 and carry `color` */
   value: number
+  /** a colour track's value, such as "#ff6b1a" */
+  color?: string
   ease?: Ease
   /** bezier control points for the segment leaving this keyframe, both 0..1 */
   c1?: [number, number]

@@ -3,6 +3,7 @@ import { VELOCITY_PRESETS } from '../lib/velocity'
 import { fitGrade, sampleClipFrame, type ColourStats } from '../lib/colourMatch'
 import CurveEditor from './inspector/CurveEditor'
 import AnimatedSlider from './inspector/AnimatedSlider'
+import AnimatedColor from './inspector/AnimatedColor'
 import LutRow from './inspector/LutRow'
 import { Diamond, Trash2, Type, Music2, Film, Sticker as StickerIcon, Sparkles } from 'lucide-react'
 import ProjectPanel from './inspector/ProjectPanel'
@@ -150,7 +151,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
             onChange={(v) => updateText(clip.id, { fontWeight: parseInt(v) })}
             options={[300, 400, 500, 600, 700, 800, 900].map((w) => ({ value: String(w), label: String(w) }))}
           />
-          <Color label="Colour" value={clip.text.color} onChange={(v) => updateText(clip.id, { color: v })} />
+          <AnimatedColor clip={clip} path="text.color" label={t('insp.colour')} value={clip.text.color} onChange={(v) => updateText(clip.id, { color: v })} />
           <Row label={t('insp.align')}>
             {(['left', 'center', 'right'] as const).map((a) => (
               <Btn key={a} size="sm" active={clip.text!.align === a} onClick={() => updateText(clip.id, { align: a })}>
