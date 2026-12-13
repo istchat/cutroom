@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Play, Pause, SkipBack, SkipForward, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react'
+import { Play, Pause, SkipBack, SkipForward, ChevronLeft, ChevronRight, Maximize2, Activity } from 'lucide-react'
 import { useEditor, projectDuration, activeClipOnTrack } from '../store'
 import type { Clip } from '../types'
 import { frameSize } from '../types'
 import { ElementPool } from '../lib/elements'
 import { drawFrame, sourceTime, frameLayout } from '../lib/render'
 import TransformOverlay from './preview/TransformOverlay'
+import { Scopes } from './preview/Scopes'
 import { clipAtPoint } from '../lib/hitTest'
 import { routeVoice } from '../lib/voiceLive'
 import { curvesActive } from '../lib/curves'
@@ -33,6 +34,7 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
   const selectedId = useEditor((s) => s.selectedId)
   const selectedClip = project.clips.find((c) => c.id === selectedId) || null
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [scopes, setScopes] = useState(false)
   const poolRef = useRef<ElementPool | null>(null)
   const rafRef = useRef(0)
   const dur = projectDuration(project)
@@ -247,6 +249,7 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
               style={{ aspectRatio: `${w} / ${h}` }}
             />
             {selectedClip && <TransformOverlay clip={selectedClip} frame={{ w, h }} tick={geomTick} />}
+            {!bare && <Scopes source={canvasRef} open={scopes} onClose={() => setScopes(false)} />}
           </div>
           <div dir="ltr" className={bare ? 'hidden' : 'pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-neutral-300'}>
             <span dir="ltr">{w}×{h}</span>
@@ -280,6 +283,14 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
         <div dir="ltr" className="mx-1 font-mono text-[11px] text-neutral-200 md:ml-2 md:text-[12px]">
           {formatTime(time)} <span className="text-neutral-600">/ {formatTime(dur)}</span>
         </div>
+        <button
+          onClick={() => setScopes(!scopes)}
+          className={`rounded p-1.5 hover:bg-ink-800 hover:text-white ${scopes ? 'text-accent' : 'text-neutral-400'}`}
+          title={t('preview.scopes')}
+          aria-pressed={scopes}
+        >
+          <Activity size={15} />
+        </button>
         <div className="ms-auto hidden items-center gap-2 text-[10px] text-neutral-500 sm:flex">
           <span><span dir="ltr">{project.fps}</span> {t('preview.fps')}</span>
         </div>

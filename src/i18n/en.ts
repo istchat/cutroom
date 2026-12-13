@@ -102,6 +102,11 @@ export const en = {
   'preview.nextFrame': 'Next frame (→)',
   'preview.end': 'Go to end (End)',
   'preview.fps': 'fps',
+  'preview.scopes': 'Scopes',
+  'scopes.title': 'Scopes',
+  'scopes.wave': 'Waveform',
+  'scopes.parade': 'RGB parade',
+  'scopes.vector': 'Vectorscope',
 
   'tl.zoomIn': 'Zoom in',
   'tl.zoomOut': 'Zoom out',

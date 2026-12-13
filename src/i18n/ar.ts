@@ -103,6 +103,11 @@ export const ar: Record<StringKey, string> = {
   'preview.nextFrame': 'الفريم التالي (→)',
   'preview.end': 'النهاية (End)',
   'preview.fps': 'إطار/ث',
+  'preview.scopes': 'السكوبات',
+  'scopes.title': 'السكوبات',
+  'scopes.wave': 'الويففورم',
+  'scopes.parade': 'الباريد',
+  'scopes.vector': 'الفيكتور',
 
   'tl.zoomIn': 'تكبير التايم لاين',
   'tl.zoomOut': 'تصغير التايم لاين',
