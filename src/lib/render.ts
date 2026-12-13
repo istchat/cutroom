@@ -399,7 +399,7 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: n
   if (text.badge) {
     // the ayah number sits in a circle under the verse, drawn last so it sits on top
     const r = Math.max(14, fontSize * 0.46)
-    const cy = y - lh + r + fontSize * 0.5
+    const cy = y - lh + r + fontSize * 0.55
     ctx.beginPath()
     ctx.arc(0, cy, r, 0, Math.PI * 2)
     ctx.fillStyle = text.badgeColor || 'rgba(255,255,255,0.14)'

@@ -85,6 +85,9 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
   function apply() {
     if (!lines.length) return
     const picked = captionStyle(style)
+    const frame = frameSize(project)
+    // the ayah style sizes itself off the frame width so a 9:16 reel is not set in landscape type
+    const sized = picked.fontScale ? { ...picked.patch, fontSize: Math.round(frame.w * picked.fontScale) } : picked.patch
     const timed = lines.map((line, i) => ({
       ...line,
       // joining turns the pause between phrases into held caption, so playback reads as one piece
@@ -92,10 +95,10 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
     }))
     const ids = addTimedCaptions(
       timed,
-      picked.patch,
+      sized,
       undefined,
       // transform y is in frame pixels, so a style that names a fraction converts here
-      picked.y !== undefined ? { y: Math.round(picked.y * frameSize(project).h) } : undefined,
+      picked.y !== undefined ? { y: Math.round(picked.y * frame.h) } : undefined,
     )
     if (numbered) {
       ids.forEach((id, i) => updateText(id, { badge: String(i + 1) }))

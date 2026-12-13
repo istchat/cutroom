@@ -7,6 +7,8 @@ export interface CaptionStyle {
   patch: Partial<TextProps>
   /** where the block sits, as a fraction of frame height below centre */
   y?: number
+  /** type size as a fraction of frame width, so a vertical frame is not set in landscape type */
+  fontScale?: number
 }
 
 const BASE: Partial<TextProps> = {
@@ -35,6 +37,7 @@ export const CAPTION_STYLES: CaptionStyle[] = [
     // the Quran shape: small, no box, low in the frame, with room for the ayah number
     id: 'ayah',
     y: 0.34,
+    fontScale: 0.055,
     patch: { ...BASE, fontWeight: 700, fontSize: 44, color: '#ffffff', strokeColor: '#000000', strokeWidth: 0, backgroundColor: 'transparent', padding: 0, shadow: true },
   },
   {
