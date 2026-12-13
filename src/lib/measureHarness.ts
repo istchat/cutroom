@@ -20,6 +20,18 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=mixer proves each stage of the track strip on its own
+  useEffect(() => {
+    if (!window.location.search.includes('measure=mixer')) return
+    void (async () => {
+      const { measureMixer } = await import('./mixerMeasure')
+      const report = await measureMixer()
+      ;(window as unknown as Record<string, unknown>).__mixerReport = report
+      // eslint-disable-next-line no-console
+      console.log('MIXER_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=beats runs the detector on a click track at a known tempo
   useEffect(() => {
     if (!window.location.search.includes('measure=beats')) return

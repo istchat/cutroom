@@ -178,6 +178,20 @@ export interface Clip {
   sticker?: { emoji?: string; shape?: import('./lib/shapes').ShapeId; color?: string }
 }
 
+/** A track's mixer strip. Every field at rest means the track passes through untouched. */
+export interface TrackMix {
+  /** shelf gain in dB at 200 Hz */
+  low: number
+  /** bell gain in dB at 1.6 kHz */
+  mid: number
+  /** shelf gain in dB at 5.2 kHz */
+  high: number
+  /** compressor amount, 0 off .. 1 heavy */
+  comp: number
+  /** ceiling on the track's peaks */
+  limit: boolean
+}
+
 export interface Track {
   id: string
   kind: TrackKind
@@ -188,6 +202,8 @@ export interface Track {
   hidden: boolean
   locked: boolean
   volume: number
+  /** mixer strip: EQ, compressor and limiter for everything on this track */
+  mix?: TrackMix
 }
 
 export interface Background {

@@ -3,6 +3,7 @@ import { decodeAudio } from './media'
 import { timeStretch } from './stretch'
 import { buildVoiceFx } from './audioFx'
 import { buildVoiceChanger } from './voiceFx'
+import { buildTrackChain, type TrackChain } from './trackMix'
 import { sourceOffsetAnimated, speedAt } from './animate'
 
 export async function decodeAll(project: Project, assets: Record<string, MediaAsset>): Promise<Map<string, AudioBuffer>> {
@@ -47,7 +48,20 @@ export function scheduleMix(
   assets: Record<string, MediaAsset>,
   buffers: Map<string, AudioBuffer>,
   timeShift = 0,
+  trackMeters?: Map<string, AnalyserNode>,
 ) {
+  // one strip per track: the compressor has to hear the whole track, not each
+  // clip on its own, and the meters read what the track actually sends out
+  const chains = new Map<string, TrackChain>()
+  const chainFor = (trackId: string, mix: Parameters<typeof buildTrackChain>[1]) => {
+    const found = chains.get(trackId)
+    if (found) return found
+    const made = buildTrackChain(ctx, mix, !!trackMeters)
+    made.output.connect(destination)
+    if (made.meter && trackMeters) trackMeters.set(trackId, made.meter)
+    chains.set(trackId, made)
+    return made
+  }
   for (const clip of project.clips) {
     if (clip.type === 'text' || clip.type === 'sticker' || clip.type === 'image') continue
     if (clip.muted) continue
@@ -152,7 +166,7 @@ export function scheduleMix(
       tail = fx.output
     }
     tail.connect(gain)
-    gain.connect(destination)
+    gain.connect(chainFor(track.id, track.mix).input)
     try {
       src.start(Math.max(0, start), offset, Math.min(span, playBuf.duration - offset))
     } catch {
