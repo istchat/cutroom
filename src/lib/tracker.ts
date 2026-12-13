@@ -125,12 +125,29 @@ export async function trackBox(
       setTimeout(finish, 2000)
     })
 
+  /**
+   * A seek resolves before the decoder has presented the new frame, and drawing
+   * the old one makes the tracker chase its own tail: wait for the presented
+   * frame (requestVideoFrameCallback) or two paints before reading pixels.
+   */
+  const frameReady = () =>
+    new Promise<void>((resolve) => {
+      const anyV = video as unknown as { requestVideoFrameCallback?: (cb: () => void) => number }
+      if (typeof anyV.requestVideoFrameCallback === 'function') {
+        anyV.requestVideoFrameCallback(() => resolve())
+        setTimeout(resolve, 300)
+        return
+      }
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    })
+
   const frameAt = (t: number) => {
     ctx.drawImage(video, 0, 0, w, h)
     return grey(ctx.getImageData(0, 0, w, h))
   }
 
   await seekTo(0)
+  await frameReady()
   let frame = frameAt(0)
   // the starting box is in video pixels; the matcher works in sample pixels
   let cx = start.x * scale
@@ -148,6 +165,7 @@ export async function trackBox(
   const points: TrackPoint[] = [{ t: 0, x: cx / scale, y: cy / scale, score: 1 }]
   for (let t = step; t <= duration + 1e-6; t += step) {
     await seekTo(t)
+    await frameReady()
     frame = frameAt(t)
     let best = -1
     let bx = cx
