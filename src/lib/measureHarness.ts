@@ -20,6 +20,18 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=track follows a known path and reports how far the tracker drifted
+  useEffect(() => {
+    if (!window.location.search.includes('measure=track')) return
+    void (async () => {
+      const { measureTrack } = await import('./trackerMeasure')
+      const report = await measureTrack()
+      ;(window as unknown as Record<string, unknown>).__trackReport = report
+      // eslint-disable-next-line no-console
+      console.log('TRACK_REPORT ' + JSON.stringify(report))
+    })()
+  }, [])
+
   // ?measure=mixer proves each stage of the track strip on its own
   useEffect(() => {
     if (!window.location.search.includes('measure=mixer')) return
