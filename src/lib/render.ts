@@ -403,7 +403,7 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: n
     for (const line of lines) widest = Math.max(widest, ctx.measureText(line).width)
     const shift = text.align === 'right' ? -widest / 2 : text.align === 'left' ? widest / 2 : 0
     const r = Math.max(14, fontSize * 0.46)
-    const cy = y - lh + r + fontSize * 0.55
+    const cy = y - lh + r + fontSize * 0.85
     ctx.beginPath()
     ctx.arc(shift, cy, r, 0, Math.PI * 2)
     ctx.fillStyle = text.badgeColor || 'rgba(255,255,255,0.14)'
