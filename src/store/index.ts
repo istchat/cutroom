@@ -745,3 +745,6 @@ export const useEditor = create<EditorState>((set, get) => {
     markSaved: () => set({ savedAt: Date.now() }),
   }
 })
+
+// a handle for the browser harnesses: they read the live project instead of guessing
+;(globalThis as Record<string, unknown>).__editor = useEditor
