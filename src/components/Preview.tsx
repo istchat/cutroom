@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Play, Pause, SkipBack, SkipForward, ChevronLeft, ChevronRight, Maximize2, Activity } from 'lucide-react'
+import { Play, Pause, SkipBack, SkipForward, ChevronLeft, ChevronRight, Maximize2, Activity, SlidersHorizontal } from 'lucide-react'
 import { useEditor, projectDuration, activeClipOnTrack } from '../store'
 import type { Clip } from '../types'
 import { frameSize } from '../types'
@@ -7,6 +7,7 @@ import { ElementPool } from '../lib/elements'
 import { drawFrame, sourceTime, frameLayout } from '../lib/render'
 import TransformOverlay from './preview/TransformOverlay'
 import { Scopes } from './preview/Scopes'
+import MixerDialog from './MixerDialog'
 import { setPreviewCanvas } from '../lib/previewCanvas'
 import { clipAtPoint } from '../lib/hitTest'
 import { routeVoice } from '../lib/voiceLive'
@@ -36,6 +37,7 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
   const selectedClip = project.clips.find((c) => c.id === selectedId) || null
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [scopes, setScopes] = useState(false)
+  const [mixer, setMixer] = useState(false)
   // a phone sheet sits outside this component, so it finds the canvas here
   useEffect(() => {
     setPreviewCanvas(canvasRef.current)
@@ -168,7 +170,7 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
         if (!asset || asset.kind === 'image') continue
         const el = asset.kind === 'video' ? pool.video(asset) : pool.audio(asset)
         // the voice changer rides the same chain the export builds
-        routeVoice(el, clip.voiceFx)
+        routeVoice(el, clip.voiceFx, track.id, track.mix)
         const want = sourceTime(clip, t)
         const vol = clip.muted || track.muted ? 0 : Math.max(0, Math.min(1, clip.volume * (track.volume ?? 1) * fadeFactor(clip, t)))
         el.volume = vol
@@ -290,6 +292,13 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
           {formatTime(time)} <span className="text-neutral-600">/ {formatTime(dur)}</span>
         </div>
         <button
+          onClick={() => setMixer(true)}
+          className="rounded p-1.5 text-neutral-400 hover:bg-ink-800 hover:text-white"
+          title={t('preview.mixer')}
+        >
+          <SlidersHorizontal size={15} />
+        </button>
+        <button
           onClick={() => setScopes(!scopes)}
           className={`rounded p-1.5 hover:bg-ink-800 hover:text-white ${scopes ? 'text-accent' : 'text-neutral-400'}`}
           title={t('preview.scopes')}
@@ -301,6 +310,7 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
           <span><span dir="ltr">{project.fps}</span> {t('preview.fps')}</span>
         </div>
       </div>
+      {mixer && <MixerDialog onClose={() => setMixer(false)} />}
     </div>
   )
 }

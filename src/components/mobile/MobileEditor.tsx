@@ -12,6 +12,7 @@ import ToolDock from './ToolDock'
 import ToolSheet from './ToolSheet'
 import { toolsForRow, type ToolRow } from './tools'
 import type { Clip } from '../../types'
+import { MixerStrips } from '../MixerDialog'
 import {
   VolumePanel, SpeedPanel, OpacityPanel, TransformPanel, AdjustPanel, FiltersPanel,
   AnimationsPanel, TransitionsPanel, EffectsPanel, ReframeToolPanel, StabilizeToolPanel, BeatsPanel,
@@ -205,7 +206,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         id === 'filters' || id === 'opacity' || id === 'speed' || id === 'reframe' || id === 'stabilize' ||
         id === 'enhanceVoice' || id === 'crop' || id === 'light' || id === 'motionBlur' || id === 'retouch' ||
         id === 'quality' || id === 'replace' || id === 'soundFx' || id === 'cameraTrack' || id === 'translator' ||
-        id === 'canvas' || id === 'beats' || id === 'scopes') {
+        id === 'canvas' || id === 'beats' || id === 'scopes' || id === 'mixer') {
       // these all open a sheet; nothing else to do here
       return
     }
@@ -214,7 +215,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   function panelFor(id: string) {
     // beats works on the audio clip under the playhead, which the picture stack skips, so it
     // must not be gated on a picture clip being there
-    if (!target && !['quality', 'soundFx', 'translator', 'canvas', 'beats', 'look', 'voiceFx', 'scopes'].includes(id)) {
+    if (!target && !['quality', 'soundFx', 'translator', 'canvas', 'beats', 'look', 'voiceFx', 'scopes', 'mixer'].includes(id)) {
       return <div className="px-3 py-6 text-[12px] text-neutral-400">{t('mt.selectClip')}</div>
     }
     const c = target
@@ -277,6 +278,8 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         return voiceClip ? <VoiceFxPanel clip={voiceClip} /> : null
       case 'scopes':
         return <ScopesPanel />
+      case 'mixer':
+        return <MixerStrips compact />
       case 'canvas':
         return <CanvasPanel />
       case 'quality':

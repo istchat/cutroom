@@ -104,6 +104,7 @@ export const TOOLS: Tool[] = [
   { id: 'removeBg', labelKey: 'mt.remove', icon: Eraser, status: 'ai', row: 'ai', blockedBy: 'paid segmentation model' },
 
   // audio row
+  { id: 'mixer', labelKey: 'mt.mixer', icon: SlidersHorizontal, status: 'ready', row: 'audio' },
   { id: 'sounds', labelKey: 'mt.sounds', icon: Music, status: 'ready', row: 'audio' },
   { id: 'soundFx', labelKey: 'mt.soundFx', icon: AudioLines, status: 'ready', row: 'audio' },
   { id: 'record', labelKey: 'mt.record', icon: Mic, status: 'ready', row: 'audio' },
@@ -116,7 +117,7 @@ export const ROWS: Record<ToolRow, string[]> = {
   edit: ['scopes', 'transform', 'reframe', 'stabilize', 'cameraTrack', 'extractAudio', 'enhanceVoice', 'translator', 'freeze', 'reverse', 'mask', 'chroma', 'unlink'],
   adjust: ['adjust', 'light', 'wheels', 'look', 'curves', 'velocity', 'opacity', 'motionBlur', 'retouch', 'quality', 'speed', 'crop', 'replace', 'duplicate', 'overlayClip'],
   ai: [],
-  audio: ['sounds', 'soundFx', 'record', 'voiceFx', 'beats'],
+  audio: ['mixer', 'sounds', 'soundFx', 'record', 'voiceFx', 'beats'],
   effects: [],
   text: [],
 }
