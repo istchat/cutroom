@@ -301,15 +301,39 @@ function drawRig(
     // a vertical gradient is what gives a limb roundness: light at the top, shadow at the bottom
     let fill: string | CanvasGradient = part.color
     if (part.grad) {
-      const g = ctx.createLinearGradient(0, -h * part.pivot[1], 0, -h * part.pivot[1] + h)
-      g.addColorStop(0, part.grad[0])
-      g.addColorStop(1, part.grad[1])
+      // a third stop turns a wash into three planes: lit, mid, shadow
+      const stops = part.grad as string[]
+      const g =
+        part.gdir === 'h'
+          ? ctx.createLinearGradient(-w * part.pivot[0], 0, -w * part.pivot[0] + w, 0)
+          : ctx.createLinearGradient(0, -h * part.pivot[1], 0, -h * part.pivot[1] + h)
+      if (stops.length > 2) g.addColorStop(0.5, stops[1])
+      g.addColorStop(0, stops[0])
+      g.addColorStop(1, stops[stops.length - 1])
       fill = g
     }
     ctx.fillStyle = fill
     if (part.shape === 'ellipse') {
       ctx.beginPath()
       ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2)
+      ctx.fill()
+      if (part.line) {
+        ctx.strokeStyle = part.line
+        ctx.lineWidth = Math.max(1, height * 0.003)
+        ctx.stroke()
+      }
+    } else if (part.shape === 'taper') {
+      // a limb narrows toward its end: two straight sides instead of a slab
+      const x = -w * part.pivot[0]
+      const y = -h * part.pivot[1]
+      const wb = (part.w2 ?? part.w) * height
+      const dx = (w - wb) / 2
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.lineTo(x + w, y)
+      ctx.lineTo(x + w - dx, y + h)
+      ctx.lineTo(x + dx, y + h)
+      ctx.closePath()
       ctx.fill()
       if (part.line) {
         ctx.strokeStyle = part.line
@@ -1142,7 +1166,43 @@ export function drawFrame(
     }
   }
   applyProjectLook(ctx, project)
+  drawGrain(ctx, W, H, scale)
   drawWatermark(ctx, project, assets, pool, W, H)
+  ctx.restore()
+}
+
+/** a tiled noise texture at very low alpha: one canvas built once, stamped over the frame */
+let grainTile: HTMLCanvasElement | null = null
+function grainPattern(ctx: CanvasRenderingContext2D): CanvasPattern | null {
+  if (!grainTile && typeof document !== 'undefined') {
+    const c = document.createElement('canvas')
+    c.width = 128
+    c.height = 128
+    const g = c.getContext('2d')
+    if (!g) return null
+    const img = g.createImageData(128, 128)
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = 120 + Math.random() * 60
+      img.data[i] = v
+      img.data[i + 1] = v
+      img.data[i + 2] = v
+      img.data[i + 3] = 255
+    }
+    g.putImageData(img, 0, 0)
+    grainTile = c
+  }
+  return grainTile ? ctx.createPattern(grainTile, 'repeat') : null
+}
+
+function drawGrain(ctx: CanvasRenderingContext2D, W: number, H: number, scale: number) {
+  const pat = grainPattern(ctx)
+  if (!pat) return
+  ctx.save()
+  ctx.setTransform(scale, 0, 0, scale, 0, 0)
+  ctx.globalAlpha = 0.05
+  ctx.globalCompositeOperation = 'overlay'
+  ctx.fillStyle = pat
+  ctx.fillRect(0, 0, W, H)
   ctx.restore()
 }
 
