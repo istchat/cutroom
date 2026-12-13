@@ -284,8 +284,13 @@ function drawRig(
     list.push(part)
     kids.set(key, list)
   }
+  const only = (window as any).__rigIsolate as string | undefined
   const walk = (part: RigPart) => {
     ctx.save()
+    if (only && part.id !== only) {
+      ctx.restore()
+      return
+    }
     // every part sits at its offset from the parent's pivot and turns about that point
     ctx.translate(part.x * height, part.y * height)
     ctx.rotate((angleOf(part) * Math.PI) / 180)
