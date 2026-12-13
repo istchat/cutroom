@@ -4,6 +4,7 @@ import type { AspectKey, Clip, Keyframe, MediaAsset, Project, TextProps, Track, 
 import type { Filters } from '../types'
 import { uid } from '../lib/media'
 import { rigById } from '../lib/rigs'
+import { applyPreset, clearPreset, presetById } from '../lib/motion'
 import {
   activeClipOnTrack,
   cloneProject,
@@ -89,6 +90,8 @@ export interface EditorState {
   addShape: (shape: import('../lib/shapes').ShapeId, color?: string, at?: number) => string | null
   /** a layered figure or setting from the library, as an ordinary clip */
   addRig: (rigId: string, at?: number) => string | null
+  /** switch a character's motion preset, or clear it with null */
+  setMotion: (id: string, presetId: string | null, duration?: number) => void
   updateClip: (id: string, patch: Partial<Clip>, opts?: { history?: boolean }) => void
   updateText: (id: string, patch: Partial<TextProps>) => void
   updateFilters: (id: string, patch: Partial<Filters>) => void
@@ -441,7 +444,19 @@ export const useEditor = create<EditorState>((set, get) => {
       })
       commit((p) => { p.clips.push(clip) })
       set({ selectedId: clip.id, selectedIds: [clip.id] })
+      // a character is never dropped in dead still: it starts breathing, and every
+      // key that gives it life is an ordinary keyframe the user can edit or delete
+      if (rig.kind === 'figure') get().setMotion(clip.id, 'idle')
       return clip.id
+    },
+
+    setMotion: (id, presetId, duration) => {
+      commit((p) => {
+        const c = findClip(p, id)
+        if (!c) return
+        const next = presetId ? applyPreset(c, presetById(presetId)!, duration ?? c.duration) : clearPreset(c)
+        Object.assign(c, next)
+      })
     },
 
     addSticker: (emoji, at) => {

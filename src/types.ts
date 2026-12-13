@@ -185,6 +185,8 @@ export interface Clip {
   sticker?: { emoji?: string; shape?: import('./lib/shapes').ShapeId; color?: string }
   /** a layered figure or setting from the library; pose maps a part id to its angle in degrees */
   rig?: { id: string; pose?: Record<string, number> }
+  /** the motion preset this clip is running, so a switch knows what it owns */
+  motion?: string
 }
 
 /** A track's mixer strip. Every field at rest means the track passes through untouched. */
