@@ -121,7 +121,7 @@ function figure(
  */
 function house(id: string, name: string, wall: string, roof: string, sky: string, hill: string, ground: string): Rig {
   const hillFar = shade(hill, 24)
-  const hillNear = shade(hill, -18)
+  const hillNear = shade(hill, -34)
   return {
     id,
     name,
@@ -135,6 +135,8 @@ function house(id: string, name: string, wall: string, roof: string, sky: string
       { id: 'ground', shape: 'rect', w: 0.72, h: 0.20, x: 0, y: 0.10, pivot: [0.5, 0], color: ground, grad: [shade(ground, 12), shade(ground, -14)] },
       { id: 'wall', shape: 'rect', w: 0.36, h: 0.30, x: 0, y: 0.13, pivot: [0.5, 1], color: wall, grad: [shade(wall, 14), shade(wall, -22)], rx: 0.02 },
       { id: 'roof', shape: 'tri', w: 0.44, h: 0.15, x: 0, y: -0.30, pivot: [0.5, 1], color: roof, grad: [shade(roof, 22), shade(roof, -22)], parent: 'wall' },
+      { id: 'roofLit', shape: 'tri', w: 0.30, h: 0.105, x: 0, y: -0.36, pivot: [0.5, 1], color: shade(roof, 34), grad: [shade(roof, 44), shade(roof, 22)], parent: 'wall' },
+      { id: 'lintel', shape: 'rect', w: 0.36, h: 0.02, x: 0, y: -0.30, pivot: [0.5, 0], color: shade(wall, -34), parent: 'wall' },
       { id: 'eave', shape: 'rect', w: 0.44, h: 0.016, x: 0, y: -0.30, pivot: [0.5, 0], color: shade(roof, -12), parent: 'wall' },
       { id: 'plinth', shape: 'rect', w: 0.37, h: 0.026, x: 0, y: 0, pivot: [0.5, 1], color: shade(wall, -30), rx: 0.1, parent: 'wall' },
       { id: 'door', shape: 'rect', w: 0.082, h: 0.175, x: 0, y: 0.026, pivot: [0.5, 1], color: '#4a3320', grad: ['#5d4128', '#33220f'], rx: 0.35, parent: 'wall' },
