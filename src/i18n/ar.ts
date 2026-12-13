@@ -105,6 +105,7 @@ export const ar: Record<StringKey, string> = {
   'preview.fps': 'إطار/ث',
   'preview.scopes': 'السكوبات',
   'scopes.title': 'السكوبات',
+  'mt.scopes': 'السكوبات',
   'scopes.wave': 'الويففورم',
   'scopes.parade': 'الباريد',
   'scopes.vector': 'الفيكتور',

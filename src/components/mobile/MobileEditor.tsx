@@ -15,6 +15,7 @@ import type { Clip } from '../../types'
 import {
   VolumePanel, SpeedPanel, OpacityPanel, TransformPanel, AdjustPanel, FiltersPanel,
   AnimationsPanel, TransitionsPanel, EffectsPanel, ReframeToolPanel, StabilizeToolPanel, BeatsPanel,
+  ScopesPanel,
 } from './panels'
 import LookPanel from './panelsProjectLook'
 import VoiceFxPanel from './panelsVoice'
@@ -204,7 +205,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         id === 'filters' || id === 'opacity' || id === 'speed' || id === 'reframe' || id === 'stabilize' ||
         id === 'enhanceVoice' || id === 'crop' || id === 'light' || id === 'motionBlur' || id === 'retouch' ||
         id === 'quality' || id === 'replace' || id === 'soundFx' || id === 'cameraTrack' || id === 'translator' ||
-        id === 'canvas' || id === 'beats') {
+        id === 'canvas' || id === 'beats' || id === 'scopes') {
       // these all open a sheet; nothing else to do here
       return
     }
@@ -213,7 +214,7 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
   function panelFor(id: string) {
     // beats works on the audio clip under the playhead, which the picture stack skips, so it
     // must not be gated on a picture clip being there
-    if (!target && !['quality', 'soundFx', 'translator', 'canvas', 'beats', 'look', 'voiceFx'].includes(id)) {
+    if (!target && !['quality', 'soundFx', 'translator', 'canvas', 'beats', 'look', 'voiceFx', 'scopes'].includes(id)) {
       return <div className="px-3 py-6 text-[12px] text-neutral-400">{t('mt.selectClip')}</div>
     }
     const c = target
@@ -274,6 +275,8 @@ export default function MobileEditor({ onSave }: { onSave: () => void }) {
         return c ? <VelocityPanel clip={c} /> : null
       case 'voiceFx':
         return voiceClip ? <VoiceFxPanel clip={voiceClip} /> : null
+      case 'scopes':
+        return <ScopesPanel />
       case 'canvas':
         return <CanvasPanel />
       case 'quality':

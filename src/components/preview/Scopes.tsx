@@ -24,26 +24,26 @@ function paint(el: HTMLCanvasElement | null, data: ScopeData, tint: [number, num
   ctx.putImageData(img, 0, 0)
 }
 
-interface Props {
-  /** the canvas the editor is drawing the picture into */
-  source: React.RefObject<HTMLCanvasElement | null>
-  open: boolean
-  onClose: () => void
+/** A plain canvas holder, so both a React ref and a module-level one fit. */
+export type CanvasRef = { current: HTMLCanvasElement | null }
+
+export interface ScopeRefs {
+  waveRef: CanvasRef
+  parRef: CanvasRef
+  vecRef: CanvasRef
 }
 
 /**
- * Waveform, RGB parade and vectorscope for the frame the preview is showing.
- * The picture is copied into a small scratch canvas first, so reading it back
- * never touches the preview canvas the renderer is drawing into.
+ * Read the frame the preview is drawing and keep three scopes up to date while
+ * `active`. The picture is copied into a small scratch canvas first, so reading
+ * it back never touches the canvas the renderer draws into.
  */
-export function Scopes({ source, open, onClose }: Props) {
-  const t = useT()
+export function useScopes(source: CanvasRef, active: boolean): ScopeRefs {
   const waveRef = useRef<HTMLCanvasElement>(null)
   const parRef = useRef<HTMLCanvasElement>(null)
   const vecRef = useRef<HTMLCanvasElement>(null)
-
   useEffect(() => {
-    if (!open) return
+    if (!active) return
     const scratch = document.createElement('canvas')
     let raf = 0
     let last = 0
@@ -71,8 +71,42 @@ export function Scopes({ source, open, onClose }: Props) {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [open, source])
+  }, [active, source])
+  return { waveRef, parRef, vecRef }
+}
 
+/** The three scope canvases and their labels, sized to whatever holds them. */
+export function ScopeStack({ refs, vectorWidth }: { refs: ScopeRefs; vectorWidth?: string }) {
+  const t = useT()
+  return (
+    <>
+      <canvas ref={refs.waveRef as React.Ref<HTMLCanvasElement>} className="mb-1 block w-full rounded bg-black" style={{ imageRendering: 'pixelated' }} />
+      <canvas ref={refs.parRef as React.Ref<HTMLCanvasElement>} className="mb-1 block w-full rounded bg-black" style={{ imageRendering: 'pixelated' }} />
+      <canvas
+        ref={refs.vecRef as React.Ref<HTMLCanvasElement>}
+        className={`mx-auto block rounded-full bg-black ${vectorWidth ?? 'w-[66px] sm:w-[110px]'}`}
+        style={{ imageRendering: 'pixelated' }}
+      />
+      <div className="mt-0.5 flex justify-between gap-1 text-center text-[7px] leading-tight text-neutral-400 sm:mt-1 sm:text-[8px]">
+        <span>{t('scopes.wave')}</span>
+        <span>{t('scopes.parade')}</span>
+        <span>{t('scopes.vector')}</span>
+      </div>
+    </>
+  )
+}
+
+interface Props {
+  /** the canvas the editor is drawing the picture into */
+  source: CanvasRef
+  open: boolean
+  onClose: () => void
+}
+
+/** The desktop overlay: the same three scopes, pinned over the top corner of the picture. */
+export function Scopes({ source, open, onClose }: Props) {
+  const t = useT()
+  const refs = useScopes(source, open)
   if (!open) return null
   return (
     <div className="absolute end-1 top-1 z-30 w-[118px] rounded-lg border border-ink-700 bg-black/95 p-1 shadow-xl backdrop-blur-sm sm:end-2 sm:top-2 sm:w-[188px] sm:p-1.5">
@@ -82,14 +116,7 @@ export function Scopes({ source, open, onClose }: Props) {
           ✕
         </button>
       </div>
-      <canvas ref={waveRef} className="mb-1 block w-full rounded bg-black" style={{ imageRendering: 'pixelated' }} />
-      <canvas ref={parRef} className="mb-1 block w-full rounded bg-black" style={{ imageRendering: 'pixelated' }} />
-      <canvas ref={vecRef} className="mx-auto block w-[66px] rounded-full bg-black sm:w-[110px]" style={{ imageRendering: 'pixelated' }} />
-      <div className="mt-0.5 flex justify-between gap-1 text-center text-[7px] leading-tight text-neutral-400 sm:mt-1 sm:text-[8px]">
-        <span>{t('scopes.wave')}</span>
-        <span>{t('scopes.parade')}</span>
-        <span>{t('scopes.vector')}</span>
-      </div>
+      <ScopeStack refs={refs} />
     </div>
   )
 }

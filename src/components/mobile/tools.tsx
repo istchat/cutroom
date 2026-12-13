@@ -56,6 +56,7 @@ export const TOOLS: Tool[] = [
   { id: 'toAdjust', labelKey: 'mt.adjust', icon: Contrast, status: 'ready', row: 'clip' },
 
   // edit row
+  { id: 'scopes', labelKey: 'mt.scopes', icon: Activity, status: 'ready', row: 'edit' },
   { id: 'transform', labelKey: 'mt.transform', icon: Maximize2, status: 'ready', row: 'edit' },
   { id: 'reframe', labelKey: 'mt.autoReframe', icon: Crop, status: 'ready', row: 'edit' },
   { id: 'stabilize', labelKey: 'mt.stabilize', icon: Gauge, status: 'ready', row: 'edit' },

@@ -3,6 +3,8 @@ import { RotateCcw, Sun, Contrast, Droplet, Palette, Wind, Circle, Thermometer, 
 import { useEditor } from '../../store'
 import { fitGrade, sampleClipFrame, type ColourStats } from '../../lib/colourMatch'
 import { useT } from '../../i18n'
+import { ScopeStack, useScopes } from '../preview/Scopes'
+import { previewCanvas } from '../../lib/previewCanvas'
 import FilterGrid from '../inspector/FilterGrid'
 import AnimationPicker from '../inspector/AnimationPicker'
 import TransitionPicker from '../inspector/TransitionPicker'
@@ -36,6 +38,18 @@ export function ResetBtn({ onClick }: { onClick: () => void }) {
     <button onClick={onClick} className="mx-3 my-3 flex items-center gap-1.5 rounded-lg border border-ink-700 px-3 py-2 text-[11px] text-neutral-300 active:bg-ink-800">
       <RotateCcw size={13} /> {t('mt.reset')}
     </button>
+  )
+}
+
+/** Waveform, parade and vectorscope for the frame on screen, sized for a phone sheet. */
+export function ScopesPanel() {
+  const t = useT()
+  const refs = useScopes(previewCanvas, true)
+  return (
+    <div className="px-3 py-2">
+      <div className="mb-1 text-[11px] text-neutral-400">{t('scopes.title')}</div>
+      <ScopeStack refs={refs} vectorWidth="w-[120px]" />
+    </div>
   )
 }
 

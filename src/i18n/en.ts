@@ -104,6 +104,7 @@ export const en = {
   'preview.fps': 'fps',
   'preview.scopes': 'Scopes',
   'scopes.title': 'Scopes',
+  'mt.scopes': 'Scopes',
   'scopes.wave': 'Waveform',
   'scopes.parade': 'RGB parade',
   'scopes.vector': 'Vectorscope',

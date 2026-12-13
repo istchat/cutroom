@@ -7,6 +7,7 @@ import { ElementPool } from '../lib/elements'
 import { drawFrame, sourceTime, frameLayout } from '../lib/render'
 import TransformOverlay from './preview/TransformOverlay'
 import { Scopes } from './preview/Scopes'
+import { setPreviewCanvas } from '../lib/previewCanvas'
 import { clipAtPoint } from '../lib/hitTest'
 import { routeVoice } from '../lib/voiceLive'
 import { curvesActive } from '../lib/curves'
@@ -35,6 +36,11 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
   const selectedClip = project.clips.find((c) => c.id === selectedId) || null
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [scopes, setScopes] = useState(false)
+  // a phone sheet sits outside this component, so it finds the canvas here
+  useEffect(() => {
+    setPreviewCanvas(canvasRef.current)
+    return () => setPreviewCanvas(null)
+  }, [])
   const poolRef = useRef<ElementPool | null>(null)
   const rafRef = useRef(0)
   const dur = projectDuration(project)
