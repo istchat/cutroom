@@ -37,6 +37,9 @@ export function trackChain(trackId: string, mix: TrackMix | undefined): TrackCha
   } catch {
     return null
   }
+  // a context created outside a gesture starts suspended, and a suspended graph
+  // silences anything routed into it, so ask it to run as soon as it is used
+  if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
   const chain = buildTrackChain(ctx, mix, true)
   chain.output.connect(ctx.destination)
   if (chain.meter) trackMeters.set(trackId, chain.meter)

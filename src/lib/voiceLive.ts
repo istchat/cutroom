@@ -37,6 +37,7 @@ export function routeVoice(
     } catch {
       return
     }
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
     const src = ctx.createMediaElementSource(el)
     const out = ctx.createGain()
     // the track strip sits between the element and the speakers
