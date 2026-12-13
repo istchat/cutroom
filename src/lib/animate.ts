@@ -206,6 +206,20 @@ export function textAt(clip: Clip, local: number): TextProps | undefined {
   return out
 }
 
+/** Colour wheels resolved for this frame, colour and strength each on their own track. */
+export function wheelsAt(clip: Clip, local: number): Clip['wheels'] {
+  const w = clip.wheels
+  if (!w || !clip.anim) return w
+  const out = { lift: { ...w.lift }, gamma: { ...w.gamma }, gain: { ...w.gain } }
+  for (const band of ['lift', 'gamma', 'gain'] as const) {
+    const cPath = `wheels.${band}.color`
+    const sPath = `wheels.${band}.strength`
+    if (clip.anim[cPath]) out[band].color = colorAt(clip, cPath, local, w[band].color)
+    if (clip.anim[sPath]) out[band].strength = valueAt(clip, sPath, local, w[band].strength)
+  }
+  return out
+}
+
 /** Chroma key settings resolved for this frame. */
 export function chromaAt(clip: Clip, local: number): ChromaKey {
   const c = clip.chroma

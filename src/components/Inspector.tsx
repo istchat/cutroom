@@ -352,7 +352,7 @@ export default function Inspector({ forceProject = false }: { forceProject?: boo
         <>
         <EffectsSection clip={clip} src={asset?.thumbnail} onChange={(effect) => updateClip(clip.id, { effect })} />
         <Section title={t('insp.wheels')} defaultOpen={false} open={openSection === 'wheels'} onToggle={() => setOpenSection('wheels')} hideWhenClosed>
-          <ColorWheels value={clip.wheels} onChange={(wheels) => updateClip(clip.id, { wheels })} />
+          <ColorWheels clip={clip} value={clip.wheels} onChange={(wheels) => updateClip(clip.id, { wheels })} />
         </Section>
         {!isLayer && <Section title={t('insp.mask')} defaultOpen={false} open={openSection === 'mask'} onToggle={() => setOpenSection('mask')} hideWhenClosed>
           <div className="mb-1 flex flex-wrap gap-1">

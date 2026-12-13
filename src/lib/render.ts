@@ -9,6 +9,7 @@ import { applyHsl, hslActive, hslOf } from './hsl'
 import { NEUTRAL_LOOK, blendLook } from './look'
 import { hslPass } from './hslGl'
 import { gradeRect, transformedBox, wheelsActive } from './grade'
+import { wheelsAt } from './animate'
 import { applyCurves, curvesActive } from './curves'
 import { applyLut, toLut3D } from './lut'
 import { chromaAt, cropAt, filtersAt, hslAt, maskAt, sourceOffsetAnimated, textAt } from './animate'
@@ -577,7 +578,8 @@ function drawVisualInner(
     dw,
     dh,
   })
-  if (clip.wheels && wheelsActive(clip.wheels)) gradeRect(ctx, transformedBox(ctx, dw, dh), clip.wheels)
+  const frameWheels = wheelsAt(clip, time - clip.start)
+  if (frameWheels && wheelsActive(frameWheels)) gradeRect(ctx, transformedBox(ctx, dw, dh), frameWheels)
   // curves run last, over the clip's own box, in the same device pixels the grade used
   if (clip.lut) applyLut(ctx, transformedBox(ctx, dw, dh), toLut3D(clip.lut), clip.lut.amount ?? 1)
   if (curvesActive(clip.curves)) applyCurves(ctx, transformedBox(ctx, dw, dh), clip.curves!)
@@ -1121,7 +1123,8 @@ function applyAdjustmentLayer(
     applyClipEffect(ctx, clip.effect, cw, ch, time, { el: tmp as CanvasImageSource, sx: 0, sy: 0, sw: cw, sh: ch })
   }
   applyGrade(ctx, frameFilters, cw, ch, 1, source)
-  if (clip.wheels && wheelsActive(clip.wheels)) gradeRect(ctx, { x: 0, y: 0, w: cw, h: ch }, clip.wheels)
+  const frameWheels2 = wheelsAt(clip, time - clip.start)
+  if (frameWheels2 && wheelsActive(frameWheels2)) gradeRect(ctx, { x: 0, y: 0, w: cw, h: ch }, frameWheels2)
   const hsl = hslAt(clip, time - clip.start) || hslOf(clip)
   if (hslActive(hsl)) {
     // GPU first, and the same shader runs in the exporter; the CPU pass is the fallback
