@@ -170,35 +170,65 @@ function drawTo(img: HTMLImageElement, edge: number): HTMLCanvasElement {
  * A thumbnail for the library and, for a big still, a smaller copy for the
  * canvas. The original blob stays on the asset: the export reads that one.
  */
-async function makePreviews(img: HTMLImageElement, url: string, sourceBytes: number) {
+async function makePreviews(img: HTMLImageElement, url: string) {
   const thumbCanvas = drawTo(img, THUMB_EDGE)
   const thumbnail = thumbCanvas.toDataURL('image/jpeg', 0.8)
   const longest = Math.max(img.naturalWidth, img.naturalHeight)
-  // a still larger than the cap is re-encoded once at the cap: keeping a 24 MP
-  // original the export can never use only costs storage and decode time
-  let cappedUrl = url
-  let cappedBlob: Blob | null = null
-  if (longest > ORIGINAL_EDGE) {
-    const c = drawTo(img, ORIGINAL_EDGE)
-    const attempt: Blob | null = await new Promise((res) => c.toBlob((b) => res(b), 'image/jpeg', 0.95))
-    // only replace the file when the smaller copy is actually smaller: a source
-    // that already compresses well would otherwise cost more space after the cap
-    if (attempt && attempt.size < sourceBytes) {
-      cappedBlob = attempt
-      cappedUrl = URL.createObjectURL(attempt)
-    }
-  }
   const needPreview = longest > PREVIEW_EDGE
   if (!needPreview) {
-    return { thumbnail, cappedUrl, cappedBlob, previewUrl: cappedUrl, previewBlob: null as Blob | null, previewWidth: img.naturalWidth, previewHeight: img.naturalHeight }
+    return { thumbnail, previewUrl: url, previewBlob: null as Blob | null, previewWidth: img.naturalWidth, previewHeight: img.naturalHeight }
   }
   const previewCanvas = drawTo(img, PREVIEW_EDGE)
   const previewBlob: Blob | null = await new Promise((res) => previewCanvas.toBlob((b) => res(b), 'image/jpeg', 0.9))
-  const previewUrl = previewBlob ? URL.createObjectURL(previewBlob) : cappedUrl
-  return { thumbnail, cappedUrl, cappedBlob, previewUrl, previewBlob, previewWidth: previewCanvas.width, previewHeight: previewCanvas.height }
+  const previewUrl = previewBlob ? URL.createObjectURL(previewBlob) : url
+  return { thumbnail, previewUrl, previewBlob, previewWidth: previewCanvas.width, previewHeight: previewCanvas.height }
 }
 
-export async function probeFile(file: File): Promise<MediaAsset> {
+/** What a finished cap re-encode hands back to the asset that is already in use. */
+export interface AssetUpgrade {
+  blob: Blob
+  url: string
+  size: number
+  width: number
+  height: number
+}
+
+/**
+ * Cap an oversized still at ORIGINAL_EDGE, after the asset is already usable.
+ * A 24 MP re-encode at high quality takes seconds, so it must not hold up the
+ * import: the editor starts with the original and swaps in the smaller copy.
+ */
+async function capInBackground(
+  img: HTMLImageElement,
+  sourceBytes: number,
+  id: string,
+  onUpgrade?: (id: string, patch: Partial<MediaAsset>) => void,
+) {
+  const longest = Math.max(img.naturalWidth, img.naturalHeight)
+  if (longest <= ORIGINAL_EDGE || !onUpgrade) return
+  try {
+    const c = drawTo(img, ORIGINAL_EDGE)
+    const attempt: Blob | null = await new Promise((res) => c.toBlob((b) => res(b), 'image/jpeg', 0.95))
+    // only replace the file when the capped copy is actually smaller: a source
+    // that already compresses well would otherwise cost more space after the cap
+    if (!attempt || attempt.size >= sourceBytes) return
+    const upgrade: AssetUpgrade = {
+      blob: attempt,
+      url: URL.createObjectURL(attempt),
+      size: attempt.size,
+      width: Math.round((img.naturalWidth * ORIGINAL_EDGE) / longest),
+      height: Math.round((img.naturalHeight * ORIGINAL_EDGE) / longest),
+    }
+    onUpgrade(id, upgrade)
+  } catch {
+    /* the original stays: nothing is lost */
+  }
+}
+
+export async function probeFile(
+  file: File,
+  onUpgrade?: (id: string, patch: Partial<MediaAsset>) => void,
+): Promise<MediaAsset> {
   const url = URL.createObjectURL(file)
   const isImage = file.type.startsWith('image/')
   const isAudio = file.type.startsWith('audio/')
@@ -234,20 +264,16 @@ export async function probeFile(file: File): Promise<MediaAsset> {
     base.height = img.naturalHeight || 1080
     base.duration = 5
     try {
-      const p = await makePreviews(img, url, file.size)
+      const p = await makePreviews(img, url)
       base.thumbnail = p.thumbnail
-      if (p.cappedBlob) {
-        const longest = Math.max(img.naturalWidth, img.naturalHeight)
-        base.blob = p.cappedBlob
-        base.url = p.cappedUrl
-        base.size = p.cappedBlob.size
-        base.width = Math.round((img.naturalWidth * ORIGINAL_EDGE) / longest)
-        base.height = Math.round((img.naturalHeight * ORIGINAL_EDGE) / longest)
-      }
       base.previewUrl = p.previewUrl
       if (p.previewBlob) base.previewBlob = p.previewBlob
       base.previewWidth = p.previewWidth
       base.previewHeight = p.previewHeight
+      // the cap runs after this returns, so a big still is usable straight away
+      setTimeout(() => {
+        void capInBackground(img, file.size, base.id, onUpgrade)
+      }, 0)
     } catch {
       base.thumbnail = url
     }
@@ -324,7 +350,10 @@ export interface ProbeResult {
 }
 
 /** Probe each file and keep the ones that failed separate from the ones that worked. */
-export async function probeFilesDetailed(files: File[]): Promise<ProbeResult> {
+export async function probeFilesDetailed(
+  files: File[],
+  onUpgrade?: (id: string, patch: Partial<MediaAsset>) => void,
+): Promise<ProbeResult> {
   const result: ProbeResult = { assets: [], failed: [], skipped: [] }
   for (const f of files) {
     const ok =
@@ -335,7 +364,7 @@ export async function probeFilesDetailed(files: File[]): Promise<ProbeResult> {
       continue
     }
     try {
-      const asset = await probeFile(f)
+      const asset = await probeFile(f, onUpgrade)
       if (asset.undecodable) result.failed.push({ ...asset, name: f.name })
       else result.assets.push(asset)
     } catch {

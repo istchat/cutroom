@@ -21,6 +21,7 @@ export default function App() {
   const t = useT()
   const lang = useLang((s) => s.lang)
   const addAssets = useEditor((s) => s.addAssets)
+  const updateAsset = useEditor((s) => s.updateAsset)
   const project = useEditor((s) => s.project)
   const assets = useEditor((s) => s.assets)
   const isMobile = useIsMobile()
@@ -112,7 +113,7 @@ export default function App() {
       e.preventDefault()
       dragDepth.current = 0
       setDragging(false)
-      const res = await probeFilesDetailed(Array.from(e.dataTransfer.files))
+      const res = await probeFilesDetailed(Array.from(e.dataTransfer.files), updateAsset)
       if (res.failed.length) {
         const bad = res.failed[0]
         notify(format(bad.kind === 'image' ? 'media.cantReadImage' : 'media.cantReadVideo', { name: bad.name }, lang))
@@ -134,7 +135,7 @@ export default function App() {
       window.removeEventListener('dragover', onOver)
       window.removeEventListener('drop', onDrop)
     }
-  }, [addAssets, notify])
+  }, [addAssets, updateAsset, notify])
 
   // keyboard shortcuts
   useEffect(() => {

@@ -37,6 +37,7 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
   const t = useT()
   const assets = useEditor((s) => s.assets)
   const addAssets = useEditor((s) => s.addAssets)
+  const updateAsset = useEditor((s) => s.updateAsset)
   const removeAsset = useEditor((s) => s.removeAsset)
   const addClipFromAsset = useEditor((s) => s.addClipFromAsset)
   const addSticker = useEditor((s) => s.addSticker)
@@ -57,7 +58,7 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
     if (!files || !files.length) return
     setBusy(true)
     try {
-      const res = await probeFilesDetailed(Array.from(files))
+      const res = await probeFilesDetailed(Array.from(files), updateAsset)
       setFailed(res.failed)
       if (res.assets.length) addAssets(res.assets)
     } finally {

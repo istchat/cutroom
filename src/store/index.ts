@@ -75,6 +75,8 @@ export interface EditorState {
   setZoom: (z: number) => void
   setSelectMode: (v: boolean) => void
   addAssets: (assets: MediaAsset[]) => void
+  /** patch one asset in place, used when a background re-encode finishes */
+  updateAsset: (id: string, patch: Partial<MediaAsset>) => void
   removeAsset: (id: string) => void
   addClipFromAsset: (assetId: string, trackId?: string, at?: number) => string | null
   addText: (at?: number) => string
@@ -242,6 +244,12 @@ export const useEditor = create<EditorState>((set, get) => {
       const assets = { ...get().assets }
       list.forEach((a) => { assets[a.id] = a })
       set({ assets })
+    },
+
+    updateAsset: (id, patch) => {
+      const a = get().assets[id]
+      if (!a) return
+      set({ assets: { ...get().assets, [id]: { ...a, ...patch } } })
     },
 
     removeAsset: (id) => {
