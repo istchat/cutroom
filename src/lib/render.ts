@@ -270,25 +270,27 @@ export function textDirection(s: string): 'ltr' | 'rtl' {
  * parent's transform, so a forearm follows the upper arm. A part's angle comes
  * from the clip's keyframed pose track when there is one, otherwise its rest angle.
  */
-function drawRig(ctx: CanvasRenderingContext2D, rig: Rig, pose: Record<string, number> | undefined, height: number, at: (part: RigPart) => number) {
-  const byId = new Map(rig.parts.map((p) => [p.id, p]))
-  const draw = (part: RigPart) => {
-    const parent = part.parent ? byId.get(part.parent) : null
-    if (parent) {
-      draw(parent)
-      return
-    }
-    drawPart(part)
+function drawRig(
+  ctx: CanvasRenderingContext2D,
+  rig: Rig,
+  pose: Record<string, number> | undefined,
+  height: number,
+  angleOf: (part: RigPart) => number,
+) {
+  const kids = new Map<string | null, RigPart[]>()
+  for (const part of rig.parts) {
+    const key = part.parent || null
+    const list = kids.get(key) || []
+    list.push(part)
+    kids.set(key, list)
   }
-  const drawn = new Set<string>()
-  const drawPart = (part: RigPart) => {
-    if (drawn.has(part.id)) return
-    drawn.add(part.id)
+  const walk = (part: RigPart) => {
+    ctx.save()
+    // every part sits at its offset from the parent's pivot and turns about that point
+    ctx.translate(part.x * height, part.y * height)
+    ctx.rotate((angleOf(part) * Math.PI) / 180)
     const w = part.w * height
     const h = part.h * height
-    ctx.save()
-    ctx.translate(part.x * height, part.y * height)
-    ctx.rotate((at(part) * Math.PI) / 180)
     ctx.fillStyle = part.color
     if (part.shape === 'ellipse') {
       ctx.beginPath()
@@ -304,10 +306,10 @@ function drawRig(ctx: CanvasRenderingContext2D, rig: Rig, pose: Record<string, n
     } else {
       ctx.fillRect(-w * part.pivot[0], -h * part.pivot[1], w, h)
     }
+    for (const child of kids.get(part.id) || []) walk(child)
     ctx.restore()
   }
-  // parents first so a child is drawn on top of the body it hangs from
-  for (const part of rig.parts) draw(part)
+  for (const root of kids.get(null) || []) walk(root)
 }
 
 function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: number, t: Clip['transform'], opts: DrawOpts, local = 0) {
