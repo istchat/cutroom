@@ -51,6 +51,34 @@ function drift(a: Float32Array, b: Float32Array, from: number) {
   return Math.round(worst * 1e6) / 1e6
 }
 
+/** A tone that is loud for half the render and quiet for the other half. */
+async function renderRange(mix: TrackMix | undefined, loud: number, quiet: number) {
+  const OfflineCtor: any = (globalThis as any).OfflineAudioContext
+  const ctx: OfflineAudioContext = new OfflineCtor(1, 48000, 48000)
+  const osc = ctx.createOscillator()
+  osc.type = 'sine'
+  osc.frequency.value = 1000
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(loud, 0)
+  g.gain.setValueAtTime(quiet, 0.5)
+  osc.connect(g)
+  const chain = buildTrackChain(ctx, mix, false)
+  g.connect(chain.input)
+  chain.output.connect(ctx.destination)
+  osc.start(0)
+  osc.stop(1)
+  const buf = await ctx.startRendering()
+  const d = buf.getChannelData(0)
+  const peakIn = (from: number, to: number) => {
+    let p = 0
+    for (let i = from; i < to; i++) p = Math.max(p, Math.abs(d[i]))
+    return Math.round(p * 10000) / 10000
+  }
+  const loudPeak = peakIn(Math.floor(0.2 * 48000), Math.floor(0.45 * 48000))
+  const quietPeak = peakIn(Math.floor(0.7 * 48000), Math.floor(0.95 * 48000))
+  return { loudPeak, quietPeak, range: Math.round((loudPeak / Math.max(1e-6, quietPeak)) * 100) / 100 }
+}
+
 export async function measureMixer() {
   const flat = await render(undefined, 1000, 0.5)
   const neutral: TrackMix = { low: 0, mid: 0, high: 0, comp: 0, limit: false }
@@ -59,8 +87,9 @@ export async function measureMixer() {
   const lowFlat = await render(neutral, 100, 0.5)
   const highCut = await render({ ...neutral, high: -12 }, 8000, 0.5)
   const highFlat = await render(neutral, 8000, 0.5)
-  const compHeavy = await render({ ...neutral, comp: 1 }, 1000, 0.9)
-  const compFlat = await render(neutral, 1000, 0.9)
+  // a compressor acts on dynamic range, so the test signal is loud then quiet
+  const compFlat = await renderRange(neutral, 0.9, 0.09)
+  const compHeavy = await renderRange({ ...neutral, comp: 1 }, 0.9, 0.09)
   const limited = await render({ ...neutral, limit: true }, 1000, 0.98)
   const report = {
     untouchedIsTransparent: { maxSampleDiff: drift(flat.data, neutralRun.data, flat.from) },
@@ -70,8 +99,13 @@ export async function measureMixer() {
       boostedPeak: (await render({ ...neutral, low: 12 }, 1000, 0.5)).peak,
     },
     highShelfMinus12dbAt8khz: { flatPeak: highFlat.peak, cutPeak: highCut.peak, ratio: Math.round((highCut.peak / highFlat.peak) * 100) / 100 },
-    compressorFull: { flatPeak: compFlat.peak, compPeak: compHeavy.peak, reductionDb: Math.round(20 * Math.log10(compHeavy.peak / compFlat.peak) * 10) / 10 },
-    limiter: { unpeakedPeak: (await render(neutral, 1000, 0.98)).peak, limitedPeak: limited.peak },
+    compressorRange: { flat: compFlat, full: compHeavy, rangeShrink: Math.round((compHeavy.range / compFlat.range) * 100) / 100 },
+    limiter: {
+      unpeakedPeak: (await render(neutral, 1000, 0.98)).peak,
+      limitedPeak: limited.peak,
+      ceiling: 0.841,
+      quietToneUnderCeiling: { flat: (await render(neutral, 1000, 0.5)).peak, limited: (await render({ ...neutral, limit: true }, 1000, 0.5)).peak },
+    },
   }
   ;(window as unknown as Record<string, unknown>).__mixerReport = report
   // eslint-disable-next-line no-console
