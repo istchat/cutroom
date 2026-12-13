@@ -1,6 +1,7 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useEditor } from '../../store'
 import { useT } from '../../i18n'
+import { trackBox, toMaskKeyframes } from '../../lib/tracker'
 import { Field, ResetBtn } from './panels'
 import { Slider, Toggle } from '../ui'
 import type { Clip, Crop, MediaAsset } from '../../types'
@@ -253,6 +254,43 @@ export function MaskPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
   const m = clip.mask
   const set = (patch: Partial<Clip['mask']>) => updateClip(clip.id, { mask: { ...m, ...patch } })
   const shapes: Clip['mask']['shape'][] = ['none', 'linear', 'rect', 'circle', 'band']
+  const [tracking, setTracking] = useState(false)
+  const [trackNote, setTrackNote] = useState<string | null>(null)
+
+  /**
+   * Follow whatever the mask is sitting on: the tracker starts from the mask's
+   * own centre on the first frame and writes the path back as mask keyframes.
+   */
+  async function trackSubject() {
+    if (!asset || asset.kind !== 'video') return
+    setTracking(true)
+    setTrackNote(null)
+    const v = document.createElement('video')
+    v.muted = true
+    v.playsInline = true
+    v.preload = 'auto'
+    v.src = asset.url
+    await new Promise<void>((res) => {
+      v.onloadeddata = () => res()
+      setTimeout(res, 6000)
+    })
+    const vw = v.videoWidth || 1280
+    const vh = v.videoHeight || 720
+    const box = { x: ((m.x + 1) / 2) * vw, y: ((m.y + 1) / 2) * vh, w: Math.max(24, m.width * vw), h: Math.max(24, m.height * vh) }
+    const points = await trackBox(v, box, clip.duration, { step: 0.1 })
+    if (points.length < 2) {
+      setTracking(false)
+      setTrackNote(t('mask.trackFailed'))
+      return
+    }
+    const kfs = toMaskKeyframes(points, vw, vh)
+    const anim = { ...(clip.anim || {}) }
+    anim['mask.x'] = kfs.map((k) => ({ time: k.t, value: k.x, ease: 'linear' as const }))
+    anim['mask.y'] = kfs.map((k) => ({ time: k.t, value: k.y, ease: 'linear' as const }))
+    updateClip(clip.id, { anim })
+    setTracking(false)
+    setTrackNote(t('mask.tracked', { n: points.length }))
+  }
   return (
     <div>
       <div className="grid grid-cols-3 gap-1.5 px-3 pt-3">
@@ -270,6 +308,16 @@ export function MaskPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
       </div>
       {m.shape !== 'none' && (
         <>
+          <div className="px-3 pt-2">
+            <button
+              onClick={() => void trackSubject()}
+              disabled={tracking || asset?.kind !== 'video'}
+              className="w-full rounded-lg border border-ink-700 px-3 py-2 text-[11px] text-neutral-200 active:bg-ink-800 disabled:opacity-40"
+            >
+              {tracking ? t('mask.tracking') : t('mask.track')}
+            </button>
+            {trackNote && <div className="mt-1 text-[10px] text-neutral-400">{trackNote}</div>}
+          </div>
           <Field label={t('mask.x')} value={m.x.toFixed(2)}>
             <Slider min={-1} max={1} step={0.01} value={m.x} onChange={(v) => set({ x: v })} />
           </Field>
