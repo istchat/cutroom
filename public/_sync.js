@@ -73,3 +73,62 @@ export async function syncRoute(request, env) {
   await kv.put(key, body, { expirationTtl: TTL_SECONDS })
   return jsonOut({ ok: true, bytes: body.length, expiresInDays: TTL_SECONDS / 86400 })
 }
+
+/**
+ * Cloud library index.
+ *
+ * One small encrypted document lists the projects a device can see. Each entry
+ * carries the project's own sync code, so the project bytes keep living in the
+ * slot above and this route only ever holds the sealed index.
+ *
+ *   PUT /api/library?code=<16 chars>   body: { v, iv, data }   (max 256 KB)
+ *   GET /api/library?code=<16 chars>   returns the stored index
+ *
+ * The index expires after 365 quiet days; every push refreshes it.
+ */
+
+const LIB_MAX_BYTES = 256 * 1024
+const LIB_TTL_SECONDS = 365 * 24 * 60 * 60
+
+async function libKey(code) {
+  const bytes = new TextEncoder().encode('cutroom-lib:' + code)
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  return 'lib:' + [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+export async function libraryRoute(request, env) {
+  const kv = env.CUTROOM_SYNC
+  if (!kv) return jsonOut({ error: 'sync_unavailable' }, 503)
+  const url = new URL(request.url)
+  const code = readCode(url)
+  if (!code) return jsonOut({ error: 'bad_code' }, 400)
+  const key = await libKey(code)
+
+  if (request.method === 'GET') {
+    const stored = await kv.get(key)
+    if (!stored) return jsonOut({ error: 'empty' }, 404)
+    return new Response(stored, {
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    })
+  }
+
+  if (request.method !== 'PUT') return jsonOut({ error: 'method' }, 405)
+
+  const declared = Number(request.headers.get('content-length') || 0)
+  if (declared > LIB_MAX_BYTES) return jsonOut({ error: 'too_large', limit: LIB_MAX_BYTES }, 413)
+  const body = await request.text()
+  if (body.length > LIB_MAX_BYTES) return jsonOut({ error: 'too_large', limit: LIB_MAX_BYTES }, 413)
+
+  let parsed
+  try {
+    parsed = JSON.parse(body)
+  } catch {
+    return jsonOut({ error: 'bad_json' }, 400)
+  }
+  if (!parsed || parsed.v !== 1 || typeof parsed.iv !== 'string' || typeof parsed.data !== 'string') {
+    return jsonOut({ error: 'bad_envelope' }, 400)
+  }
+
+  await kv.put(key, body, { expirationTtl: LIB_TTL_SECONDS })
+  return jsonOut({ ok: true, bytes: body.length, expiresInDays: LIB_TTL_SECONDS / 86400 })
+}

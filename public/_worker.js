@@ -9,7 +9,7 @@
  *   GET /api/pexels/media?u=<encoded images.pexels.com or videos.pexels.com url>
  */
 
-import { syncRoute } from './_sync.js'
+import { libraryRoute, syncRoute } from './_sync.js'
 
 const MEDIA_HOSTS = new Set(['images.pexels.com', 'videos.pexels.com'])
 
@@ -463,6 +463,7 @@ export default {
     if (pathname === '/api/transcribe') return transcribe(request, env)
     if (pathname === '/api/translate') return translate(request, env)
     if (pathname === '/api/sync') return syncRoute(request, env)
+    if (pathname === '/api/library') return libraryRoute(request, env)
     return serveAsset(request, env)
   },
 }

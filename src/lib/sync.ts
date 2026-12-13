@@ -45,7 +45,7 @@ export function formatCode(code: string): string {
   return raw.replace(/(.{4})(?=.)/g, '$1-')
 }
 
-function bytesToBase64(bytes: Uint8Array): string {
+export function bytesToBase64(bytes: Uint8Array): string {
   let out = ''
   const step = 0x8000
   for (let i = 0; i < bytes.length; i += step) {
@@ -54,17 +54,17 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(out)
 }
 
-function base64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
+export function base64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
   const raw = atob(b64)
   const out = new Uint8Array(new ArrayBuffer(raw.length))
   for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i)
   return out
 }
 
-async function deriveKey(code: string): Promise<CryptoKey> {
+async function deriveKey(code: string, salt = SALT): Promise<CryptoKey> {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey'])
   return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt: new TextEncoder().encode(SALT), iterations: ITERATIONS, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: ITERATIONS, hash: 'SHA-256' },
     base,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -254,6 +254,11 @@ export function markSynced(): void {
   } catch {
     /* ignore */
   }
+}
+
+/** the library uses its own salt so its key is not the project slot key */
+export function deriveKeyFor(code: string, salt: string): Promise<CryptoKey> {
+  return deriveKey(code, salt)
 }
 
 export const SYNC_LIMITS = { maxMediaBytes: MAX_MEDIA_BYTES }

@@ -3,6 +3,7 @@ import { X, FolderOpen, Trash2, Save, Plus, Copy, Pencil } from 'lucide-react'
 import { useEditor } from '../store'
 import { deleteEmptyProjects, deleteProject, duplicateProject, listProjects, loadProject, renameProject, restoreProject, saveProject, type StoredProject } from '../lib/db'
 import { Btn, Modal } from './ui'
+import LibraryPanel from './LibraryPanel'
 import { useT } from '../i18n'
 
 export default function ProjectsDialog({ onClose }: { onClose: () => void }) {
@@ -168,6 +169,7 @@ export default function ProjectsDialog({ onClose }: { onClose: () => void }) {
             </div>
           ))}
         </div>
+        <LibraryPanel />
         {undo && (
           <div className="mt-3 flex items-center gap-2 rounded-lg border border-ink-700 bg-ink-900 px-2 py-1.5">
             <span className="flex-1 truncate text-[11px] text-neutral-300">{t('pr.deleted', { name: undo.name })}</span>
