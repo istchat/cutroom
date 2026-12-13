@@ -187,7 +187,7 @@ export async function pushSlot(code: string, envelope: SyncEnvelope): Promise<nu
 export async function pullSlot(
   code: string,
 ): Promise<{ project: Project; assets: Record<string, MediaAsset>; meta: SyncMeta }> {
-  const res = await fetch(`/api/sync?code=${encodeURIComponent(code)}`, { cache: 'no-store' })
+  const res = await fetch(`/api/sync?code=${encodeURIComponent(code)}&t=${Date.now()}`, { cache: 'no-store' })
   if (res.status === 404) throw new Error('empty')
   if (!res.ok) throw new Error(`sync failed (${res.status})`)
   const envelope = (await res.json()) as SyncEnvelope

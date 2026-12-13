@@ -115,7 +115,8 @@ async function open(code: string, envelope: SyncEnvelope): Promise<LibraryDoc> {
 
 /** null when the code has no index yet, which is how a fresh code looks. */
 export async function fetchLibrary(code: string): Promise<LibraryDoc | null> {
-  const res = await fetch(`/api/library?code=${encodeURIComponent(code)}`, { cache: 'no-store' })
+  // the edge caches KV reads, so a fresh URL is what makes a just-written index visible
+  const res = await fetch(`/api/library?code=${encodeURIComponent(code)}&t=${Date.now()}`, { cache: 'no-store' })
   if (res.status === 404) return null
   const body = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(body?.error || `library failed (${res.status})`)
@@ -137,6 +138,8 @@ async function putLibrary(code: string, doc: LibraryDoc): Promise<void> {
 export interface LibrarySaveResult {
   entry: LibraryEntry
   meta: SyncMeta
+  /** the index as written, so the caller can list it without a read that may still be stale */
+  doc: LibraryDoc
   /** the cloud copy was newer than the one open here */
   overwroteNewer: boolean
 }
@@ -166,8 +169,9 @@ export async function saveToLibrary(
     code: slotCode,
   }
   const entries = [entry, ...doc.entries.filter((e) => e.id !== project.id)].sort((a, b) => b.updatedAt - a.updatedAt)
-  await putLibrary(libCode, { v: 1, updatedAt: Date.now(), entries })
-  return { entry, meta, overwroteNewer: !!existing && existing.updatedAt > project.updatedAt }
+  const next: LibraryDoc = { v: 1, updatedAt: Date.now(), entries }
+  await putLibrary(libCode, next)
+  return { entry, meta, doc: next, overwroteNewer: !!existing && existing.updatedAt > project.updatedAt }
 }
 
 export async function openFromLibrary(

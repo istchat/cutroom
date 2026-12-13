@@ -100,8 +100,7 @@ export default function LibraryPanel() {
     setProgress({ done: 0, total: 1 })
     try {
       const res = await saveToLibrary(code, project, assets, (done, total) => setProgress({ done, total }))
-      const doc = await fetchLibrary(code)
-      setEntries(doc?.entries || [])
+      setEntries(res.doc.entries)
       setAt(lastLibraryAt())
       setNote(
         res.meta.mediaSkipped.length
