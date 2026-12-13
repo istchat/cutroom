@@ -91,6 +91,8 @@ export async function measureMixer() {
   const compFlat = await renderRange(neutral, 0.9, 0.09)
   const compHeavy = await renderRange({ ...neutral, comp: 1 }, 0.9, 0.09)
   const limited = await render({ ...neutral, limit: true }, 1000, 0.98)
+  const quietFlat = await render(neutral, 1000, 0.5)
+  const quietLimited = await render({ ...neutral, limit: true }, 1000, 0.5)
   const report = {
     untouchedIsTransparent: { maxSampleDiff: drift(flat.data, neutralRun.data, flat.from) },
     lowShelf12dbAt100hz: { flatPeak: lowFlat.peak, boostedPeak: lowBoost.peak, ratio: Math.round((lowBoost.peak / lowFlat.peak) * 100) / 100 },
@@ -104,7 +106,9 @@ export async function measureMixer() {
       unpeakedPeak: (await render(neutral, 1000, 0.98)).peak,
       limitedPeak: limited.peak,
       ceiling: 0.841,
-      quietToneUnderCeiling: { flat: (await render(neutral, 1000, 0.5)).peak, limited: (await render({ ...neutral, limit: true }, 1000, 0.5)).peak },
+      quietToneUnderCeiling: { flat: quietFlat.peak, limited: quietLimited.peak },
+      // a signal under the ceiling must come out sample for sample
+      underCeilingDrift: drift(quietFlat.data, quietLimited.data, quietFlat.from),
     },
   }
   ;(window as unknown as Record<string, unknown>).__mixerReport = report

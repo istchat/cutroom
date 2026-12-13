@@ -81,19 +81,13 @@ export function buildTrackChain(ctx: BaseAudioContext, mix: TrackMix | undefined
     tail = makeup
   }
   if (mix?.limit) {
-    // a ceiling, not a squash: a fast compressor pulls the body down, then a
-    // clipper holds whatever is left under the ceiling so nothing passes it
-    const l = ctx.createDynamicsCompressor()
-    l.threshold.value = -1.5
-    l.ratio.value = 20
-    l.knee.value = 0
-    l.attack.value = 0.001
-    l.release.value = 0.08
+    // a ceiling and nothing else: the browser's compressor brings its own makeup
+    // gain, which lifted material well under the limit by about 0.85 dB, so the
+    // stage here is a single clipper that is exact below the ceiling
     const clip = ctx.createWaveShaper()
     clip.curve = clampCurve(CEILING)
     clip.oversample = '4x'
-    tail.connect(l)
-    l.connect(clip)
+    tail.connect(clip)
     tail = clip
   }
   let meter: AnalyserNode | null = null
