@@ -8,12 +8,18 @@ import type { HslSettings } from './hsl'
  * this existed open and behave exactly as they did.
  */
 
-const EASE: Record<string, [number, number]> = {
-  linear: [0, 0],
-  in: [0.42, 0],
-  out: [0, 0.58],
-  inOut: [0.42, 0.58],
-  hold: [0, 0],
+/**
+ * CSS timing functions as the two control points each one actually has. The
+ * table used to hold a single pair and use it for both points, which turned
+ * ease-in-out into cubic-bezier(0.42,0.58,0.42,0.58) and made every animated
+ * property reach its midpoint late.
+ */
+const EASE: Record<string, [[number, number], [number, number]]> = {
+  linear: [[0, 0], [1, 1]],
+  in: [[0.42, 0], [1, 1]],
+  out: [[0, 0], [0.58, 1]],
+  inOut: [[0.42, 0], [0.58, 1]],
+  hold: [[0, 0], [0, 0]],
 }
 
 /** Cubic bezier solved for y at a given x, the same shape CSS uses. */
@@ -44,8 +50,8 @@ export function segmentProgress(k: PropKeyframe, f: number): number {
   const x = Math.max(0, Math.min(1, f))
   if (k.ease === 'hold') return 0
   const preset = EASE[k.ease || 'inOut'] || EASE.inOut
-  const c1 = k.c1 || preset
-  const c2 = k.c2 || preset
+  const c1 = k.c1 || preset[0]
+  const c2 = k.c2 || preset[1]
   if (c1[0] === 0 && c1[1] === 0 && c2[0] === 0 && c2[1] === 0) return x
   return bezierY(x, c1, c2)
 }
