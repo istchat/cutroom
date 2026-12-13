@@ -12,6 +12,8 @@ type Live = { chain: TrackChain; key: string }
 const lives = new Map<string, Live>()
 /** track id -> the analyser its meter reads */
 export const trackMeters = new Map<string, AnalyserNode>()
+// a handle for the meter harness: the analysers are the meters' only source
+;(globalThis as Record<string, unknown>).__trackMeters = trackMeters
 
 export function mixKey(mix: TrackMix | undefined): string {
   if (!mix) return 'flat'
