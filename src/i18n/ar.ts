@@ -112,6 +112,7 @@ export const ar: Record<StringKey, string> = {
   'mix.high': 'العالي 5.2 كيلوهرتز',
   'mix.comp': 'الكومبريسور',
   'mix.limit': 'الليمتر',
+  'mix.kind.overlay': 'طبقة',
   'mix.kind.video': 'فيديو',
   'mix.kind.audio': 'صوت',
   'mix.kind.text': 'نص',

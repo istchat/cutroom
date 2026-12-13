@@ -111,6 +111,7 @@ export const en = {
   'mix.high': 'High 5.2 kHz',
   'mix.comp': 'Compressor',
   'mix.limit': 'Limiter',
+  'mix.kind.overlay': 'overlay',
   'mix.kind.video': 'video',
   'mix.kind.audio': 'audio',
   'mix.kind.text': 'text',
