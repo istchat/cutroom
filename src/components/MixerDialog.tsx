@@ -4,6 +4,7 @@ import { useEditor } from '../store'
 import { useT } from '../i18n'
 import { meterPeak } from '../lib/trackMix'
 import { trackMeters } from '../lib/trackLive'
+import { trackTitle } from '../lib/trackNames'
 import type { Track, TrackMix } from '../types'
 
 const REST: TrackMix = { low: 0, mid: 0, high: 0, comp: 0, limit: false }
@@ -85,7 +86,7 @@ export function TrackStrip({ track, compact }: { track: Track; compact?: boolean
   return (
     <div className={`rounded-lg border border-ink-800 bg-ink-900 ${compact ? 'p-2' : 'p-2.5'}`}>
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="truncate text-[11px] text-neutral-200">{track.name}</span>
+        <span className="truncate text-[11px] text-neutral-200">{trackTitle(track, t)}</span>
         <span className="shrink-0 text-[9px] uppercase tracking-wide text-neutral-500">{t(`mix.kind.${track.kind}` as never)}</span>
       </div>
       <Meter trackId={track.id} compact={compact} />
