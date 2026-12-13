@@ -3,7 +3,7 @@ import { RotateCcw, Sun, Contrast, Droplet, Palette, Wind, Circle, Thermometer, 
 import { useEditor } from '../../store'
 import { fitGrade, sampleClipFrame, type ColourStats } from '../../lib/colourMatch'
 import { useT } from '../../i18n'
-import { ScopeStack, useScopes } from '../preview/Scopes'
+import { useScopes } from '../preview/Scopes'
 import { previewCanvas } from '../../lib/previewCanvas'
 import FilterGrid from '../inspector/FilterGrid'
 import AnimationPicker from '../inspector/AnimationPicker'
@@ -41,14 +41,24 @@ export function ResetBtn({ onClick }: { onClick: () => void }) {
   )
 }
 
-/** Waveform, parade and vectorscope for the frame on screen, sized for a phone sheet. */
+/** Waveform, parade and vectorscope for the frame on screen, laid out to fit a phone sheet. */
 export function ScopesPanel() {
   const t = useT()
   const refs = useScopes(previewCanvas, true)
   return (
-    <div className="px-3 py-2">
-      <div className="mb-1 text-[11px] text-neutral-400">{t('scopes.title')}</div>
-      <ScopeStack refs={refs} vectorWidth="w-[120px]" />
+    <div className="px-2 py-2">
+      <div className="mb-1 flex justify-between text-[10px] text-neutral-400">
+        <span>{t('scopes.wave')}</span>
+        <span>{t('scopes.parade')}</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <canvas ref={refs.waveRef as React.Ref<HTMLCanvasElement>} className="block w-full rounded bg-black" style={{ imageRendering: 'pixelated' }} />
+        <canvas ref={refs.parRef as React.Ref<HTMLCanvasElement>} className="block w-full rounded bg-black" style={{ imageRendering: 'pixelated' }} />
+      </div>
+      <div className="mt-2 flex flex-col items-center">
+        <canvas ref={refs.vecRef as React.Ref<HTMLCanvasElement>} className="block w-[108px] rounded-full bg-black" style={{ imageRendering: 'pixelated' }} />
+        <div className="mt-1 text-[10px] text-neutral-400">{t('scopes.vector')}</div>
+      </div>
     </div>
   )
 }
