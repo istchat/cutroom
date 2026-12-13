@@ -813,6 +813,7 @@ export const ar: Record<StringKey, string> = {
   'lib.badCode': 'كود المكتبة ١٦ حرف ورقم.',
   'lib.saved': 'اتحفظ "{name}" في المكتبة.',
   'lib.savedSkipped': 'اتحفظ. {n} مقاطع كانت كبيرة على الإرسال واتسابت بره.',
+  'lib.pulling': 'بيفتح {p}%',
   'lib.opened': 'اتفتح "{name}".',
   'lib.removed': 'اتشال من القائمة. النسخة المحفوظة بتنتهي لوحدها.',
 }

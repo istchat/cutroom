@@ -39,6 +39,7 @@ export default function LibraryPanel() {
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
+  const [pulling, setPulling] = useState<{ id: string; pct: number } | null>(null)
   const [at, setAt] = useState<number | null>(lastLibraryAt())
 
   useEffect(() => {
@@ -118,8 +119,11 @@ export default function LibraryPanel() {
   async function openEntry(entry: LibraryEntry) {
     setBusy('open')
     setError(null)
+    setPulling({ id: entry.id, pct: 0 })
     try {
-      const pulled = await openFromLibrary(entry)
+      const pulled = await openFromLibrary(entry, (loaded, total) =>
+        setPulling({ id: entry.id, pct: Math.min(99, Math.round((loaded / Math.max(1, total)) * 100)) }),
+      )
       setProject(pulled.project, pulled.assets)
       await saveProject(pulled.project, pulled.assets, null)
       setNote(t('lib.opened', { name: pulled.project.name }))
@@ -127,6 +131,7 @@ export default function LibraryPanel() {
       setError(String((e as Error).message || e))
     } finally {
       setBusy(null)
+      setPulling(null)
     }
   }
 
@@ -220,7 +225,8 @@ export default function LibraryPanel() {
                       </div>
                     </div>
                     <Btn size="sm" onClick={() => openEntry(e)} disabled={busy !== null}>
-                      <FolderOpen size={12} /> {t('lib.open')}
+                      <FolderOpen size={12} />{' '}
+                      {pulling?.id === e.id ? t('lib.pulling', { p: pulling.pct }) : t('lib.open')}
                     </Btn>
                     {confirmRemove === e.id ? (
                       <>

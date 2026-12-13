@@ -812,6 +812,7 @@ export const en = {
   'lib.badCode': 'A library code is 16 letters and digits.',
   'lib.saved': 'Saved "{name}" to the library.',
   'lib.savedSkipped': 'Saved. {n} clips were too big to send and were left out.',
+  'lib.pulling': 'Opening {p}%',
   'lib.opened': 'Opened "{name}".',
   'lib.removed': 'Removed from the list. The stored copy expires on its own.',
 }

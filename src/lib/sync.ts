@@ -184,13 +184,41 @@ export async function pushSlot(code: string, envelope: SyncEnvelope): Promise<nu
   return body.bytes ?? 0
 }
 
+
+/** Reads a big response in chunks so a slow pull can show how far along it is. */
+async function readWithProgress(
+  res: Response,
+  onProgress?: (loaded: number, total: number) => void,
+): Promise<unknown> {
+  const total = Number(res.headers.get('content-length') || 0)
+  if (!onProgress || !res.body) return res.json()
+  const reader = res.body.getReader()
+  const chunks: Uint8Array[] = []
+  let loaded = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    chunks.push(value)
+    loaded += value.length
+    onProgress(loaded, total || loaded)
+  }
+  const all = new Uint8Array(loaded)
+  let at = 0
+  for (const c of chunks) {
+    all.set(c, at)
+    at += c.length
+  }
+  return JSON.parse(new TextDecoder().decode(all))
+}
+
 export async function pullSlot(
   code: string,
+  onProgress?: (loaded: number, total: number) => void,
 ): Promise<{ project: Project; assets: Record<string, MediaAsset>; meta: SyncMeta }> {
   const res = await fetch(`/api/sync?code=${encodeURIComponent(code)}&t=${Date.now()}`, { cache: 'no-store' })
   if (res.status === 404) throw new Error('empty')
   if (!res.ok) throw new Error(`sync failed (${res.status})`)
-  const envelope = (await res.json()) as SyncEnvelope
+  const envelope = (await readWithProgress(res, onProgress)) as SyncEnvelope
   const key = await deriveKey(code)
   const opened = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: base64ToBytes(envelope.iv) },
