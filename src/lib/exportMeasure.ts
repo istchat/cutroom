@@ -110,7 +110,10 @@ export async function measureExportExactness() {
 
   const rows: { frame: number; drawn: number | null; file: number | null; deltaPx: number | null }[] = []
   for (let i = 0; i < FPS; i++) {
-    const t = (i + 0.5) / FPS
+    const t = i / FPS
+    // the file is read at the middle of the frame's interval so the seek cannot
+    // land on the neighbour, while the reference is drawn at the frame's own time
+    const seekT = (i + 0.5) / FPS
     drawFrame(rctx, projectNow, assetsNow, pool, t, frameW / Math.max(1, projectSize.w))
     const drawn = centroidX(rctx.getImageData(0, 0, frameW, frameH).data, frameW, frameH)
     await new Promise<void>((res) => {
@@ -119,7 +122,7 @@ export async function measureExportExactness() {
         res()
       }
       video.addEventListener('seeked', done)
-      video.currentTime = t
+      video.currentTime = seekT
     })
     g.drawImage(video, 0, 0, c.width, c.height)
     const got = centroidX(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height)
