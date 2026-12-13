@@ -90,7 +90,7 @@ function drawTo(img: HTMLImageElement, edge: number): HTMLCanvasElement {
  * A thumbnail for the library and, for a big still, a smaller copy for the
  * canvas. The original blob stays on the asset: the export reads that one.
  */
-async function makePreviews(img: HTMLImageElement, url: string) {
+async function makePreviews(img: HTMLImageElement, url: string, sourceBytes: number) {
   const thumbCanvas = drawTo(img, THUMB_EDGE)
   const thumbnail = thumbCanvas.toDataURL('image/jpeg', 0.8)
   const longest = Math.max(img.naturalWidth, img.naturalHeight)
@@ -100,8 +100,13 @@ async function makePreviews(img: HTMLImageElement, url: string) {
   let cappedBlob: Blob | null = null
   if (longest > ORIGINAL_EDGE) {
     const c = drawTo(img, ORIGINAL_EDGE)
-    cappedBlob = await new Promise((res) => c.toBlob((b) => res(b), 'image/jpeg', 0.95))
-    if (cappedBlob) cappedUrl = URL.createObjectURL(cappedBlob)
+    const attempt: Blob | null = await new Promise((res) => c.toBlob((b) => res(b), 'image/jpeg', 0.95))
+    // only replace the file when the smaller copy is actually smaller: a source
+    // that already compresses well would otherwise cost more space after the cap
+    if (attempt && attempt.size < sourceBytes) {
+      cappedBlob = attempt
+      cappedUrl = URL.createObjectURL(attempt)
+    }
   }
   const needPreview = longest > PREVIEW_EDGE
   if (!needPreview) {
@@ -149,7 +154,7 @@ export async function probeFile(file: File): Promise<MediaAsset> {
     base.height = img.naturalHeight || 1080
     base.duration = 5
     try {
-      const p = await makePreviews(img, url)
+      const p = await makePreviews(img, url, file.size)
       base.thumbnail = p.thumbnail
       if (p.cappedBlob) {
         const longest = Math.max(img.naturalWidth, img.naturalHeight)

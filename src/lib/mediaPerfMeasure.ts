@@ -48,6 +48,7 @@ async function timeDecode(url: string): Promise<number> {
 
 export async function measureMediaPerf() {
   const file = await bigJpeg(6000, 4000)
+  void file
   const t0 = performance.now()
   const asset = await probeFile(file)
   const probeMs = Math.round((performance.now() - t0) * 10) / 10
