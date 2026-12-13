@@ -81,13 +81,16 @@ function figure(
   const shoe = '#1b1d23'
   const w = (base: number) => base * build
   const parts: RigPart[] = [
-    { id: 'legL', shape: 'rect', w: w(0.08), h: 0.30 * scale, x: -0.05 * build, y: -0.09, pivot: [0.5, 0], color: opts.trouser, grad: [opts.trouser, trouserDark], rx: 0.18 },
-    { id: 'legR', shape: 'rect', w: w(0.08), h: 0.30 * scale, x: 0.05 * build, y: -0.09, pivot: [0.5, 0], color: opts.trouser, grad: [opts.trouser, trouserDark], rx: 0.18 },
+    // the shadow is drawn first so it sits on the ground under the feet, not over them
+    { id: 'shadow', shape: 'ellipse', w: 0.30, h: 0.045, x: 0, y: 0.30 * scale + 0.018, pivot: [0.5, 0.5], color: 'rgba(30,22,10,0.28)' },
+    { id: 'legL', shape: 'rect', w: w(0.072), h: 0.30 * scale, x: -0.056 * build, y: -0.09, pivot: [0.5, 0], color: opts.trouser, grad: [opts.trouser, trouserDark], rx: 0.18 },
+    { id: 'legR', shape: 'rect', w: w(0.072), h: 0.30 * scale, x: 0.056 * build, y: -0.09, pivot: [0.5, 0], color: opts.trouser, grad: [opts.trouser, trouserDark], rx: 0.18 },
     { id: 'shoeL', shape: 'rect', w: 0.105, h: 0.032, x: 0, y: 0.30 * scale, pivot: [0.5, 0.5], color: shoe, rx: 0.5, parent: 'legL' },
     { id: 'shoeR', shape: 'rect', w: 0.105, h: 0.032, x: 0, y: 0.30 * scale, pivot: [0.5, 0.5], color: shoe, rx: 0.5, parent: 'legR' },
     // the shirt hangs to the hips, slightly wider at the shoulder than the waist
     { id: 'torso', shape: 'rect', w: w(0.235), h: 0.31, x: 0, y: -0.39, pivot: [0.5, 0], color: opts.shirt, grad: [shade(opts.shirt, 12), shirtDark], rx: 0.14 },
     { id: 'belt', shape: 'rect', w: w(0.225), h: 0.022, x: 0, y: 0.255, pivot: [0.5, 0], color: '#2a2d36', rx: 0.3, parent: 'torso' },
+    { id: 'fold', shape: 'rect', w: w(0.022), h: 0.255, x: 0, y: 0.03, pivot: [0.5, 0], color: shade(opts.shirt, -14), rx: 0.5, parent: 'torso' },
     { id: 'collar', shape: 'rect', w: w(0.075), h: 0.028, x: 0, y: 0.008, pivot: [0.5, 0], color: shade(opts.shirt, 26), rx: 0.4, parent: 'torso' },
     { id: 'armL', shape: 'rect', w: w(0.058), h: 0.25, x: -0.112 * build, y: 0.012, pivot: [0.5, 0.06], color: opts.shirt, grad: [shade(opts.shirt, 6), shirtDark], rx: 0.4, parent: 'torso' },
     { id: 'armR', shape: 'rect', w: w(0.058), h: 0.25, x: 0.112 * build, y: 0.012, pivot: [0.5, 0.06], color: opts.shirt, grad: [shade(opts.shirt, 6), shirtDark], rx: 0.4, parent: 'torso' },
@@ -95,7 +98,7 @@ function figure(
     { id: 'handR', shape: 'ellipse', w: 0.052, h: 0.058, x: 0, y: 0.245, pivot: [0.5, 0.5], color: skin, parent: 'armR' },
     { id: 'neck', shape: 'rect', w: 0.045, h: 0.05, x: 0, y: -0.012, pivot: [0.5, 0.5], color: shade(skin, -12), parent: 'torso' },
     { id: 'head', shape: 'ellipse', w: 0.142, h: 0.168, x: 0, y: -0.078, pivot: [0.5, 0.5], color: skin, grad: [shade(skin, 10), shade(skin, -14)], parent: 'torso' },
-    { id: 'hair', shape: 'ellipse', w: 0.148, h: 0.1, x: 0, y: -0.118, pivot: [0.5, 0.5], color: opts.hair, parent: 'torso' },
+    { id: 'hair', shape: 'ellipse', w: 0.138, h: 0.082, x: 0, y: -0.128, pivot: [0.5, 0.5], color: opts.hair, parent: 'torso' },
   ]
   if (opts.beard) {
     parts.push({ id: 'beard', shape: 'ellipse', w: 0.1, h: 0.075, x: 0, y: -0.045, pivot: [0.5, 0.5], color: opts.grey ? '#c9c9c9' : opts.hair, parent: 'torso' })
@@ -127,13 +130,13 @@ function house(id: string, name: string, wall: string, roof: string, sky: string
       { id: 'hillsNear', shape: 'ellipse', w: 0.72, h: 0.22, x: 0.18, y: 0.03, pivot: [0.5, 0.5], color: hillNear, grad: [shade(hillNear, 12), shade(hillNear, -20)] },
       { id: 'ground', shape: 'rect', w: 0.72, h: 0.20, x: 0, y: 0.10, pivot: [0.5, 0], color: ground, grad: [shade(ground, 12), shade(ground, -14)] },
       { id: 'wall', shape: 'rect', w: 0.34, h: 0.26, x: 0, y: 0.13, pivot: [0.5, 1], color: wall, grad: [shade(wall, 14), shade(wall, -22)], rx: 0.02 },
-      { id: 'roof', shape: 'tri', w: 0.44, h: 0.13, x: 0, y: -0.13, pivot: [0.5, 1], color: roof, grad: [shade(roof, 22), shade(roof, -22)], parent: 'wall' },
-      { id: 'eave', shape: 'rect', w: 0.44, h: 0.018, x: 0, y: -0.13, pivot: [0.5, 0], color: shade(roof, -12), parent: 'wall' },
-      { id: 'door', shape: 'rect', w: 0.075, h: 0.125, x: 0, y: 0, pivot: [0.5, 1], color: '#4a3320', grad: ['#5d4128', '#33220f'], rx: 0.35, parent: 'wall' },
-      { id: 'windowL', shape: 'rect', w: 0.062, h: 0.062, x: -0.10, y: -0.155, pivot: [0.5, 0], color: '#f2d27a', grad: ['#ffe9a8', '#c9a44c'], rx: 0.15, parent: 'wall' },
-      { id: 'windowR', shape: 'rect', w: 0.062, h: 0.062, x: 0.10, y: -0.155, pivot: [0.5, 0], color: '#f2d27a', grad: ['#ffe9a8', '#c9a44c'], rx: 0.15, parent: 'wall' },
+      { id: 'roof', shape: 'tri', w: 0.42, h: 0.12, x: 0, y: -0.26, pivot: [0.5, 1], color: roof, grad: [shade(roof, 22), shade(roof, -22)], parent: 'wall' },
+      { id: 'eave', shape: 'rect', w: 0.44, h: 0.016, x: 0, y: -0.26, pivot: [0.5, 0], color: shade(roof, -12), parent: 'wall' },
+      { id: 'door', shape: 'rect', w: 0.072, h: 0.13, x: 0, y: 0, pivot: [0.5, 1], color: '#4a3320', grad: ['#5d4128', '#33220f'], rx: 0.35, parent: 'wall' },
+      { id: 'windowL', shape: 'rect', w: 0.058, h: 0.058, x: -0.098, y: -0.235, pivot: [0.5, 0], color: '#f2d27a', grad: ['#ffe9a8', '#c9a44c'], rx: 0.15, parent: 'wall' },
+      { id: 'windowR', shape: 'rect', w: 0.058, h: 0.058, x: 0.098, y: -0.235, pivot: [0.5, 0], color: '#f2d27a', grad: ['#ffe9a8', '#c9a44c'], rx: 0.15, parent: 'wall' },
       // the front band sits in front of the building, so the house stands in the ground rather than on a line
-      { id: 'foreground', shape: 'rect', w: 0.72, h: 0.13, x: 0, y: 0.26, pivot: [0.5, 0], color: shade(ground, -30), grad: [shade(ground, -18), shade(ground, -42)] },
+      { id: 'foreground', shape: 'rect', w: 0.72, h: 0.34, x: 0, y: 0.26, pivot: [0.5, 0], color: shade(ground, -30), grad: [shade(ground, -18), shade(ground, -42)] },
     ],
   }
 }
