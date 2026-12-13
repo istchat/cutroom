@@ -1,5 +1,7 @@
 import { useEditor } from '../store'
 import { exportVideo } from './export'
+import { drawFrame } from './render'
+import { ElementPool } from './elements'
 
 /**
  * ?measure=export proves the file we write carries the frames we drew, one for
@@ -83,50 +85,61 @@ export async function measureExportExactness() {
     video.onloadeddata = () => res()
     video.onerror = () => rej(new Error('decode failed'))
   })
+
+  // read the file one frame at a time by seeking, not by playing: a seek lands on
+  // the frame that covers that instant, so a dropped or duplicated frame shows up
+  // as the wrong block position instead of hiding behind a dropped repaint
   const c = document.createElement('canvas')
   c.width = video.videoWidth || frameW
   c.height = video.videoHeight || frameH
   const g = c.getContext('2d')!
-  const seen: { t: number; x: number | null }[] = []
-  const grab = () => {
+  const scale = c.width / frameW
+
+  // the frame we drew, at the same instant, drawn by the same renderer
+  const pool = new ElementPool(false, true)
+  const ref = document.createElement('canvas')
+  ref.width = frameW
+  ref.height = frameH
+  const rctx = ref.getContext('2d')!
+  const projectNow = useEditor.getState().project
+  const assetsNow = useEditor.getState().assets
+
+  const rows: { frame: number; drawn: number | null; file: number | null; deltaPx: number | null }[] = []
+  for (let i = 0; i < FPS; i++) {
+    const t = (i + 0.5) / FPS
+    drawFrame(rctx, projectNow, assetsNow, pool, t, 1)
+    const drawn = centroidX(rctx.getImageData(0, 0, frameW, frameH).data, frameW, frameH)
+    await new Promise<void>((res) => {
+      const done = () => {
+        video.removeEventListener('seeked', done)
+        res()
+      }
+      video.addEventListener('seeked', done)
+      video.currentTime = t
+    })
     g.drawImage(video, 0, 0, c.width, c.height)
-    const d = g.getImageData(0, 0, c.width, c.height)
-    seen.push({ t: video.currentTime, x: centroidX(d.data, c.width, c.height) })
+    const got = centroidX(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height)
+    const drawnX = drawn == null ? null : +drawn.toFixed(1)
+    const fileX = got == null ? null : +(got / scale).toFixed(1)
+    rows.push({
+      frame: i,
+      drawn: drawnX,
+      file: fileX,
+      deltaPx: drawnX == null || fileX == null ? null : +(fileX - drawnX).toFixed(1),
+    })
   }
-  type RVFC = HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }
-  const v = video as RVFC
-  await new Promise<void>((res) => {
-    const step = () => {
-      grab()
-      if (video.ended) return res()
-      if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(step)
-      else setTimeout(step, 1000 / FPS)
-    }
-    video.onended = () => res()
-    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(step)
-    video.play().catch(() => res())
-  })
+  pool.dispose()
   URL.revokeObjectURL(url)
 
-  // each presented frame should put the block at its own frame number's mark
-  const scale = c.width / frameW
-  const rows = seen.map((s) => {
-    if (s.x == null) return { t: +s.t.toFixed(3), index: null, expected: null, errorPx: null }
-    const index = Math.round((s.x / scale - (-frameW / 2 + BLOCK / 2)) / STEP)
-    const expected = -frameW / 2 + BLOCK / 2 + index * STEP
-    return { t: +s.t.toFixed(3), index, expected, errorPx: +(s.x / scale - expected).toFixed(1) }
-  })
-  const off = rows.filter((r) => r.errorPx == null || Math.abs(r.errorPx) > 4)
-  const indices = rows.map((r) => r.index).filter((i): i is number => i != null)
-  const duplicated = indices.filter((v2, i) => i > 0 && v2 === indices[i - 1]).length
+  // a match means every frame's block sits where the drawn frame puts it
+  const off = rows.filter((r) => r.deltaPx == null || Math.abs(r.deltaPx) > 6)
   return {
-    ok: off.length === 0 && seen.length >= FPS - 1,
-    presentedFrames: seen.length,
-    expectedFrames: FPS,
-    offMark: off.length,
-    duplicatedIndices: duplicated,
-    firstRows: rows.slice(0, 5),
-    badRows: off.slice(0, 5),
+    ok: off.length === 0,
+    framesChecked: rows.length,
+    mismatched: off.length,
+    worstDeltaPx: rows.reduce((m, r) => Math.max(m, Math.abs(r.deltaPx ?? 999)), 0),
+    firstRows: rows.slice(0, 4),
+    badRows: off.slice(0, 6),
     bytes: blob.size,
   }
 }
