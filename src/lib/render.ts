@@ -1172,9 +1172,9 @@ export function drawFrame(
 }
 
 /** a tiled noise texture at very low alpha: one canvas built once, stamped over the frame */
-let grainTile: HTMLCanvasElement | null = null
-function grainPattern(ctx: CanvasRenderingContext2D): CanvasPattern | null {
-  if (!grainTile && typeof document !== 'undefined') {
+let paperTile: HTMLCanvasElement | null = null
+function paperPattern(ctx: CanvasRenderingContext2D): CanvasPattern | null {
+  if (!paperTile && typeof document !== 'undefined') {
     const c = document.createElement('canvas')
     c.width = 128
     c.height = 128
@@ -1189,13 +1189,13 @@ function grainPattern(ctx: CanvasRenderingContext2D): CanvasPattern | null {
       img.data[i + 3] = 255
     }
     g.putImageData(img, 0, 0)
-    grainTile = c
+    paperTile = c
   }
-  return grainTile ? ctx.createPattern(grainTile, 'repeat') : null
+  return paperTile ? ctx.createPattern(paperTile, 'repeat') : null
 }
 
 function drawGrain(ctx: CanvasRenderingContext2D, W: number, H: number, scale: number) {
-  const pat = grainPattern(ctx)
+  const pat = paperPattern(ctx)
   if (!pat) return
   ctx.save()
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
