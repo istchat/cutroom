@@ -62,6 +62,10 @@ export interface TextProps {
   padding: number
   shadow: boolean
   italic: boolean
+  /** a number in a circle under the text, for an ayah or a step count */
+  badge?: string
+  badgeColor?: string
+  badgeStroke?: string
   uppercase: boolean
   highlight: boolean
   /** set on clips produced by the caption translator, so it never translates its own output */

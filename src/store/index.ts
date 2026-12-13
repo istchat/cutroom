@@ -82,7 +82,7 @@ export interface EditorState {
   addText: (at?: number) => string
   addAdjustment: (at?: number) => string | null
   addCaptions: (lines: string[], patch: Partial<TextProps>, perLine: number) => string[]
-  addTimedCaptions: (items: { text: string; start: number; end: number }[], patch: Partial<TextProps>, trackId?: string) => string[]
+  addTimedCaptions: (items: { text: string; start: number; end: number }[], patch: Partial<TextProps>, trackId?: string, transform?: Partial<Clip['transform']>) => string[]
   applyTemplate: (tpl: Template, textFor: (key: any) => string) => void
   addSticker: (emoji: string, at?: number) => string
   addShape: (shape: import('../lib/shapes').ShapeId, color?: string, at?: number) => string | null
@@ -330,7 +330,7 @@ export const useEditor = create<EditorState>((set, get) => {
       return ids
     },
 
-    addTimedCaptions: (items, patch, trackId) => {
+    addTimedCaptions: (items, patch, trackId, transform) => {
       const s = get()
       const wanted = trackId ? s.project.tracks.find((t) => t.id === trackId) : null
       const track = wanted || s.project.tracks.find((t) => t.kind === 'text') || s.project.tracks[0]
@@ -345,6 +345,7 @@ export const useEditor = create<EditorState>((set, get) => {
           start,
           duration,
           text: { ...defaultText(), ...patch, content: item.text },
+          ...(transform ? { transform: { ...mkClip({ trackId: track.id, type: 'text', name: '', start, duration }).transform, ...transform } } : {}),
         })
         ids.push(clip.id)
         return clip

@@ -3,7 +3,7 @@ import { X, Sparkles, AlertTriangle, Wand2 } from 'lucide-react'
 import { useEditor } from '../store'
 import { Btn, Modal } from './ui'
 import { formatTime } from '../lib/media'
-import { captionStyle } from '../lib/captions'
+import { captionStyle, CAPTION_STYLES, type CaptionStyleId } from '../lib/captions'
 import { transcribeAudio, type CaptionLine, type WhisperModel } from '../lib/whisper'
 import { useT } from '../i18n'
 
@@ -18,7 +18,8 @@ const PROVIDER_NAMES: Record<string, string> = {
 function providerName(id: string): string {
   return PROVIDER_NAMES[id] || id
 }
-const FREE_MINUTES_PER_DAY = 240
+/** 10,000 free Neurons a day at 46.63 Neurons per audio minute on large-v3-turbo */
+const FREE_MINUTES_PER_DAY = 214
 
 type Phase = 'setup' | 'running' | 'review'
 
@@ -29,6 +30,7 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
   const selectedId = useEditor((s) => s.selectedId)
   const clips = useEditor((s) => s.project.clips)
   const addTimedCaptions = useEditor((s) => s.addTimedCaptions)
+  const updateText = useEditor((s) => s.updateText)
 
   const candidates = useMemo(
     () =>
@@ -47,6 +49,9 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [error, setError] = useState<string | null>(null)
   const [lines, setLines] = useState<CaptionLine[]>([])
+  const [style, setStyle] = useState<CaptionStyleId>('bold')
+  const [joinGaps, setJoinGaps] = useState(false)
+  const [numbered, setNumbered] = useState(false)
   const [spent, setSpent] = useState<{ seconds: number; ms: number; provider: string } | null>(null)
 
   const asset = assets[assetId]
@@ -77,7 +82,21 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
 
   function apply() {
     if (!lines.length) return
-    addTimedCaptions(lines, captionStyle('bold').patch)
+    const picked = captionStyle(style)
+    const timed = lines.map((line, i) => ({
+      ...line,
+      // joining turns the pause between phrases into held caption, so playback reads as one piece
+      end: joinGaps && i < lines.length - 1 ? Math.max(line.end, lines[i + 1].start) : line.end,
+    }))
+    const ids = addTimedCaptions(
+      timed,
+      picked.patch,
+      undefined,
+      picked.y !== undefined ? { y: picked.y } : undefined,
+    )
+    if (numbered) {
+      ids.forEach((id, i) => updateText(id, { badge: String(i + 1) }))
+    }
     onClose()
   }
 
@@ -174,6 +193,29 @@ export default function AutoCaptionsDialog({ onClose }: { onClose: () => void })
               {lines.length} {t('auto.lines')}
               {spent?.provider && <span className="text-neutral-500">· {t('auto.by', { p: providerName(spent.provider) })}</span>}
               {spent && <span className="ml-auto font-mono text-[10px]">{spent.seconds.toFixed(1)}s audio · {(spent.ms / 1000).toFixed(1)}s</span>}
+            </div>
+            <div className="mt-3 space-y-1.5">
+              <div className="text-[10px] text-neutral-500">{t('auto.style')}</div>
+              <div className="flex flex-wrap gap-1.5">
+                {CAPTION_STYLES.map((st) => (
+                  <button
+                    key={st.id}
+                    onClick={() => setStyle(st.id)}
+                    data-testid={`auto-style-${st.id}`}
+                    className={`rounded border px-2 py-1 text-[10px] ${style === st.id ? 'border-accent bg-accent/15 text-accent-300' : 'border-ink-700 bg-ink-800 text-neutral-300'}`}
+                  >
+                    {t(('auto.st.' + st.id) as any)}
+                  </button>
+                ))}
+              </div>
+              <label className="flex items-center gap-2 text-[10px] text-neutral-400">
+                <input type="checkbox" checked={joinGaps} onChange={(e) => setJoinGaps(e.target.checked)} data-testid="auto-join" />
+                {t('auto.join')}
+              </label>
+              <label className="flex items-center gap-2 text-[10px] text-neutral-400">
+                <input type="checkbox" checked={numbered} onChange={(e) => setNumbered(e.target.checked)} data-testid="auto-number" />
+                {t('auto.number')}
+              </label>
             </div>
             <div className="mt-2 max-h-56 space-y-1 overflow-y-auto">
               {lines.map((line, i) => (

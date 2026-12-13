@@ -396,6 +396,23 @@ function drawTextClip(ctx: CanvasRenderingContext2D, clip: Clip, W: number, H: n
     ctx.fillText(line, 0, y)
     y += lh
   }
+  if (text.badge) {
+    // the ayah number sits in a circle under the verse, drawn last so it sits on top
+    const r = Math.max(14, fontSize * 0.46)
+    const cy = y - lh + r + fontSize * 0.5
+    ctx.beginPath()
+    ctx.arc(0, cy, r, 0, Math.PI * 2)
+    ctx.fillStyle = text.badgeColor || 'rgba(255,255,255,0.14)'
+    ctx.fill()
+    ctx.lineWidth = Math.max(1, r * 0.09)
+    ctx.strokeStyle = text.badgeStroke || text.color
+    ctx.stroke()
+    ctx.fillStyle = text.color
+    ctx.font = `${Math.round(r * 1.05)}px ${text.fontFamily}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text.badge, 0, cy + r * 0.04)
+  }
   ctx.restore()
 }
 
