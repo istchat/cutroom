@@ -422,13 +422,20 @@ export const useEditor = create<EditorState>((set, get) => {
       const s = get()
       const rig = rigById(rigId)
       if (!rig) return null
-      const track = s.project.tracks.find((t) => t.kind === 'sticker') || s.project.tracks[0]
+      const start = Math.max(0, at ?? s.time)
+      const dur = 5
+      // one clip per track shows at a time, so a figure in front of a setting needs
+      // its own track: reuse a sticker track that is free here, else add one on top
+      const busy = (trackId: string) =>
+        s.project.clips.some((c) => c.trackId === trackId && c.start < start + dur && c.start + c.duration > start)
+      const free = s.project.tracks.filter((t) => t.kind === 'sticker').find((t) => !busy(t.id))
+      const trackId = free ? free.id : get().addTrack('sticker')
       const clip = mkClip({
-        trackId: track.id,
+        trackId,
         type: 'sticker',
         name: rig.name,
-        start: Math.max(0, at ?? s.time),
-        duration: 5,
+        start,
+        duration: dur,
         sticker: { emoji: rig.kind === 'figure' ? '🧍' : '🏠' },
         rig: { id: rig.id },
       })

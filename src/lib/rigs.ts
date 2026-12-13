@@ -10,7 +10,7 @@
  * from a 1080-wide reel to a 4K export.
  */
 
-export type PartShape = 'rect' | 'ellipse' | 'line'
+export type PartShape = 'rect' | 'ellipse' | 'line' | 'tri'
 
 export interface RigPart {
   id: string
@@ -108,26 +108,32 @@ function figure(
 }
 
 /**
- * A setting, built in depth: sky, far hills, the building, then the ground in
- * front. The tones step apart so a scene reads as a place rather than a
- * rectangle, and each layer is its own part so it can be moved on its own.
+ * A setting, built in depth: sky, far hills, near hills, the building, then the
+ * ground in front. Each layer is its own part and its own tone, so the scene
+ * reads as a place with air in it rather than a rectangle with a box on top.
  */
 function house(id: string, name: string, wall: string, roof: string, sky: string, hill: string, ground: string): Rig {
+  const hillFar = shade(hill, 16)
+  const hillNear = shade(hill, -8)
   return {
     id,
     name,
     kind: 'scene',
     size: 0.95,
-    centre: 0.1,
+    centre: 0.06,
     parts: [
-      { id: 'sky', shape: 'rect', w: 0.68, h: 0.62, x: 0, y: -0.26, pivot: [0.5, 0.5], color: sky, grad: [shade(sky, 26), shade(sky, -22)] },
-      { id: 'hills', shape: 'ellipse', w: 0.7, h: 0.26, x: 0, y: 0.06, pivot: [0.5, 0.5], color: hill, grad: [shade(hill, 14), shade(hill, -26)] },
-      { id: 'ground', shape: 'rect', w: 0.68, h: 0.16, x: 0, y: 0.12, pivot: [0.5, 0], color: ground, grad: [shade(ground, 10), shade(ground, -30)] },
-      { id: 'wall', shape: 'rect', w: 0.40, h: 0.30, x: 0, y: 0.14, pivot: [0.5, 1], color: wall, grad: [shade(wall, 12), shade(wall, -26)], rx: 0.03 },
-      { id: 'roof', shape: 'rect', w: 0.48, h: 0.085, x: 0, y: -0.12, pivot: [0.5, 1], color: roof, grad: [shade(roof, 18), shade(roof, -26)], rx: 0.3, parent: 'wall' },
-      { id: 'door', shape: 'rect', w: 0.085, h: 0.15, x: 0, y: 0, pivot: [0.5, 1], color: '#4a3320', grad: ['#5d4128', '#382614'], rx: 0.3, parent: 'wall' },
-      { id: 'windowL', shape: 'rect', w: 0.08, h: 0.08, x: -0.115, y: -0.19, pivot: [0.5, 0], color: '#f2d27a', grad: ['#ffe9a8', '#c9a44c'], rx: 0.12, parent: 'wall' },
-      { id: 'windowR', shape: 'rect', w: 0.08, h: 0.08, x: 0.115, y: -0.19, pivot: [0.5, 0], color: '#f2d27a', grad: ['#ffe9a8', '#c9a44c'], rx: 0.12, parent: 'wall' },
+      { id: 'sky', shape: 'rect', w: 0.72, h: 0.78, x: 0, y: -0.30, pivot: [0.5, 0.5], color: sky, grad: [shade(sky, 30), shade(sky, -18)] },
+      { id: 'hillsFar', shape: 'ellipse', w: 0.86, h: 0.30, x: -0.16, y: -0.02, pivot: [0.5, 0.5], color: hillFar, grad: [shade(hillFar, 10), shade(hillFar, -18)] },
+      { id: 'hillsNear', shape: 'ellipse', w: 0.72, h: 0.22, x: 0.18, y: 0.03, pivot: [0.5, 0.5], color: hillNear, grad: [shade(hillNear, 12), shade(hillNear, -20)] },
+      { id: 'ground', shape: 'rect', w: 0.72, h: 0.20, x: 0, y: 0.10, pivot: [0.5, 0], color: ground, grad: [shade(ground, 12), shade(ground, -14)] },
+      { id: 'wall', shape: 'rect', w: 0.34, h: 0.26, x: 0, y: 0.13, pivot: [0.5, 1], color: wall, grad: [shade(wall, 14), shade(wall, -22)], rx: 0.02 },
+      { id: 'roof', shape: 'tri', w: 0.44, h: 0.13, x: 0, y: -0.13, pivot: [0.5, 1], color: roof, grad: [shade(roof, 22), shade(roof, -22)], parent: 'wall' },
+      { id: 'eave', shape: 'rect', w: 0.44, h: 0.018, x: 0, y: -0.13, pivot: [0.5, 0], color: shade(roof, -12), parent: 'wall' },
+      { id: 'door', shape: 'rect', w: 0.075, h: 0.125, x: 0, y: 0, pivot: [0.5, 1], color: '#4a3320', grad: ['#5d4128', '#33220f'], rx: 0.35, parent: 'wall' },
+      { id: 'windowL', shape: 'rect', w: 0.062, h: 0.062, x: -0.10, y: -0.155, pivot: [0.5, 0], color: '#f2d27a', grad: ['#ffe9a8', '#c9a44c'], rx: 0.15, parent: 'wall' },
+      { id: 'windowR', shape: 'rect', w: 0.062, h: 0.062, x: 0.10, y: -0.155, pivot: [0.5, 0], color: '#f2d27a', grad: ['#ffe9a8', '#c9a44c'], rx: 0.15, parent: 'wall' },
+      // the front band sits in front of the building, so the house stands in the ground rather than on a line
+      { id: 'foreground', shape: 'rect', w: 0.72, h: 0.13, x: 0, y: 0.26, pivot: [0.5, 0], color: shade(ground, -30), grad: [shade(ground, -18), shade(ground, -42)] },
     ],
   }
 }

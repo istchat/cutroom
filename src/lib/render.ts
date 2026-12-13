@@ -316,6 +316,20 @@ function drawRig(
         ctx.lineWidth = Math.max(1, height * 0.003)
         ctx.stroke()
       }
+    } else if (part.shape === 'tri') {
+      const x = -w * part.pivot[0]
+      const y = -h * part.pivot[1]
+      ctx.beginPath()
+      ctx.moveTo(x, y + h)
+      ctx.lineTo(x + w / 2, y)
+      ctx.lineTo(x + w, y + h)
+      ctx.closePath()
+      ctx.fill()
+      if (part.line) {
+        ctx.strokeStyle = part.line
+        ctx.lineWidth = Math.max(1, height * 0.003)
+        ctx.stroke()
+      }
     } else if (part.shape === 'line') {
       ctx.strokeStyle = part.color
       ctx.lineWidth = Math.max(1, w)
