@@ -1,4 +1,8 @@
 import { probeFile } from './media'
+import { ElementPool } from './elements'
+import { drawFrame } from './render'
+import { mkClip, newProject } from '../store/model'
+import type { MediaAsset } from '../types'
 
 /**
  * ?measure=mediaperf measures what importing a large still costs today: the
@@ -54,7 +58,48 @@ export async function measureMediaPerf() {
     : asset.thumbnail === asset.url ? file.size : 0
   const previewUrl = asset.previewUrl || asset.url
   const previewMs = previewUrl === asset.url ? originalMs : await timeDecode(previewUrl)
+  // does the preview copy look like the original at preview size?
+  const quality = await (async () => {
+    const render = async (useOriginal: boolean) => {
+      const p = newProject('mq')
+      const tr = p.tracks.find((t) => t.kind === 'video')!
+      const clip = mkClip({ trackId: tr.id, type: 'image', name: 'big', assetId: asset.id, start: 0, duration: 2 })
+      p.clips = [clip]
+      const a: MediaAsset = useOriginal ? { ...asset, previewUrl: undefined } : asset
+      const canvas = document.createElement('canvas')
+      canvas.width = 1280
+      canvas.height = 720
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+      const pool = new ElementPool(false, useOriginal)
+      await new Promise<void>((res) => {
+        const img = pool.image(a)
+        if (img.complete) return res()
+        img.onload = () => res()
+        img.onerror = () => res()
+      })
+      const t0 = performance.now()
+      drawFrame(ctx, p, { [asset.id]: a }, pool, 0, 1280 / 6000)
+      const ms = performance.now() - t0
+      return { ms: Math.round(ms * 10) / 10, data: ctx.getImageData(0, 0, 1280, 720).data }
+    }
+    const withPreview = await render(false)
+    const withOriginal = await render(true)
+    let max = 0
+    let sum = 0
+    let n = 0
+    for (let i = 0; i < withPreview.data.length; i += 4) {
+      for (let ch = 0; ch < 3; ch++) {
+        const d = Math.abs(withPreview.data[i + ch] - withOriginal.data[i + ch])
+        if (d > max) max = d
+        sum += d
+        n++
+      }
+    }
+    return { drawMsPreview: withPreview.ms, drawMsOriginal: withOriginal.ms, maxChannelDiff: max, meanChannelDiff: Math.round((sum / n) * 100) / 100 }
+  })()
+
   const report = {
+    quality,
     source: { w: 6000, h: 4000, bytes: file.size },
     asset: {
       w: asset.width,
