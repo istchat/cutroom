@@ -107,3 +107,23 @@ export const RIGS: Rig[] = [
 export function rigById(id: string): Rig | undefined {
   return RIGS.find((r) => r.id === id)
 }
+
+/**
+ * Draw one part at a time, for measurement: each part is rendered on its own so
+ * its box can be compared with the size the data asks for, without a neighbour
+ * covering half of it.
+ */
+export function rigPartBoxes(rig: Rig, height: number) {
+  return rig.parts.map((p) => {
+    const w = p.w * height
+    const h = p.h * height
+    return {
+      id: p.id,
+      shape: p.shape,
+      w: Math.round(w * 10) / 10,
+      h: Math.round(h * 10) / 10,
+      ratio: Math.round((w / Math.max(1, h)) * 100) / 100,
+      at: { x: Math.round(p.x * height), y: Math.round(p.y * height) },
+    }
+  })
+}
