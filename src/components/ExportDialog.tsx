@@ -68,6 +68,7 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
     }
   }, [quality, fps, audio, bitrateMbps])
   const [error, setError] = useState<string | null>(null)
+  const [shareFailed, setShareFailed] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
   const dur = projectDuration(project)
   const shareName = `${project.name.replace(/[^\w\-]+/g, '-') || 'cutroom'}.${result?.ext || 'mp4'}`
@@ -257,17 +258,25 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
               </a>
               {shareable && (
                 <button
-                  onClick={() => {
-                    const name = `${project.name.replace(/[^\w\-]+/g, '-') || 'cutroom'}.${result.ext}`
-                    const file = new File([result.blob], name, { type: result.blob.type || 'video/mp4' })
-                    ;(navigator as any).share?.({ files: [file] }).catch(() => {})
+                  onClick={async () => {
+                    const file = new File([result.blob], shareName, { type: result.blob.type || 'video/mp4' })
+                    setShareFailed(false)
+                    try {
+                      await (navigator as any).share?.({ files: [file], title: project.name })
+                    } catch (e) {
+                      // a dismissed sheet is not a failure; anything else means
+                      // the phone could not take the file and the download is the way out
+                      if ((e as Error)?.name !== 'AbortError') setShareFailed(true)
+                    }
                   }}
                   className="inline-flex items-center gap-1.5 rounded-md border border-accent/60 px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent/10"
+                  data-testid="export-share"
                 >
-                  <Share2 size={13} /> {t('ex.saveTo')}
+                  <Share2 size={13} /> {t('ex.shareTo')}
                 </button>
               )}
             </div>
+            {shareFailed && <div className="mt-2 text-[10px] text-amber-400" data-testid="export-share-failed">{t('ex.shareFailed')}</div>}
             {result.note && <div className="mt-2 text-[10px] text-neutral-400">{t(result.note.key as any, result.note.vars)}</div>}
           </div>
         )}
