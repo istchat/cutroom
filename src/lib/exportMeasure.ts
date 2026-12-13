@@ -2,6 +2,7 @@ import { useEditor } from '../store'
 import { exportVideo } from './export'
 import { drawFrame } from './render'
 import { ElementPool } from './elements'
+import { frameSize } from '../types'
 
 /**
  * ?measure=export proves the file we write carries the frames we drew, one for
@@ -13,6 +14,8 @@ import { ElementPool } from './elements'
 const FPS = 24
 const STEP = 40
 const BLOCK = 60
+/** the block starts near the left of a 1080 frame and steps across it */
+const START = -460
 
 function centroidX(px: Uint8ClampedArray, w: number, h: number): number | null {
   let sum = 0
@@ -49,14 +52,14 @@ export async function measureExportExactness() {
   await new Promise((r) => setTimeout(r, 250))
   state.updateClip(id, {
     duration: 1,
-    transform: { x: -frameW / 2 + BLOCK / 2, y: 0, scale: 1, rotation: 0, opacity: 1 },
+    transform: { x: START, y: 0, scale: 1, rotation: 0, opacity: 1 },
   })
   // one keyframe per frame: the block's x is the frame number, written down
   const clips = useEditor.getState().project.clips
   const clip = clips.find((c) => c.id === id)!
   const keys = Array.from({ length: FPS }, (_, i) => ({
     time: i / FPS,
-    x: -frameW / 2 + BLOCK / 2 + i * STEP,
+    x: START + i * STEP,
     y: 0,
     scale: 1,
     rotation: 0,
@@ -102,12 +105,13 @@ export async function measureExportExactness() {
   ref.height = frameH
   const rctx = ref.getContext('2d')!
   const projectNow = useEditor.getState().project
+  const projectSize = frameSize(projectNow)
   const assetsNow = useEditor.getState().assets
 
   const rows: { frame: number; drawn: number | null; file: number | null; deltaPx: number | null }[] = []
   for (let i = 0; i < FPS; i++) {
     const t = (i + 0.5) / FPS
-    drawFrame(rctx, projectNow, assetsNow, pool, t, 1)
+    drawFrame(rctx, projectNow, assetsNow, pool, t, frameW / Math.max(1, projectSize.w))
     const drawn = centroidX(rctx.getImageData(0, 0, frameW, frameH).data, frameW, frameH)
     await new Promise<void>((res) => {
       const done = () => {
