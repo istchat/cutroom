@@ -309,6 +309,7 @@ function drawRig(
     for (const child of kids.get(part.id) || []) walk(child)
     ctx.restore()
   }
+  if (rig.centre) ctx.translate(0, rig.centre * height)
   for (const root of kids.get(null) || []) walk(root)
 }
 

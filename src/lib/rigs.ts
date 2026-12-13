@@ -35,6 +35,8 @@ export interface Rig {
   kind: 'figure' | 'scene'
   /** height as a fraction of the frame height */
   size: number
+  /** how far to lift the rig so the whole figure, not its anchor, sits at the clip's centre */
+  centre?: number
   parts: RigPart[]
 }
 
@@ -63,7 +65,7 @@ function figure(id: string, name: string, cloth: string, hijab = false): Rig {
   if (hijab) {
     parts.push({ id: 'hijab', shape: 'ellipse', w: 0.19, h: 0.215, x: 0, y: -0.08, pivot: [0.5, 0.5], color: '#7a4b8f', parent: 'torso' })
   }
-  return { id, name, kind: 'figure', size: 0.7, parts }
+  return { id, name, kind: 'figure', size: 0.7, centre: 0.1625, parts }
 }
 
 /** lighten or darken a hex colour by a percentage, so a sleeve reads apart from a body */
