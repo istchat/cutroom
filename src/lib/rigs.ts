@@ -120,14 +120,14 @@ function house(id: string, name: string, wall: string, roof: string, sky: string
     size: 0.95,
     centre: 0.1,
     parts: [
-      { id: 'sky', shape: 'rect', w: 0.62, h: 0.42, x: 0, y: -0.21, pivot: [0.5, 0.5], color: sky, grad: [shade(sky, 22), shade(sky, -18)] },
-      { id: 'hills', shape: 'ellipse', w: 0.62, h: 0.16, x: 0, y: 0.1, pivot: [0.5, 0.5], color: hill, grad: [shade(hill, 10), shade(hill, -20)] },
-      { id: 'ground', shape: 'rect', w: 0.62, h: 0.1, x: 0, y: 0.17, pivot: [0.5, 0], color: ground, grad: [shade(ground, 8), shade(ground, -26)] },
-      { id: 'wall', shape: 'rect', w: 0.34, h: 0.26, x: 0, y: 0.16, pivot: [0.5, 1], color: wall, grad: [shade(wall, 10), shade(wall, -22)], rx: 0.03 },
-      { id: 'roof', shape: 'rect', w: 0.42, h: 0.075, x: 0, y: -0.1, pivot: [0.5, 1], color: roof, grad: [shade(roof, 16), shade(roof, -22)], rx: 0.25, parent: 'wall' },
-      { id: 'door', shape: 'rect', w: 0.075, h: 0.13, x: 0, y: 0, pivot: [0.5, 1], color: '#4a3320', grad: ['#5d4128', '#382614'], rx: 0.25, parent: 'wall' },
-      { id: 'windowL', shape: 'rect', w: 0.07, h: 0.07, x: -0.1, y: -0.16, pivot: [0.5, 0], color: '#f2d27a', grad: ['#ffe9a8', '#c9a44c'], rx: 0.12, parent: 'wall' },
-      { id: 'windowR', shape: 'rect', w: 0.07, h: 0.07, x: 0.1, y: -0.16, pivot: [0.5, 0], color: '#f2d27a', grad: ['#ffe9a8', '#c9a44c'], rx: 0.12, parent: 'wall' },
+      { id: 'sky', shape: 'rect', w: 0.68, h: 0.62, x: 0, y: -0.26, pivot: [0.5, 0.5], color: sky, grad: [shade(sky, 26), shade(sky, -22)] },
+      { id: 'hills', shape: 'ellipse', w: 0.7, h: 0.26, x: 0, y: 0.06, pivot: [0.5, 0.5], color: hill, grad: [shade(hill, 14), shade(hill, -26)] },
+      { id: 'ground', shape: 'rect', w: 0.68, h: 0.16, x: 0, y: 0.12, pivot: [0.5, 0], color: ground, grad: [shade(ground, 10), shade(ground, -30)] },
+      { id: 'wall', shape: 'rect', w: 0.40, h: 0.30, x: 0, y: 0.14, pivot: [0.5, 1], color: wall, grad: [shade(wall, 12), shade(wall, -26)], rx: 0.03 },
+      { id: 'roof', shape: 'rect', w: 0.48, h: 0.085, x: 0, y: -0.12, pivot: [0.5, 1], color: roof, grad: [shade(roof, 18), shade(roof, -26)], rx: 0.3, parent: 'wall' },
+      { id: 'door', shape: 'rect', w: 0.085, h: 0.15, x: 0, y: 0, pivot: [0.5, 1], color: '#4a3320', grad: ['#5d4128', '#382614'], rx: 0.3, parent: 'wall' },
+      { id: 'windowL', shape: 'rect', w: 0.08, h: 0.08, x: -0.115, y: -0.19, pivot: [0.5, 0], color: '#f2d27a', grad: ['#ffe9a8', '#c9a44c'], rx: 0.12, parent: 'wall' },
+      { id: 'windowR', shape: 'rect', w: 0.08, h: 0.08, x: 0.115, y: -0.19, pivot: [0.5, 0], color: '#f2d27a', grad: ['#ffe9a8', '#c9a44c'], rx: 0.12, parent: 'wall' },
     ],
   }
 }
