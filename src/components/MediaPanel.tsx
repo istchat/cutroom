@@ -4,7 +4,6 @@ import { useEditor } from '../store'
 import type { MediaAsset } from '../types'
 import { probeFilesDetailed, formatTime, formatBytes } from '../lib/media'
 import { Btn } from './ui'
-import { RIGS, type Rig } from '../lib/rigs'
 import { useT, type StringKey } from '../i18n'
 import { TEMPLATES } from './templates'
 import { SHAPES, shapePreviewPath } from '../lib/shapes'
@@ -32,7 +31,7 @@ const STICKER_GROUPS: { key: StringKey; items: string[] }[] = [
   },
 ]
 
-type PanelTab = 'media' | 'stickers' | 'templates' | 'stock' | 'rigs'
+type PanelTab = 'media' | 'stickers' | 'templates' | 'stock'
 
 export default function MediaPanel({ initialTab = 'media' }: { initialTab?: PanelTab }) {
   const t = useT()
@@ -43,7 +42,6 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
   const addClipFromAsset = useEditor((s) => s.addClipFromAsset)
   const addSticker = useEditor((s) => s.addSticker)
   const addShape = useEditor((s) => s.addShape)
-  const addRig = useEditor((s) => s.addRig)
   const applyTemplate = useEditor((s) => s.applyTemplate)
   const fileRef = useRef<HTMLInputElement>(null)
   const [tab, setTab] = useState<PanelTab>(initialTab)
@@ -94,13 +92,6 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
           className={`min-w-0 flex-1 basis-[calc(50%-0.25rem)] truncate rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'templates' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
         >
           {t('tpl.title')}
-        </button>
-        <button
-          onClick={() => setTab('rigs')}
-          className={`min-w-0 flex-1 basis-[calc(50%-0.25rem)] truncate rounded px-2 py-1.5 text-[11px] font-medium ${tab === 'rigs' ? 'bg-ink-750 text-white' : 'text-neutral-400 hover:text-neutral-200'}`}
-          data-testid="tab-rigs"
-        >
-          {t('rigs.title')}
         </button>
       </div>
 
@@ -242,38 +233,6 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
         </div>
       ) : null}
 
-      {tab === 'rigs' && (
-        <div className="flex-1 overflow-y-auto p-2" data-testid="rigs-panel">
-          <div className="mb-2 text-[10px] leading-relaxed text-neutral-500">{t('rigs.hint')}</div>
-          {(['figure', 'scene'] as const).map((kind) => (
-            <div key={kind} className="mb-3">
-              <div className="mb-1 text-[10px] uppercase tracking-wide text-neutral-500">
-                {t(kind === 'figure' ? 'rigs.figures' : 'rigs.scenes')}
-              </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {RIGS.filter((r) => r.kind === kind).map((rig) => (
-                  <button
-                    key={rig.id}
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData('text/rig-id', rig.id)
-                      e.dataTransfer.effectAllowed = 'copy'
-                    }}
-                    onClick={() => addRig(rig.id)}
-                    title={rig.name}
-                    data-testid={`rig-${rig.id}`}
-                    className="flex h-20 flex-col items-center justify-center gap-1 rounded border border-ink-700 bg-ink-850 px-1 hover:border-accent/60"
-                  >
-                    <RigThumb rig={rig} />
-                    <span className="truncate text-[10px] text-neutral-300">{rig.name}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
       {tab === 'templates' && (
         <div className="flex-1 overflow-y-auto p-2">
           <div className="mb-2 grid grid-cols-2 gap-2">
@@ -323,22 +282,3 @@ export default function MediaPanel({ initialTab = 'media' }: { initialTab?: Pane
   )
 }
 
-/** a small still of the rig, drawn from the same parts the canvas uses */
-function RigThumb({ rig }: { rig: Rig }) {
-  const height = 52
-  return (
-    <svg viewBox="-40 -60 80 80" className="h-12 w-12" aria-hidden="true">
-      {rig.parts.map((p) => {
-        const w = p.w * height
-        const h = p.h * height
-        const cx = p.x * height
-        const cy = p.y * height
-        return p.shape === 'ellipse' ? (
-          <ellipse key={p.id} cx={cx} cy={cy} rx={w / 2} ry={h / 2} fill={p.color} />
-        ) : (
-          <rect key={p.id} x={cx - w * p.pivot[0]} y={cy - h * p.pivot[1]} width={w} height={h} rx={2} fill={p.color} />
-        )
-      })}
-    </svg>
-  )
-}
