@@ -94,9 +94,7 @@ export default function Toolbar({
         <Sticker size={12} />
       </Btn>
       {!compact && (
-        {/* the zoom cluster keeps its own direction: in an Arabic interface a mirrored
-            minus and plus would swap places and zoom in would shrink */}
-        <div dir="ltr" className="ml-auto flex items-center gap-2">
+        <div dir="ltr" className="ml-auto flex items-center gap-2" title={t('tl.zoom')}>
           <span className="text-[10px] text-neutral-500">{dur.toFixed(1)}s</span>
           <Btn size="sm" onClick={() => setZoom(Math.max(8, Math.round(zoom / 1.4)))} title={t('tl.zoomOut')}>
             −
