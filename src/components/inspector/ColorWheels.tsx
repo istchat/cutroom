@@ -73,7 +73,8 @@ export default function ColorWheels({
     }
     let anim = putKeyframe(clip, cPath(key), { time: local, value: 0, color: cur.color, ease: 'inOut' })
     anim = putKeyframe({ ...clip, anim } as Clip, sPath(key), { time: local, value: cur.strength || 0, ease: 'inOut' })
-    updateClip(clip.id, { anim })
+    // a track on its own does nothing: the grade needs a base object to read from
+    updateClip(clip.id, { anim, wheels: clip.wheels || DEFAULT_WHEELS })
   }
 
   return (
