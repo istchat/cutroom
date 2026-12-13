@@ -43,7 +43,7 @@ export async function measureExportExactness() {
   if (!id) return { ok: false, why: 'no sticker clip' }
   state.updateClip(id, {
     duration: 1,
-    sticker: { color: '#ff2b2b' },
+    sticker: { shape: 'square', color: '#ff2b2b' },
     transform: { x: -frameW / 2 + BLOCK / 2, y: 0, scale: 1, rotation: 0, opacity: 1 },
   })
   // one keyframe per frame: the block's x is the frame number, written down
