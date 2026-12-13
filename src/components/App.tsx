@@ -10,12 +10,38 @@ import ProjectsDialog from './ProjectsDialog'
 import SyncDialog from './SyncDialog'
 import MobileEditor from './mobile/MobileEditor'
 import { useIsMobile } from './layout/useBreakpoint'
+import Splitter from './layout/Splitter'
 import { projectDuration, useEditor } from '../store'
 import { probeFilesDetailed } from '../lib/media'
 import { saveProject } from '../lib/db'
 import { seedStarterPhoto } from '../lib/starter'
 import { discardDraft, leftoverDraft, restoreLastProject, startAutosave } from '../lib/autosave'
 import { useT, useLang, isRTL, format } from '../i18n'
+
+type PaneSizes = { left: number; right: number; timeline: number }
+const DEFAULT_PANES: PaneSizes = { left: 236, right: 266, timeline: 286 }
+const LEFT_MIN = 180
+const LEFT_MAX = 460
+const RIGHT_MIN = 200
+const RIGHT_MAX = 520
+const TIMELINE_MIN = 140
+const PANES_KEY = 'cutroom:panes'
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)))
+
+function readPanes(): PaneSizes {
+  try {
+    const raw = localStorage.getItem(PANES_KEY)
+    if (!raw) return DEFAULT_PANES
+    const p = JSON.parse(raw) as Partial<PaneSizes>
+    return {
+      left: clamp(p.left ?? DEFAULT_PANES.left, LEFT_MIN, LEFT_MAX),
+      right: clamp(p.right ?? DEFAULT_PANES.right, RIGHT_MIN, RIGHT_MAX),
+      timeline: clamp(p.timeline ?? DEFAULT_PANES.timeline, TIMELINE_MIN, Math.round(window.innerHeight * 0.72)),
+    }
+  } catch {
+    return DEFAULT_PANES
+  }
+}
 
 export default function App() {
   const t = useT()
@@ -276,6 +302,25 @@ export default function App() {
     return () => window.removeEventListener('keydown', handler)
   }, [save])
 
+  const [panes, setPanes] = useState<PaneSizes>(readPanes)
+  useEffect(() => {
+    try {
+      localStorage.setItem(PANES_KEY, JSON.stringify(panes))
+    } catch {
+      /* a private window with no storage: the sizes just do not persist */
+    }
+  }, [panes])
+  // a splitter never lets a pane reach zero: the stage and the timeline both need room
+  const nudge = useCallback((which: 'left' | 'right' | 'timeline', d: number) => {
+    setPanes((p) => {
+      if (Number.isNaN(d)) return { ...DEFAULT_PANES }
+      if (which === 'left') return { ...p, left: clamp(p.left + d, LEFT_MIN, LEFT_MAX) }
+      if (which === 'right') return { ...p, right: clamp(p.right + d, RIGHT_MIN, RIGHT_MAX) }
+      const maxH = Math.round(window.innerHeight * 0.72)
+      return { ...p, timeline: clamp(p.timeline + d, TIMELINE_MIN, Math.max(TIMELINE_MIN + 40, maxH)) }
+    })
+  }, [])
+
   return (
     <div className="flex h-full flex-col overflow-hidden bg-ink-950 text-neutral-200">
       {isMobile ? (
@@ -291,17 +336,20 @@ export default function App() {
           saved={saved}
         />
         <div className="flex min-h-0 flex-1">
-          <aside className="w-[236px] shrink-0 border-r border-ink-800">
+          <aside style={{ width: panes.left }} className="shrink-0 border-r border-ink-800">
             <MediaPanel />
           </aside>
+          <Splitter dir="x" label={t('layout.leftWidth')} onDrag={(d) => nudge('left', d)} />
           <main className="min-w-0 flex-1">
             <Preview />
           </main>
-          <aside className="w-[266px] shrink-0 border-l border-ink-800">
+          <Splitter dir="x" label={t('layout.rightWidth')} onDrag={(d) => nudge('right', -d)} />
+          <aside style={{ width: panes.right }} className="shrink-0 border-l border-ink-800">
             <Inspector />
           </aside>
         </div>
-        <div className="h-[286px] shrink-0 border-t border-ink-800" dir="ltr">
+        <Splitter dir="y" label={t('layout.timelineHeight')} onDrag={(d) => nudge('timeline', -d)} />
+        <div style={{ height: panes.timeline }} className="shrink-0 border-t border-ink-800" dir="ltr">
           <Timeline />
         </div>
         </>
