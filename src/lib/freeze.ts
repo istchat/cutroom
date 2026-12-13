@@ -14,7 +14,7 @@ export async function captureFrame(
   canvas.height = h
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
-  const pool = new ElementPool(false)
+  const pool = new ElementPool(false, true)
   // the pool decodes images and seeks videos asynchronously: draw only once they are ready,
   // otherwise a freeze silently captures the black background
   await warmImages(project, assets, pool, time)
