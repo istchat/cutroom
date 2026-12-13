@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useEditor } from '../../store'
 import { useT } from '../../i18n'
-import { trackBox, toMaskKeyframes } from '../../lib/tracker'
+import { maskToPixels, trackBox, toMaskKeyframes } from '../../lib/tracker'
 import { Field, ResetBtn } from './panels'
 import { Slider, Toggle } from '../ui'
 import type { Clip, Crop, MediaAsset } from '../../types'
@@ -276,7 +276,8 @@ export function MaskPanel({ clip, asset }: { clip: Clip; asset?: MediaAsset }) {
     })
     const vw = v.videoWidth || 1280
     const vh = v.videoHeight || 720
-    const box = { x: ((m.x + 1) / 2) * vw, y: ((m.y + 1) / 2) * vh, w: Math.max(24, m.width * vw), h: Math.max(24, m.height * vh) }
+    const centre = maskToPixels(m.x, m.y, vw, vh)
+    const box = { x: centre.x, y: centre.y, w: Math.max(24, m.width * vw), h: Math.max(24, m.height * vh) }
     const points = await trackBox(v, box, clip.duration, { step: 0.1 })
     if (points.length < 2) {
       setTracking(false)

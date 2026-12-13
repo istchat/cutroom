@@ -174,11 +174,20 @@ export async function trackBox(
   return points
 }
 
-/** The tracked path as mask-centre keyframes, in the mask's -1..1 frame space. */
+/**
+ * The tracked path as mask-centre keyframes. The renderer places the mask at
+ * frame centre plus mask.x times the frame width, so 0 is the middle and +/-0.5
+ * reaches the edges: the conversion is a plain offset, not a doubling.
+ */
 export function toMaskKeyframes(points: TrackPoint[], videoW: number, videoH: number) {
   return points.map((p) => ({
     t: p.t,
-    x: Math.max(-1, Math.min(1, (p.x / Math.max(1, videoW)) * 2 - 1)),
-    y: Math.max(-1, Math.min(1, (p.y / Math.max(1, videoH)) * 2 - 1)),
+    x: Math.max(-0.5, Math.min(0.5, p.x / Math.max(1, videoW) - 0.5)),
+    y: Math.max(-0.5, Math.min(0.5, p.y / Math.max(1, videoH) - 0.5)),
   }))
+}
+
+/** A mask centre in frame space back to video pixels, for seeding the tracker. */
+export function maskToPixels(x: number, y: number, videoW: number, videoH: number) {
+  return { x: (x + 0.5) * videoW, y: (y + 0.5) * videoH }
 }
