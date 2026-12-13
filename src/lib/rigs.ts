@@ -148,7 +148,7 @@ function figure(
   if (opts.beard) {
     // the beard sits on the jaw, and it keeps the hair's own tone so a grey beard
     // reads as hair rather than a white disc
-    parts.push({ id: 'beard', shape: 'ellipse', w: HEAD * 0.68, h: HEAD * 0.42, x: 0, y: -0.026 - HEAD * 0.34, pivot: [0.5, 0.5], color: opts.grey ? shade(opts.hair, -10) : opts.hair, grad: [shade(opts.hair, 6), shade(opts.hair, -24)], parent: 'torso' })
+    parts.push({ id: 'beard', shape: 'ellipse', w: HEAD * 0.60, h: HEAD * 0.34, x: 0, y: -0.026 - HEAD * 0.44, pivot: [0.5, 0.5], color: opts.grey ? shade(opts.hair, -10) : opts.hair, grad: [shade(opts.hair, 6), shade(opts.hair, -24)], parent: 'torso' })
   }
   if (opts.hijab) {
     parts.push({ id: 'veil', shape: 'rect', w: 0.062, h: 0.082, x: 0, y: 0.002, pivot: [0.5, 0], color: opts.hijab, grad: [shade(opts.hijab, 10), opts.hijab, shade(opts.hijab, -30)], gdir: 'h', rx: 0.3, line: edge, parent: 'torso' })
@@ -199,12 +199,12 @@ function house(id: string, name: string, wall: string, roof: string, sky: string
 
 export const RIGS: Rig[] = [
   figure('rig.man.young', 'شاب', { shirt: '#3b6ea5', trouser: '#2f333d', hair: '#241d18' }),
-  figure('rig.man.old', 'رجل كبير', { shirt: '#6b6f76', trouser: '#3a3d44', hair: '#d8d8d8', grey: true, beard: true, build: 1.08, height: 0.96, armRot: 8, headTilt: 4, lean: 5 }),
-  figure('rig.man.tall', 'رجل طويل', { shirt: '#2f7d63', trouser: '#26302c', hair: '#1c1712', build: 0.9, height: 1.08, armRot: -1 }),
-  figure('rig.man.broad', 'رجل عريض', { shirt: '#8a5a2b', trouser: '#33302b', hair: '#2a201a', build: 1.22, height: 0.94, armRot: 10 }),
+  figure('rig.man.old', 'رجل كبير', { shirt: '#6b6f76', trouser: '#3a3d44', hair: '#d8d8d8', grey: true, beard: true, build: 1.08, height: 0.96, armRot: -2, headTilt: 3, lean: 4 }),
+  figure('rig.man.tall', 'رجل طويل', { shirt: '#2f7d63', trouser: '#26302c', hair: '#1c1712', build: 0.9, height: 1.08, armRot: 0 }),
+  figure('rig.man.broad', 'رجل عريض', { shirt: '#8a5a2b', trouser: '#33302b', hair: '#2a201a', build: 1.22, height: 0.94, armRot: -5 }),
   figure('rig.woman.hijab', 'ست محجبة', { shirt: '#7a4b8f', trouser: '#3b2f45', hijab: '#9a6fb0', hair: '#2a201a' }),
   figure('rig.woman.hijab2', 'ست محجبة تانية', { shirt: '#b0574a', trouser: '#3a2b2b', hijab: '#d98b7a', hair: '#2a201a', build: 0.94 }),
-  figure('rig.child', 'طفل', { shirt: '#c46a2a', trouser: '#2f3a44', hair: '#241d18', build: 0.86, height: 0.72, armRot: -6, headTilt: -3 }),
+  figure('rig.child', 'طفل', { shirt: '#c46a2a', trouser: '#2f3a44', hair: '#241d18', build: 0.86, height: 0.72, armRot: 0, headTilt: -3 }),
   house('rig.house.village', 'بيت قرية', '#d9c7a3', '#8a4b2a', '#8fb6d9', '#9fb98a', '#b8a878'),
   house('rig.house.town', 'بيت مدينة', '#c8ccd4', '#3f4b5a', '#6f7fa6', '#7a8a7a', '#8f8f96'),
 ]
