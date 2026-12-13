@@ -169,6 +169,15 @@ export function useMeasureHarness() {
     })()
   }, [])
 
+  // ?measure=mediaperf measures what a large still costs on import
+  useEffect(() => {
+    if (!window.location.search.includes('measure=mediaperf')) return
+    void (async () => {
+      const { measureMediaPerf } = await import('./mediaPerfMeasure')
+      await measureMediaPerf()
+    })()
+  }, [])
+
   // ?measure=scopes proves the waveform, parade and vectorscope maths
   useEffect(() => {
     if (!window.location.search.includes('measure=scopes')) return
