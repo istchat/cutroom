@@ -253,8 +253,10 @@ export default function Preview({ compact = false, bare = false }: { compact?: b
                 const hit = clipAtPoint(project, fx, fy)
                 setSelected(hit ? hit.id : null)
               }}
-              className={`block h-full w-full ${compact ? 'rounded-md border border-ink-800' : 'rounded-xl border-2 border-accent/70'} bg-black shadow-lg`}
-              style={{ aspectRatio: `${w} / ${h}` }}
+              className={`block ${compact ? 'rounded-md border border-ink-800' : 'rounded-xl border-2 border-accent/70'} bg-black shadow-lg`}
+              // the backing store already has the project's shape, so let it fit the box
+              // by its own ratio: h-full w-full stretched a 9:16 frame into a wide box
+              style={{ aspectRatio: `${w} / ${h}`, maxWidth: '100%', maxHeight: '100%', width: 'auto', height: 'auto' }}
             />
             {selectedClip && <TransformOverlay clip={selectedClip} frame={{ w, h }} tick={geomTick} />}
             {!bare && <Scopes source={canvasRef} open={scopes} onClose={() => setScopes(false)} />}
