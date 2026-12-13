@@ -9,16 +9,19 @@ export class ElementPool {
   constructor(public audioEnabled = true, public fullQuality = false) {}
 
   video(asset: MediaAsset): HTMLVideoElement {
-    let el = this.videos.get(asset.id)
+    // the editor plays the small proxy; the export asks for full quality and gets the original
+    const src = !this.fullQuality && asset.proxyUrl ? asset.proxyUrl : asset.url
+    const key = src === asset.url ? asset.id : `${asset.id}:proxy`
+    let el = this.videos.get(key)
     if (!el) {
       el = document.createElement('video')
-      el.src = asset.url
+      el.src = src
       el.preload = 'auto'
       el.playsInline = true
       el.muted = !this.audioEnabled
       el.crossOrigin = 'anonymous'
       el.load()
-      this.videos.set(asset.id, el)
+      this.videos.set(key, el)
     }
     el.muted = !this.audioEnabled
     return el
@@ -58,7 +61,7 @@ export class ElementPool {
       return !!img && img.complete && img.naturalWidth > 0
     }
     if (asset.kind === 'audio') return true
-    const v = this.videos.get(asset.id)
+    const v = this.videos.get(!this.fullQuality && asset.proxyUrl ? `${asset.id}:proxy` : asset.id)
     return !!v && v.readyState >= 2
   }
 

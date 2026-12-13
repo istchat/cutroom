@@ -56,6 +56,9 @@ interface StoredAsset {
   previewBlob?: Blob
   previewWidth?: number
   previewHeight?: number
+  proxyBlob?: Blob
+  proxyWidth?: number
+  proxyHeight?: number
 }
 
 export async function saveProject(project: Project, assets: Record<string, MediaAsset>, thumbnail: string | null): Promise<void> {
@@ -93,6 +96,9 @@ async function writeProject(key: string, project: Project, assets: Record<string
       previewBlob: a.previewBlob,
       previewWidth: a.previewWidth,
       previewHeight: a.previewHeight,
+      proxyBlob: a.proxyBlob,
+      proxyWidth: a.proxyWidth,
+      proxyHeight: a.proxyHeight,
     }
     await tx(ASSETS, 'readwrite', (s) => s.put(stored))
   }
@@ -164,7 +170,8 @@ export async function loadProject(id: string): Promise<{ project: Project; asset
     const url = URL.createObjectURL(a.blob)
     const previewUrl = a.previewBlob ? URL.createObjectURL(a.previewBlob) : undefined
     const thumb = a.thumbnail && a.thumbnail.startsWith('blob:') ? (a.kind === 'image' ? url : null) : a.thumbnail
-    assets[a.id] = { ...a, thumbnail: thumb, url, previewUrl }
+    const proxyUrl = a.proxyBlob ? URL.createObjectURL(a.proxyBlob) : undefined
+    assets[a.id] = { ...a, thumbnail: thumb, url, previewUrl, proxyUrl }
   }
   return { project: rec.project, assets }
 }

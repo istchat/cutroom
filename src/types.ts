@@ -258,6 +258,11 @@ export interface MediaAsset {
   /** the size the preview was made at, so the editor knows what it is drawing */
   previewWidth?: number
   previewHeight?: number
+  /** a low-bitrate copy of a video for the editor's canvas: the export still reads the original */
+  proxyUrl?: string
+  proxyBlob?: Blob
+  proxyWidth?: number
+  proxyHeight?: number
 }
 
 export const ASPECTS: Record<AspectKey, { w: number; h: number; label: string }> = {

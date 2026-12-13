@@ -74,6 +74,86 @@ const PREVIEW_EDGE = 2048
 /** Longest edge kept for the original. Bigger stills are re-encoded at this size. */
 const ORIGINAL_EDGE = 4096
 const THUMB_EDGE = 320
+/** Long edge of a video proxy: the canvas never needs more than the export frame. */
+const PROXY_EDGE = 640
+/** Files under this are cheap enough to play as they are. */
+const PROXY_MIN_BYTES = 1_500_000
+/** Recording a proxy runs in real time, so very long clips keep the original. */
+const PROXY_MAX_SECONDS = 180
+
+/** A small, fast copy of a video for the editor: recorded off a canvas in real time. */
+async function makeVideoProxy(file: File, duration: number, w: number, h: number) {
+  if (typeof MediaRecorder === 'undefined') return null
+  if (duration <= 0 || duration > PROXY_MAX_SECONDS) return null
+  const scale = Math.min(1, PROXY_EDGE / Math.max(w, h))
+  const cw = Math.max(2, Math.round(w * scale))
+  const ch = Math.max(2, Math.round(h * scale))
+  const canvas = document.createElement('canvas')
+  canvas.width = cw
+  canvas.height = ch
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  const types = ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+  const mime = types.find((t) => MediaRecorder.isTypeSupported(t))
+  if (!mime) return null
+
+  const video = document.createElement('video')
+  video.muted = true
+  video.playsInline = true
+  video.preload = 'auto'
+  const url = URL.createObjectURL(file)
+  video.src = url
+  await new Promise<void>((resolve) => {
+    const finish = () => resolve()
+    video.oncanplay = finish
+    video.onerror = finish
+    setTimeout(finish, 8000)
+  })
+
+  const stream = canvas.captureStream(30)
+  const chunks: Blob[] = []
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 900_000 })
+  rec.ondataavailable = (e) => {
+    if (e.data.size) chunks.push(e.data)
+  }
+  const stopped = new Promise<Blob>((resolve) => {
+    rec.onstop = () => resolve(new Blob(chunks, { type: mime }))
+  })
+  let raf = 0
+  const paint = () => {
+    try {
+      ctx.drawImage(video, 0, 0, cw, ch)
+    } catch {
+      /* a frame that has not arrived yet */
+    }
+    raf = requestAnimationFrame(paint)
+  }
+  try {
+    rec.start(250)
+    paint()
+    await video.play()
+    await new Promise<void>((resolve) => {
+      const stop = () => resolve()
+      video.addEventListener('ended', stop, { once: true })
+      setTimeout(stop, (duration + 2) * 1000)
+    })
+  } catch {
+    /* recording refused: no proxy, the original is still there */
+  }
+  cancelAnimationFrame(raf)
+  try {
+    video.pause()
+  } catch {
+    /* already ended */
+  }
+  if (rec.state !== 'inactive') rec.stop()
+  stream.getTracks().forEach((t) => t.stop())
+  const blob = await stopped
+  video.removeAttribute('src')
+  video.load()
+  URL.revokeObjectURL(url)
+  return blob.size ? { blob, width: cw, height: ch } : null
+}
 
 function drawTo(img: HTMLImageElement, edge: number): HTMLCanvasElement {
   const scale = Math.min(1, edge / Math.max(img.naturalWidth, img.naturalHeight))
@@ -192,6 +272,20 @@ export async function probeFile(file: File): Promise<MediaAsset> {
     base.width = video.videoWidth || 1280
     base.height = video.videoHeight || 720
     base.thumbnail = await videoThumb(video, Math.min(0.6, base.duration / 2))
+    // a heavy clip gets a small copy for the canvas; the export keeps the original
+    if (file.size > PROXY_MIN_BYTES) {
+      try {
+        const proxy = await makeVideoProxy(file, base.duration, base.width, base.height)
+        if (proxy && proxy.blob.size < file.size) {
+          base.proxyBlob = proxy.blob
+          base.proxyUrl = URL.createObjectURL(proxy.blob)
+          base.proxyWidth = proxy.width
+          base.proxyHeight = proxy.height
+        }
+      } catch {
+        /* no proxy: the editor plays the original */
+      }
+    }
     const decoded = await decodeAudio(file)
     if (decoded) base.peaks = peaksFromBuffer(decoded)
     video.removeAttribute('src')
