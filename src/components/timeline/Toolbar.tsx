@@ -96,6 +96,9 @@ export default function Toolbar({
       {!compact && (
         <div className="ml-auto flex items-center gap-2">
           <span className="text-[10px] text-neutral-500">{dur.toFixed(1)}s</span>
+          <Btn size="sm" onClick={() => setZoom(Math.max(8, Math.round(zoom / 1.4)))} title={t('tl.zoomOut')}>
+            −
+          </Btn>
           <input
             type="range"
             min={8}
@@ -105,6 +108,9 @@ export default function Toolbar({
             className="w-28"
             title={t('tl.zoom')}
           />
+          <Btn size="sm" onClick={() => setZoom(Math.min(400, Math.round(zoom * 1.4)))} title={t('tl.zoomIn')}>
+            +
+          </Btn>
           <Btn size="sm" onClick={onFit}>
             {t('tl.fit')}
           </Btn>

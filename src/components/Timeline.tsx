@@ -398,6 +398,35 @@ export default function Timeline({
     }
   }, [headerW])
 
+  // ctrl or cmd with the wheel zooms the timeline on desktop, the way every editor
+  // does it: the moment under the pointer stays under the pointer
+  const zoomAt = useCallback(
+    (next: number, clientX: number) => {
+      const el = scrollRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      const before = useEditor.getState().zoom
+      const at = (clientX - rect.left + el.scrollLeft - headerW) / before
+      const z = Math.min(400, Math.max(8, next))
+      useEditor.getState().setZoom(z)
+      el.scrollLeft = Math.max(0, at * z - (clientX - rect.left) + headerW)
+    },
+    [headerW],
+  )
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return
+      e.preventDefault()
+      const step = e.deltaY < 0 ? 1.12 : 1 / 1.12
+      zoomAt(useEditor.getState().zoom * step, e.clientX)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [zoomAt])
+
   // follow the playhead while playing
   useEffect(() => {
     if (!playing || !scrollRef.current) return
