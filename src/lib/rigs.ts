@@ -42,20 +42,38 @@ const SKIN = '#e8c39e'
 const DARK = '#2b2f3a'
 const CLOTH = '#3b6ea5'
 
-/** a standing figure: head, body, two arms, two legs */
+/** a standing figure: head on a neck, shoulders, two arms with hands, two legs with feet */
 function figure(id: string, name: string, cloth: string, hijab = false): Rig {
+  const sleeve = shade(cloth, -18)
+  const trouser = '#2b2f3a'
   const parts: RigPart[] = [
-    { id: 'torso', shape: 'rect', w: 0.26, h: 0.34, x: 0, y: -0.17, pivot: [0.5, 1], color: cloth },
-    { id: 'armL', shape: 'rect', w: 0.07, h: 0.28, x: -0.13, y: -0.44, pivot: [0.5, 0.08], color: cloth, parent: 'torso' },
-    { id: 'armR', shape: 'rect', w: 0.07, h: 0.28, x: 0.13, y: -0.44, pivot: [0.5, 0.08], color: cloth, parent: 'torso' },
-    { id: 'legL', shape: 'rect', w: 0.09, h: 0.32, x: -0.06, y: -0.16, pivot: [0.5, 0.05], color: DARK },
-    { id: 'legR', shape: 'rect', w: 0.09, h: 0.32, x: 0.06, y: -0.16, pivot: [0.5, 0.05], color: DARK },
-    { id: 'head', shape: 'ellipse', w: 0.18, h: 0.2, x: 0, y: -0.52, pivot: [0.5, 0.5], color: SKIN, parent: 'torso' },
+    // legs first so the body sits over their tops
+    { id: 'legL', shape: 'rect', w: 0.075, h: 0.30, x: -0.055, y: -0.09, pivot: [0.5, 0], color: trouser },
+    { id: 'legR', shape: 'rect', w: 0.075, h: 0.30, x: 0.055, y: -0.09, pivot: [0.5, 0], color: trouser },
+    { id: 'footL', shape: 'rect', w: 0.1, h: 0.035, x: 0, y: 0.30, pivot: [0.5, 0.5], color: '#1c1f26', parent: 'legL' },
+    { id: 'footR', shape: 'rect', w: 0.1, h: 0.035, x: 0, y: 0.30, pivot: [0.5, 0.5], color: '#1c1f26', parent: 'legR' },
+    { id: 'torso', shape: 'rect', w: 0.22, h: 0.30, x: 0, y: -0.39, pivot: [0.5, 0], color: cloth },
+    { id: 'armL', shape: 'rect', w: 0.055, h: 0.25, x: -0.11, y: -0.385, pivot: [0.5, 0.06], color: sleeve, parent: 'torso' },
+    { id: 'armR', shape: 'rect', w: 0.055, h: 0.25, x: 0.11, y: -0.385, pivot: [0.5, 0.06], color: sleeve, parent: 'torso' },
+    { id: 'handL', shape: 'ellipse', w: 0.055, h: 0.055, x: 0, y: 0.25, pivot: [0.5, 0.5], color: SKIN, parent: 'armL' },
+    { id: 'handR', shape: 'ellipse', w: 0.055, h: 0.055, x: 0, y: 0.25, pivot: [0.5, 0.5], color: SKIN, parent: 'armR' },
+    { id: 'neck', shape: 'rect', w: 0.05, h: 0.05, x: 0, y: -0.40, pivot: [0.5, 0.5], color: SKIN, parent: 'torso' },
+    { id: 'head', shape: 'ellipse', w: 0.15, h: 0.175, x: 0, y: -0.48, pivot: [0.5, 0.5], color: SKIN, parent: 'torso' },
   ]
   if (hijab) {
-    parts.push({ id: 'hijab', shape: 'ellipse', w: 0.22, h: 0.25, x: 0, y: -0.525, pivot: [0.5, 0.5], color: '#7a4b8f', parent: 'torso' })
+    parts.push({ id: 'hijab', shape: 'ellipse', w: 0.19, h: 0.215, x: 0, y: -0.485, pivot: [0.5, 0.5], color: '#7a4b8f', parent: 'torso' })
   }
-  return { id, name, kind: 'figure', size: 0.55, parts }
+  return { id, name, kind: 'figure', size: 0.6, parts }
+}
+
+/** lighten or darken a hex colour by a percentage, so a sleeve reads apart from a body */
+function shade(hex: string, pct: number): string {
+  const n = parseInt(hex.replace('#', ''), 16)
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const t = pct < 0 ? 0 : 255
+    return Math.round(v + ((t - v) * Math.abs(pct)) / 100)
+  })
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('')
 }
 
 /** a simple house: wall, roof, door, window */
