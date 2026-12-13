@@ -75,7 +75,7 @@ export function Scopes({ source, open, onClose }: Props) {
 
   if (!open) return null
   return (
-    <div className="absolute end-1 top-1 z-30 w-[118px] rounded-lg border border-ink-700 bg-black/85 p-1 shadow-xl backdrop-blur sm:end-2 sm:top-2 sm:w-[188px] sm:p-1.5">
+    <div className="absolute end-1 top-1 z-30 w-[118px] rounded-lg border border-ink-700 bg-black/95 p-1 shadow-xl backdrop-blur-sm sm:end-2 sm:top-2 sm:w-[188px] sm:p-1.5">
       <div className="mb-0.5 flex items-center justify-between sm:mb-1">
         <span className="text-[9px] uppercase tracking-wide text-neutral-400">{t('scopes.title')}</span>
         <button onClick={onClose} className="rounded px-1 text-[10px] text-neutral-500 hover:text-white">
@@ -85,7 +85,7 @@ export function Scopes({ source, open, onClose }: Props) {
       <canvas ref={waveRef} className="mb-1 block w-full rounded bg-black" style={{ imageRendering: 'pixelated' }} />
       <canvas ref={parRef} className="mb-1 block w-full rounded bg-black" style={{ imageRendering: 'pixelated' }} />
       <canvas ref={vecRef} className="mx-auto block w-[66px] rounded-full bg-black sm:w-[110px]" style={{ imageRendering: 'pixelated' }} />
-      <div className="mt-0.5 flex justify-between text-[7px] text-neutral-500 sm:mt-1 sm:text-[8px]">
+      <div className="mt-0.5 flex justify-between gap-1 text-center text-[7px] leading-tight text-neutral-400 sm:mt-1 sm:text-[8px]">
         <span>{t('scopes.wave')}</span>
         <span>{t('scopes.parade')}</span>
         <span>{t('scopes.vector')}</span>
